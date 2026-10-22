@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <clipPath id="d">
+      <path d="M50 8L92 50L50 92L8 50Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Diamond tiles -->
+  <g clip-path="url(#d)">
+    <path d="M50 8L92 50H50V8Z" fill="#D9A51C"/>
+    <path d="M50 8H50V50H8L50 8Z" fill="#C43C2C"/>
+    <path d="M92 50L50 92V50H92Z" fill="#4D8A35"/>
+    <path d="M8 50H50V92L8 50Z" fill="#3A2018"/>
+  </g>
+
+  <path
+    d="M50 8L92 50L50 92L8 50Z"
+    stroke="#2B1A15"
+    stroke-width="3.5"
+    stroke-linejoin="round"
+  />
+  <path d="M50 10V90M10 50H90" stroke="#FFFCF7" stroke-width="2" opacity="0.9"/>
+
+  <!-- Chef hat (top / gold) -->
+  <g transform="translate(50 22)" fill="#FFFCF7">
+    <ellipse cx="0" cy="-1" rx="7" ry="5.5"/>
+    <rect x="-8" y="3" width="16" height="3.5" rx="1"/>
+  </g>
+
+  <!-- Steak (left / red) -->
+  <g transform="translate(28 50)" fill="#FFFCF7">
+    <ellipse cx="0" cy="0" rx="7.5" ry="5.5" transform="rotate(-25)"/>
+    <ellipse cx="-1" cy="0" rx="2.2" ry="1.6" fill="#C43C2C" transform="rotate(-25)"/>
+  </g>
+
+  <!-- Chili (right / green) -->
+  <g transform="translate(72 50)" fill="#FFFCF7">
+    <path d="M-1-7c3 1 6 4 6 9 0 4-3 7-6 7s-5-3-5-7c0-5 2-8 5-9z"/>
+    <path d="M-1-7c0-2 1.5-3.5 3-3" stroke="#FFFCF7" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- Utensils (bottom / espresso) -->
+  <g transform="translate(50 74)" fill="#FFFCF7">
+    <circle cx="0" cy="0" r="8" fill="none" stroke="#FFFCF7" stroke-width="1.6"/>
+    <path d="M-3.2-4v8M-4.4-4v3.2c0 1.2.8 1.6 1.2 1.6s1.2-.4 1.2-1.6V-4"/>
+    <path d="M3.2-4.2v8M2.2-4.2h2"/>
+  </g>
+</svg>

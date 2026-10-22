@@ -1,0 +1,248 @@
+"use client";
+
+import React from "react";
+import {
+  Clock,
+  ChevronRight,
+  Eye,
+} from "lucide-react";
+import { useRestaurant } from "@/lib/store";
+import { formatCurrency } from "@/lib/utils";
+import { Order, OrderStatus } from "@/types";
+
+interface KanbanColumnProps {
+  title: string;
+  count: number;
+  orders: Order[];
+  statusKey: OrderStatus;
+  accentColor: string;
+  headerBg: string;
+  onSelectOrder: (id: number) => void;
+  onAdvanceStatus: (id: number, nextStatus: OrderStatus) => void;
+  nextStatusLabel?: string;
+  nextStatusKey?: OrderStatus;
+}
+
+function KanbanColumn({
+  title,
+  count,
+  orders,
+  accentColor,
+  headerBg,
+  onSelectOrder,
+  onAdvanceStatus,
+  nextStatusLabel,
+  nextStatusKey,
+  currentTime,
+}: KanbanColumnProps & { currentTime: number }) {
+  return (
+    <div className="dashboard-card flex h-[calc(100vh-14rem)] max-w-[340px] min-w-[280px] flex-1 flex-col p-3 transition-shadow duration-300 hover:shadow-md">
+      {/* Column Header */}
+      <div
+        className={`px-4 py-3 rounded-2xl ${headerBg} border border-[#E9DED5] flex items-center justify-between mb-3`}
+      >
+        <div className="flex items-center gap-2">
+          <span className={`w-2.5 h-2.5 rounded-full ${accentColor}`}></span>
+          <span className="font-bold text-[#2B1A15] text-sm">{title}</span>
+        </div>
+        <span className="text-xs px-2.5 py-0.5 rounded-full bg-white border border-[#E9DED5] font-mono font-bold text-[#806D63]">
+          {count}
+        </span>
+      </div>
+
+      {/* Cards Scrollable list */}
+      <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+        {orders.length === 0 ? (
+          <div className="h-40 flex flex-col items-center justify-center text-center p-4 rounded-2xl border border-dashed border-[#E9DED5] text-[#806D63] text-xs">
+            No orders in this stage
+          </div>
+        ) : (
+          orders.map((order) => {
+            // Calculate elapsed minutes safely
+            const elapsedMins = currentTime
+              ? Math.max(
+                  1,
+                  Math.floor(
+                    (currentTime - new Date(order.placed_at).getTime()) / 60000
+                  )
+                )
+              : 2;
+            const isUrgent = elapsedMins > 20 && order.status !== "delivered";
+
+            return (
+              <div
+                key={order.id}
+                className="group relative p-4 rounded-2xl bg-[#FFFCF7] hover:bg-white border border-[#E9DED5] hover:border-[#D9A51C]/50 transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+              >
+                {/* Header info */}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-black text-[#2B1A15] text-sm tracking-tight">
+                    {order.order_number}
+                  </span>
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Clock
+                      className={`w-3.5 h-3.5 ${
+                        isUrgent ? "text-[#D9362B]" : "text-[#806D63]"
+                      }`}
+                    />
+                    <span
+                      className={`font-mono ${
+                        isUrgent ? "text-[#D9362B] font-bold" : "text-[#806D63]"
+                      }`}
+                    >
+                      {elapsedMins}m ago
+                    </span>
+                  </div>
+                </div>
+
+                {/* Customer name & type */}
+                <div className="flex items-center justify-between text-xs mb-3">
+                  <span className="font-semibold text-[#2B1A15] truncate max-w-[140px]">
+                    {order.customer.name}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] text-[10px] font-medium capitalize">
+                    {order.order_type}
+                  </span>
+                </div>
+
+                {/* Order items summary */}
+                <div className="p-2.5 rounded-xl bg-white border border-[#E9DED5] mb-3 space-y-1">
+                  {order.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="text-xs text-[#2B1A15] flex items-center justify-between"
+                    >
+                      <span className="truncate pr-2">
+                        <strong className="text-[#D9A51C] mr-1.5">
+                          {item.quantity}x
+                        </strong>
+                        {item.item_name}
+                      </span>
+                    </div>
+                  ))}
+                  {order.special_instructions && (
+                    <p className="text-[10px] text-[#806D63] italic pt-1 truncate">
+                      &quot;{order.special_instructions}&quot;
+                    </p>
+                  )}
+                </div>
+
+                {/* Price and actions */}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-sm font-bold font-mono text-[#2B1A15]">
+                    {formatCurrency(order.total)}
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => onSelectOrder(order.id)}
+                      className="p-1.5 rounded-lg bg-[#F5EDE4] hover:bg-[#E9DED5] text-[#806D63] hover:text-[#3A2018] transition-colors"
+                      title="Inspect order"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+
+                    {nextStatusKey && nextStatusLabel && (
+                      <button
+                        onClick={() => onAdvanceStatus(order.id, nextStatusKey)}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#3A2018] hover:bg-[#4A2A20] text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                      >
+                        <span>{nextStatusLabel}</span>
+                        <ChevronRight className="w-3 h-3 stroke-[3]" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function KanbanBoard() {
+  const { orders, setSelectedOrderId, updateOrderStatus } = useRestaurant();
+  const [currentTime, setCurrentTime] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    setCurrentTime(Date.now());
+    const interval = setInterval(() => setCurrentTime(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const columns: {
+    title: string;
+    status: OrderStatus;
+    accentColor: string;
+    headerBg: string;
+    nextLabel?: string;
+    nextStatus?: OrderStatus;
+  }[] = [
+    {
+      title: "New Orders",
+      status: "pending",
+      accentColor: "bg-[#D9A51C]",
+      headerBg: "bg-[#D9A51C]/10",
+      nextLabel: "Accept",
+      nextStatus: "confirmed",
+    },
+    {
+      title: "Confirmed",
+      status: "confirmed",
+      accentColor: "bg-[#3A2018]",
+      headerBg: "bg-[#3A2018]/[0.08]",
+      nextLabel: "Cook",
+      nextStatus: "preparing",
+    },
+    {
+      title: "In Kitchen",
+      status: "preparing",
+      accentColor: "bg-[#806D63]",
+      headerBg: "bg-[#F5EDE4]",
+      nextLabel: "Ready",
+      nextStatus: "ready",
+    },
+    {
+      title: "Ready to Dispatch",
+      status: "ready",
+      accentColor: "bg-[#4D8A35]",
+      headerBg: "bg-[#4D8A35]/10",
+      nextLabel: "Dispatch",
+      nextStatus: "out_for_delivery",
+    },
+    {
+      title: "Out for Delivery",
+      status: "out_for_delivery",
+      accentColor: "bg-[#D9A51C]",
+      headerBg: "bg-[#F5EDE4]",
+      nextLabel: "Deliver",
+      nextStatus: "delivered",
+    },
+  ];
+
+  return (
+    <div className="flex gap-4 overflow-x-auto pb-4 pt-1">
+      {columns.map((col) => {
+        const colOrders = orders.filter((o) => o.status === col.status);
+        return (
+          <KanbanColumn
+            key={col.status}
+            title={col.title}
+            count={colOrders.length}
+            orders={colOrders}
+            statusKey={col.status}
+            accentColor={col.accentColor}
+            headerBg={col.headerBg}
+            onSelectOrder={setSelectedOrderId}
+            onAdvanceStatus={updateOrderStatus}
+            nextStatusLabel={col.nextLabel}
+            nextStatusKey={col.nextStatus}
+            currentTime={currentTime}
+          />
+        );
+      })}
+    </div>
+  );
+}

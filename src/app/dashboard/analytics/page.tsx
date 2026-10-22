@@ -1,0 +1,40 @@
+"use client";
+
+import React from "react";
+import { Download } from "lucide-react";
+import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
+
+export default function AnalyticsPage() {
+  const handleExport = () => {
+    alert("Exporting CSV sales report for The Foodie's Lounge...");
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-black text-[#3A2018] tracking-tight flex items-center gap-2">
+            Business Analytics & Revenue Intelligence
+          </h1>
+          <p className="text-xs text-[#806D63]">
+            Real-time sales velocity, product performance, and peak ordering trends
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            className="dashboard-btn flex items-center gap-2 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3.5 py-2 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#E9DED5]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D9A51C]" />
+            <span>Export CSV Report</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Charts Suite */}
+      <AnalyticsCharts />
+    </div>
+  );
+}

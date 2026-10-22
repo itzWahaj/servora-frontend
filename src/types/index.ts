@@ -1,0 +1,164 @@
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "preparing"
+  | "ready"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
+
+export type OrderType = "delivery" | "pickup";
+
+export type PaymentMethod = "cod" | "jazzcash" | "easypaisa" | "stripe";
+
+export type PaymentStatus = "pending" | "completed" | "failed" | "refunded";
+
+export interface ItemModifier {
+  id: number;
+  group_name: string; // e.g. "Size", "Extras", "Sauce"
+  name: string; // e.g. "Double Patty", "Extra Cheddar"
+  price_adjustment: number;
+  is_default: boolean;
+  sort_order: number;
+}
+
+export interface MenuItem {
+  id: number;
+  category_id: number;
+  category_name?: string;
+  name: string;
+  description: string;
+  price: number;
+  image_url: string;
+  is_available: boolean;
+  is_featured: boolean;
+  prep_time_minutes: number;
+  sort_order: number;
+  allergens: string[];
+  tags: string[];
+  modifiers?: ItemModifier[];
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  image_url: string;
+  sort_order: number;
+  is_active: boolean;
+  items_count?: number;
+}
+
+export interface OrderItemModifier {
+  id: number;
+  modifier_name: string;
+  price_adjustment: number;
+}
+
+export interface OrderItem {
+  id: number;
+  menu_item_id: number;
+  item_name: string;
+  unit_price: number;
+  quantity: number;
+  total_price: number;
+  notes?: string;
+  modifiers: OrderItemModifier[];
+}
+
+export interface OrderCustomer {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+}
+
+export interface OrderAddress {
+  id: number;
+  label: string;
+  address_line_1: string;
+  address_line_2?: string;
+  city: string;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  customer: OrderCustomer;
+  restaurant_id: number;
+  status: OrderStatus;
+  order_type: OrderType;
+  subtotal: number;
+  delivery_fee: number;
+  tax_amount: number;
+  discount_amount: number;
+  total: number;
+  special_instructions?: string;
+  delivery_address?: OrderAddress;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  placed_at: string;
+  estimated_delivery?: string;
+  items: OrderItem[];
+}
+
+export interface RestaurantSettings {
+  id: number;
+  name: string;
+  slug: string;
+  phone: string;
+  email: string;
+  address: string;
+  /** Optional official website */
+  website: string;
+  facebook_url: string;
+  instagram_url: string;
+  maps_url: string;
+  is_active: boolean; // Accept online orders toggle
+  delivery_fee: number;
+  min_order_amount: number;
+  delivery_radius_km: number;
+  /** Cash / standard PRA restaurant rate (typically 16%) */
+  tax_rate: number;
+  /** Digital payment PRA rate — card/wallet/QR (typically 8%) */
+  digital_tax_rate: number;
+  estimated_prep_time_minutes: number;
+  operating_hours: {
+    [day: string]: {
+      open: string;
+      close: string;
+      is_closed: boolean;
+    };
+  };
+}
+
+export interface AnalyticsSummary {
+  today_revenue: number;
+  today_orders_count: number;
+  avg_ticket_size: number;
+  avg_prep_time_minutes: number;
+  revenue_growth_percentage: number;
+  orders_growth_percentage: number;
+  hourly_sales: {
+    hour: string;
+    revenue: number;
+    orders: number;
+  }[];
+  weekly_revenue: {
+    day: string;
+    revenue: number;
+    orders: number;
+  }[];
+  popular_items: {
+    id: number;
+    name: string;
+    category: string;
+    orders_count: number;
+    revenue: number;
+  }[];
+  category_distribution: {
+    name: string;
+    percentage: number;
+    color: string;
+  }[];
+}

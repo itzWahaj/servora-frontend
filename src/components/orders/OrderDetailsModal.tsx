@@ -1,0 +1,342 @@
+"use client";
+
+import React from "react";
+import {
+  X,
+  Clock,
+  MapPin,
+  Phone,
+  Mail,
+  Printer,
+  CheckCircle2,
+  Truck,
+  ChefHat,
+  Ban,
+  PackageCheck,
+} from "lucide-react";
+import { useRestaurant } from "@/lib/store";
+import {
+  formatCurrency,
+  formatDateTime,
+  getStatusColor,
+  getStatusLabel,
+} from "@/lib/utils";
+import { OrderStatus } from "@/types";
+
+export function OrderDetailsModal() {
+  const { orders, selectedOrderId, setSelectedOrderId, updateOrderStatus } =
+    useRestaurant();
+
+  if (!selectedOrderId) return null;
+
+  const order = orders.find((o) => o.id === selectedOrderId);
+  if (!order) return null;
+
+  const statusStyle = getStatusColor(order.status);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const nextStatuses: Record<
+    OrderStatus,
+    { label: string; next: OrderStatus; icon: typeof CheckCircle2 }[]
+  > = {
+    pending: [
+      { label: "Accept & Confirm", next: "confirmed", icon: CheckCircle2 },
+      { label: "Reject Order", next: "cancelled", icon: Ban },
+    ],
+    confirmed: [
+      { label: "Send to Kitchen", next: "preparing", icon: ChefHat },
+    ],
+    preparing: [
+      { label: "Mark as Ready", next: "ready", icon: PackageCheck },
+    ],
+    ready: [
+      {
+        label:
+          order.order_type === "delivery"
+            ? "Dispatch for Delivery"
+            : "Customer Picked Up",
+        next: order.order_type === "delivery" ? "out_for_delivery" : "delivered",
+        icon: Truck,
+      },
+    ],
+    out_for_delivery: [
+      { label: "Mark as Delivered", next: "delivered", icon: CheckCircle2 },
+    ],
+    delivered: [],
+    cancelled: [],
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="bg-white border border-[#E9DED5] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
+        {/* Header */}
+        <div className="p-6 border-b border-[#E9DED5] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-xl font-black text-[#3A2018] tracking-tight">
+              {order.order_number}
+            </span>
+            <span
+              className={`text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${statusStyle.bg} ${statusStyle.text} border ${statusStyle.border}`}
+            >
+              {getStatusLabel(order.status)}
+            </span>
+            <span className="text-xs px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] font-medium capitalize">
+              {order.order_type}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="p-2 rounded-xl bg-[#F5EDE4] hover:bg-[#E9DED5] text-[#806D63] hover:text-[#3A2018] transition-colors flex items-center gap-1.5 text-xs font-semibold"
+              title="Print Kitchen Ticket"
+            >
+              <Printer className="w-4 h-4 text-[#D9A51C]" />
+              <span className="hidden sm:inline">Print Slip</span>
+            </button>
+            <button
+              onClick={() => setSelectedOrderId(null)}
+              className="p-2 rounded-xl bg-[#F5EDE4] hover:bg-[#E9DED5] text-[#806D63] hover:text-[#3A2018] transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content body */}
+        <div className="p-6 space-y-6 overflow-y-auto flex-1">
+          {/* Customer details card */}
+          <div className="p-4 rounded-2xl bg-[#FFFCF7] border border-[#E9DED5] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#806D63] uppercase tracking-wider">
+                Customer & Delivery
+              </span>
+              <span className="text-xs text-[#806D63] flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                Placed {formatDateTime(order.placed_at)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div className="space-y-1">
+                <p className="font-bold text-[#2B1A15]">{order.customer.name}</p>
+                <p className="text-xs text-[#806D63] flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#D9A51C]" />
+                  <a href={`tel:${order.customer.phone}`} className="hover:underline">
+                    {order.customer.phone}
+                  </a>
+                </p>
+                <p className="text-xs text-[#806D63] flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#806D63]" />
+                  {order.customer.email}
+                </p>
+              </div>
+
+              {order.delivery_address && (
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-[#2B1A15] flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#D9A51C]" />
+                    {order.delivery_address.label}
+                  </span>
+                  <p className="text-xs text-[#806D63] leading-relaxed">
+                    {order.delivery_address.address_line_1}
+                    {order.delivery_address.address_line_2 &&
+                      `, ${order.delivery_address.address_line_2}`}
+                    , {order.delivery_address.city}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {order.special_instructions && (
+              <div className="mt-3 p-3 rounded-xl bg-[#D9A51C]/10 border border-[#D9A51C]/30 text-xs text-[#3A2018]">
+                <span className="font-bold block mb-0.5">Special Instructions:</span>
+                {order.special_instructions}
+              </div>
+            )}
+          </div>
+
+          {/* Items breakdown */}
+          <div>
+            <h3 className="text-xs font-bold text-[#806D63] uppercase tracking-wider mb-3">
+              Order Items ({order.items.length})
+            </h3>
+            <div className="divide-y divide-[#E9DED5] rounded-2xl border border-[#E9DED5] bg-white overflow-hidden">
+              {order.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-4 flex items-start justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#D9A51C]/15 text-[#3A2018] font-bold text-xs">
+                        {item.quantity}x
+                      </span>
+                      <span className="font-bold text-[#2B1A15] text-sm">
+                        {item.item_name}
+                      </span>
+                    </div>
+
+                    {item.modifiers && item.modifiers.length > 0 && (
+                      <div className="pl-8 space-y-0.5">
+                        {item.modifiers.map((mod) => (
+                          <div
+                            key={mod.id}
+                            className="text-xs text-[#806D63] flex items-center gap-1"
+                          >
+                            <span>+ {mod.modifier_name}</span>
+                            {mod.price_adjustment > 0 && (
+                              <span className="text-[#806D63]">
+                                ({formatCurrency(mod.price_adjustment)})
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {item.notes && (
+                      <p className="text-xs text-[#D9A51C] italic pl-8">
+                        &quot;{item.notes}&quot;
+                      </p>
+                    )}
+                  </div>
+
+                  <span className="font-mono text-sm font-semibold text-[#2B1A15]">
+                    {formatCurrency(item.total_price)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Price Calculation */}
+          <div className="p-4 rounded-2xl bg-[#FFFCF7] border border-[#E9DED5] space-y-2 text-sm">
+            <div className="flex justify-between text-[#806D63] text-xs">
+              <span>Subtotal</span>
+              <span className="font-mono">{formatCurrency(order.subtotal)}</span>
+            </div>
+            <div className="flex justify-between text-[#806D63] text-xs">
+              <span>Delivery Fee</span>
+              <span className="font-mono">{formatCurrency(order.delivery_fee)}</span>
+            </div>
+            <div className="flex justify-between text-[#806D63] text-xs">
+              <span>GST / Sales Tax (13%)</span>
+              <span className="font-mono">{formatCurrency(order.tax_amount)}</span>
+            </div>
+            {order.discount_amount > 0 && (
+              <div className="flex justify-between text-[#D9362B] text-xs">
+                <span>Promotional Discount</span>
+                <span className="font-mono">
+                  -{formatCurrency(order.discount_amount)}
+                </span>
+              </div>
+            )}
+            <div className="border-t border-[#E9DED5] pt-2 flex justify-between items-center text-[#2B1A15] font-bold text-base">
+              <span>Total Bill</span>
+              <span className="font-mono text-[#3A2018]">
+                {formatCurrency(order.total)}
+              </span>
+            </div>
+            <div className="pt-1 flex items-center justify-between text-xs text-[#806D63]">
+              <span className="capitalize">
+                Payment Method:{" "}
+                <strong className="text-[#2B1A15]">{order.payment_method}</strong>
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
+                  order.payment_status === "completed"
+                    ? "bg-[#4D8A35]/15 text-[#4D8A35]"
+                    : "bg-[#D9A51C]/15 text-[#3A2018]"
+                }`}
+              >
+                {order.payment_status}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer actions */}
+        <div className="p-5 border-t border-[#E9DED5] bg-[#F5EDE4] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-[#806D63]">
+            Advance status or handle cancellation
+          </div>
+          <div className="flex items-center gap-2">
+            {nextStatuses[order.status]?.map((action) => {
+              const ActionIcon = action.icon;
+              const isReject = action.next === "cancelled";
+              return (
+                <button
+                  key={action.next}
+                  onClick={() => {
+                    updateOrderStatus(order.id, action.next);
+                    if (action.next === "delivered" || action.next === "cancelled") {
+                      setSelectedOrderId(null);
+                    }
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 ${
+                    isReject
+                      ? "bg-[#D9362B]/10 hover:bg-[#D9362B]/20 text-[#D9362B] border border-[#D9362B]/20"
+                      : "bg-[#3A2018] hover:bg-[#4A2A20] text-white"
+                  }`}
+                >
+                  <ActionIcon className="w-4 h-4" />
+                  <span>{action.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Hidden Thermal Printable Kitchen Ticket Area */}
+      <div id="print-ticket-area" className="hidden">
+        <div style={{ textAlign: "center", borderBottom: "1px dashed #000", paddingBottom: "8px" }}>
+          <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>{"THE FOODIE'S LOUNGE"}</h2>
+          <p style={{ margin: "2px 0", fontSize: "10px" }}>Main D Ground Near Baba Tikka, Faisalabad</p>
+          <p style={{ margin: "2px 0", fontSize: "10px" }}>+92 322 6700396 · thefoodieslounge1@gmail.com</p>
+          <p style={{ margin: "2px 0", fontSize: "10px" }}>facebook.com/thefoodieslounge</p>
+          <p style={{ margin: "4px 0", fontSize: "12px" }}>KITCHEN ORDER TICKET (KOT)</p>
+          <h3 style={{ margin: "8px 0", fontSize: "24px", fontWeight: "bold" }}>
+            {order.order_number}
+          </h3>
+          <p style={{ margin: 0, fontSize: "11px" }}>{order.order_type.toUpperCase()} | {formatDateTime(order.placed_at)}</p>
+        </div>
+
+        <div style={{ padding: "8px 0", borderBottom: "1px dashed #000" }}>
+          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Customer:</strong> {order.customer.name}</p>
+          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Phone:</strong> {order.customer.phone}</p>
+          {order.special_instructions && (
+            <p style={{ margin: "4px 0", fontSize: "12px", background: "#eee", padding: "4px" }}>
+              <strong>NOTE:</strong> {order.special_instructions}
+            </p>
+          )}
+        </div>
+
+        <div style={{ padding: "8px 0" }}>
+          {order.items.map((item, idx) => (
+            <div key={idx} style={{ marginBottom: "8px", fontSize: "13px" }}>
+              <strong>{item.quantity}x {item.item_name}</strong>
+              {item.modifiers?.map((m, mi) => (
+                <div key={mi} style={{ fontSize: "11px", paddingLeft: "12px" }}>
+                  + {m.modifier_name}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div style={{ borderTop: "1px dashed #000", paddingTop: "8px", fontSize: "12px" }}>
+          <p style={{ display: "flex", justifyContent: "space-between", margin: "2px 0" }}>
+            <span>Total:</span>
+            <strong>{formatCurrency(order.total)}</strong>
+          </p>
+          <p style={{ margin: "2px 0" }}>Payment: {order.payment_method.toUpperCase()} ({order.payment_status})</p>
+        </div>
+      </div>
+    </div>
+  );
+}
