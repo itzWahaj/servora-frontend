@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Keep Django trailing slashes — Vercel 308 strip breaks POST /auth/jwt/create/
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
       {
