@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   title: "The Foodie's Lounge — Restaurant Operations & Kitchen Console",
   description:
     "Official operations portal for The Foodie's Lounge: live kitchen display system, menu management, customer directory, and business analytics. Follow us at facebook.com/thefoodieslounge.",
+  icons: {
+    icon: [{ url: "/logo.jpg", type: "image/jpeg" }],
+    apple: [{ url: "/logo.jpg", type: "image/jpeg" }],
+    shortcut: ["/logo.jpg"],
+  },
 };
 
 export default function RootLayout({
