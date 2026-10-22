@@ -10,8 +10,9 @@ import {
   clearAuthStorage,
 } from "./auth";
 
-// Prefer same-origin /backend proxy (see next.config.ts) so HTTPS Vercel can reach HTTP VPS.
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/backend/api";
+// Same-origin proxy → VPS Django (see src/app/api/proxy/[...path]/route.ts).
+// Avoids HTTPS→HTTP mixed content on Vercel.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api/proxy/api";
 
 async function tryRefreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();

@@ -7,15 +7,17 @@ const DJANGO_ORIGIN = (
   process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
 ).replace(/\/$/, "");
 
-function djangoUrl(pathname: string, search: string): string {
-  let path = pathname.replace(/^\/backend/, "");
+function buildTarget(req: NextRequest): string {
+  // /api/proxy/api/restaurant/ → /api/restaurant/
+  let path = req.nextUrl.pathname.replace(/^\/api\/proxy/, "");
   if (!path.startsWith("/")) path = `/${path}`;
   if (!path.endsWith("/")) path = `${path}/`;
-  return `${DJANGO_ORIGIN}${path}${search}`;
+  return `${DJANGO_ORIGIN}${path}${req.nextUrl.search}`;
 }
 
 async function proxy(req: NextRequest) {
-  let target = djangoUrl(req.nextUrl.pathname, req.nextUrl.search);
+  let target = buildTarget(req);
+  const method = req.method;
 
   const headers = new Headers();
   for (const key of ["content-type", "authorization", "accept"]) {
@@ -24,61 +26,52 @@ async function proxy(req: NextRequest) {
   }
   headers.set("accept-encoding", "identity");
 
-  const method = req.method;
   const body =
     method !== "GET" && method !== "HEAD" ? await req.arrayBuffer() : undefined;
 
-  // Manually follow redirects against Django origin (never leak Location: /api/... to browser)
-  for (let i = 0; i < 5; i++) {
+  for (let hop = 0; hop < 5; hop++) {
     let upstream: Response;
     try {
       upstream = await fetch(target, {
         method,
         headers,
-        body: i === 0 ? body : method === "GET" || method === "HEAD" ? undefined : body,
+        // Keep body on slash-redirect retries (POST login must not become empty)
+        body: method === "GET" || method === "HEAD" ? undefined : body,
         redirect: "manual",
         cache: "no-store",
       });
     } catch (error) {
-      console.error("[backend proxy] upstream failed", target, error);
+      console.error("[api/proxy] upstream failed", target, error);
       return NextResponse.json(
         { detail: "Upstream API unreachable", target },
-        { status: 502, headers: { "x-foodies-proxy": "1" } }
+        { status: 502, headers: { "x-foodies-proxy": "api-proxy" } }
       );
     }
 
     if ([301, 302, 303, 307, 308].includes(upstream.status)) {
       const location = upstream.headers.get("location");
       if (!location) break;
-      // Resolve relative Location against Django, not against Vercel
-      const nextUrl = new URL(location, DJANGO_ORIGIN);
-      // Stay on Django host only
-      target = `${DJANGO_ORIGIN}${nextUrl.pathname}${nextUrl.search}`;
-      if (!target.endsWith("/") && !nextUrl.pathname.includes(".")) {
-        target = `${DJANGO_ORIGIN}${nextUrl.pathname}/${nextUrl.search}`;
-      }
-      // After 301/302, browsers convert POST→GET; match that for safety on 301/302/303
-      if ([301, 302, 303].includes(upstream.status) && method !== "GET" && method !== "HEAD") {
-        // Keep method for JWT POST — only re-hit same-style path
-        // If redirect is slash-only, retry POST to slashed URL
-      }
+      const resolved = new URL(location, DJANGO_ORIGIN);
+      let nextPath = resolved.pathname;
+      if (!nextPath.endsWith("/")) nextPath = `${nextPath}/`;
+      target = `${DJANGO_ORIGIN}${nextPath}${resolved.search}`;
       continue;
     }
 
-    const outHeaders = new Headers();
-    const upstreamType = upstream.headers.get("content-type");
-    if (upstreamType) outHeaders.set("content-type", upstreamType);
-    outHeaders.set("x-foodies-proxy", "1");
+    const out = new Headers();
+    const ct = upstream.headers.get("content-type");
+    if (ct) out.set("content-type", ct);
+    out.set("x-foodies-proxy", "api-proxy");
 
     return new NextResponse(await upstream.arrayBuffer(), {
       status: upstream.status,
-      headers: outHeaders,
+      headers: out,
     });
   }
 
   return NextResponse.json(
     { detail: "Too many redirects from API", target },
-    { status: 502, headers: { "x-foodies-proxy": "1" } }
+    { status: 502, headers: { "x-foodies-proxy": "api-proxy" } }
   );
 }
 
