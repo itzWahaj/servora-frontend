@@ -150,6 +150,33 @@ export const api = {
     });
   },
 
+  /** Multipart image upload → returns public URL for image_url fields */
+  uploadImage: async (file: File, folder: "menu" | "categories" = "menu") => {
+    const token = getAccessToken() || "";
+    const form = new FormData();
+    form.append("file", file);
+    form.append("folder", folder);
+
+    const res = await fetch(`${API_BASE_URL}/menu/upload/`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+
+    if (!res.ok) {
+      let detail = `Upload failed (${res.status})`;
+      try {
+        const body = await res.json();
+        detail = body?.detail || detail;
+      } catch {
+        /* ignore */
+      }
+      throw new Error(detail);
+    }
+
+    return (await res.json()) as { url: string; path?: string };
+  },
+
   // Orders
   getOrders: async () => {
     return fetchWithAuth("/orders/");

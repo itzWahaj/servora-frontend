@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
+import { ImageUploadField } from "./ImageUploadField";
 
 interface CategoryModalProps {
   isOpen: boolean;
@@ -67,18 +68,13 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#2B1A15] mb-1">
-              Cover Image URL
-            </label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-              className={inputClass}
-            />
-          </div>
+          <ImageUploadField
+            label="Cover image"
+            value={imageUrl}
+            onChange={setImageUrl}
+            folder="categories"
+            inputClass={inputClass}
+          />
 
           <div className="pt-3 flex justify-end gap-2">
             <button

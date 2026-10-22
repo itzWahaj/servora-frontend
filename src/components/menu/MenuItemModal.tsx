@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { MenuItem, ItemModifier } from "@/types";
+import { ImageUploadField } from "./ImageUploadField";
 
 interface MenuItemModalProps {
   isOpen: boolean;
@@ -246,20 +247,13 @@ export function MenuItemModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#2B1A15] mb-1.5">
-              Image URL
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
-                className={`flex-1 ${inputClass}`}
-              />
-            </div>
-          </div>
+          <ImageUploadField
+            label="Item image"
+            value={imageUrl}
+            onChange={setImageUrl}
+            folder="menu"
+            inputClass={inputClass}
+          />
 
           {/* Allergens selector */}
           <div>

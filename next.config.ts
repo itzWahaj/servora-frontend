@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "www.aceternity.com",
       },
+      {
+        protocol: "http",
+        hostname: "187.53.140.138",
+        port: "8003",
+        pathname: "/media/**",
+      },
     ],
   },
   turbopack: {
