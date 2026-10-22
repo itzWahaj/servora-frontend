@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
  * while Postgres remains the source of truth.
  */
 const DJANGO_API =
-  (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").replace(
+  (process.env.NEXT_PUBLIC_API_URL || "http://187.53.140.138:8003/api").replace(
     /\/$/,
     ""
   );
@@ -42,7 +42,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error:
-          "Django menu API unavailable. Start the backend on :8000 (python manage.py runserver).",
+          "Django menu API unavailable. Check NEXT_PUBLIC_API_URL / VPS backend.",
       },
       { status: 502, headers: corsHeaders() }
     );
@@ -73,7 +73,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Django menu API unavailable. Start the backend on :8000 (python manage.py runserver).",
+          "Django menu API unavailable. Check NEXT_PUBLIC_API_URL / VPS backend.",
       },
       { status: 502, headers: corsHeaders() }
     );

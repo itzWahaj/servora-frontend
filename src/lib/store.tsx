@@ -211,7 +211,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
       } catch (e) {
         const message =
           e instanceof Error ? e.message : "Failed to save menu";
-        setMenuError(`${message}. Check that Django is running on :8000.`);
+        setMenuError(`${message}. Check that the API is reachable.`);
       }
     },
     []
@@ -227,7 +227,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Failed to load menu";
-      setMenuError(`${message}. Check that Django is running on :8000.`);
+      setMenuError(`${message}. Check that the API is reachable.`);
     } finally {
       setMenuLoading(false);
     }

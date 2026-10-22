@@ -11,7 +11,7 @@ import {
 } from "./auth";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+  process.env.NEXT_PUBLIC_API_URL || "http://187.53.140.138:8003/api";
 
 async function tryRefreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();

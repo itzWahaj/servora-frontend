@@ -71,7 +71,7 @@ export default function MenuPage() {
       <div className="flex flex-col items-center justify-center py-24 gap-4 text-center px-6">
         <p className="text-sm font-semibold text-[#D9362B]">
           Could not load menu. Start Django on{" "}
-          <span className="font-mono">:8000</span> and ensure Postgres is up.
+          the live API and try again.
         </p>
         <p className="text-xs text-[#806D63] max-w-md">{menuError}</p>
         <button
