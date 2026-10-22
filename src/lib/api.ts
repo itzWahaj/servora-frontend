@@ -10,8 +10,8 @@ import {
   clearAuthStorage,
 } from "./auth";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://187.53.140.138:8003/api";
+// Prefer same-origin /backend proxy (see next.config.ts) so HTTPS Vercel can reach HTTP VPS.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/backend/api";
 
 async function tryRefreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();

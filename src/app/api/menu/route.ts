@@ -4,12 +4,11 @@ import { NextRequest, NextResponse } from "next/server";
  * Proxy to Django menu catalog so the admin UI can keep using /api/menu
  * while Postgres remains the source of truth.
  */
-const DJANGO_API =
-  (process.env.NEXT_PUBLIC_API_URL || "http://187.53.140.138:8003/api").replace(
-    /\/$/,
-    ""
-  );
-const CATALOG_URL = `${DJANGO_API}/menu/categories/catalog/`;
+// Server routes must hit Django directly (relative /backend rewrites are browser-only).
+const DJANGO_ORIGIN = (
+  process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
+).replace(/\/$/, "");
+const CATALOG_URL = `${DJANGO_ORIGIN}/api/menu/categories/catalog/`;
 
 function corsHeaders() {
   return {
