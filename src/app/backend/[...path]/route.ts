@@ -7,26 +7,30 @@ const DJANGO_ORIGIN = (
   process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
 ).replace(/\/$/, "");
 
-async function proxy(req: NextRequest, pathParts: string[]) {
-  const subpath = pathParts.join("/");
-  const search = req.nextUrl.search || "";
-  // Always keep a trailing slash for Django (APPEND_SLASH / DRF)
-  const normalized = subpath.endsWith("/") ? subpath : `${subpath}/`;
-  const target = `${DJANGO_ORIGIN}/${normalized}${search}`;
+function buildTarget(req: NextRequest): string {
+  // /backend/api/restaurant/ → /api/restaurant/
+  let pathname = req.nextUrl.pathname.replace(/^\/backend/, "");
+  if (!pathname.startsWith("/")) pathname = `/${pathname}`;
+  // Django/DRF expect trailing slashes; POST redirects are unsafe in browsers
+  if (!pathname.endsWith("/")) pathname = `${pathname}/`;
+  return `${DJANGO_ORIGIN}${pathname}${req.nextUrl.search}`;
+}
+
+async function proxy(req: NextRequest) {
+  const target = buildTarget(req);
 
   const headers = new Headers();
-  const contentType = req.headers.get("content-type");
-  const authorization = req.headers.get("authorization");
-  const accept = req.headers.get("accept");
-  if (contentType) headers.set("content-type", contentType);
-  if (authorization) headers.set("authorization", authorization);
-  if (accept) headers.set("accept", accept);
+  for (const key of ["content-type", "authorization", "accept"]) {
+    const value = req.headers.get(key);
+    if (value) headers.set(key, value);
+  }
   headers.set("accept-encoding", "identity");
 
   const init: RequestInit = {
     method: req.method,
     headers,
-    redirect: "manual",
+    // Follow on the server so Django Location: /api/... never hits the browser
+    redirect: "follow",
     cache: "no-store",
   };
 
@@ -40,7 +44,7 @@ async function proxy(req: NextRequest, pathParts: string[]) {
   } catch (error) {
     console.error("[backend proxy] upstream failed", target, error);
     return NextResponse.json(
-      { detail: "Upstream API unreachable" },
+      { detail: "Upstream API unreachable", target },
       { status: 502 }
     );
   }
@@ -49,8 +53,7 @@ async function proxy(req: NextRequest, pathParts: string[]) {
   const upstreamType = upstream.headers.get("content-type");
   if (upstreamType) outHeaders.set("content-type", upstreamType);
 
-  const body = await upstream.arrayBuffer();
-  return new NextResponse(body, {
+  return new NextResponse(await upstream.arrayBuffer(), {
     status: upstream.status,
     headers: outHeaders,
   });
@@ -58,32 +61,13 @@ async function proxy(req: NextRequest, pathParts: string[]) {
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
-export async function GET(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
+async function handle(req: NextRequest, _ctx: Ctx) {
+  return proxy(req);
 }
 
-export async function POST(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
-}
-
-export async function PUT(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
-}
-
-export async function PATCH(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
-}
-
-export async function DELETE(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
-}
-
-export async function OPTIONS(req: NextRequest, ctx: Ctx) {
-  const { path } = await ctx.params;
-  return proxy(req, path);
-}
+export const GET = handle;
+export const POST = handle;
+export const PUT = handle;
+export const PATCH = handle;
+export const DELETE = handle;
+export const OPTIONS = handle;
