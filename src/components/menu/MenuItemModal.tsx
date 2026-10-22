@@ -22,7 +22,7 @@ export function MenuItemModal({
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState<number>(categories[0]?.id || 1);
   const [description, setDescription] = useState("");
-  const [price, setPrice] = useState<number>(1000);
+  const [price, setPrice] = useState<number>(0);
   const [prepTime, setPrepTime] = useState<number>(15);
   const [imageUrl, setImageUrl] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -50,14 +50,13 @@ export function MenuItemModal({
       setSelectedAllergens(editingItem.allergens || []);
       setModifiers(editingItem.modifiers || []);
     } else {
+      // Fresh create — leave fields empty (no demo defaults)
       setName("");
       setCategoryId(categories[0]?.id || 1);
       setDescription("");
-      setPrice(950);
+      setPrice(0);
       setPrepTime(15);
-      setImageUrl(
-        "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=600&auto=format&fit=crop&q=80"
-      );
+      setImageUrl("");
       setIsFeatured(false);
       setIsAvailable(true);
       setSelectedAllergens([]);
@@ -105,9 +104,7 @@ export function MenuItemModal({
       description,
       price: Number(price),
       prep_time_minutes: Number(prepTime),
-      image_url:
-        imageUrl ||
-        "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80",
+      image_url: imageUrl.trim(),
       is_available: isAvailable,
       is_featured: isFeatured,
       sort_order: 1,
@@ -192,7 +189,7 @@ export function MenuItemModal({
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Crispy fries loaded with cheese, chicken, and house sauces..."
+              placeholder="Short description for the menu…"
               className={inputClass}
             />
           </div>
@@ -206,8 +203,9 @@ export function MenuItemModal({
                 type="number"
                 required
                 min={0}
-                value={price}
+                value={price || ""}
                 onChange={(e) => setPrice(Number(e.target.value))}
+                placeholder="0"
                 className={`${inputClass} font-mono`}
               />
             </div>
