@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+// Do not export `runtime` / `dynamic` — incompatible with nextConfig.cacheComponents
 
 const DJANGO_ORIGIN = (
   process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
