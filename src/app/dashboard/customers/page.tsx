@@ -7,6 +7,8 @@ import {
   Mail,
   MapPin,
   ShoppingBag,
+  Sparkles,
+  Heart,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { formatCurrency } from "@/lib/utils";
@@ -36,7 +38,6 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-black text-[#3A2018] tracking-tight flex items-center gap-2">
@@ -46,7 +47,8 @@ export default function CustomersPage() {
             </span>
           </h1>
           <p className="text-xs text-[#806D63]">
-            Track customer order history, lifetime spend, and frequent preferences
+            Live loyalty points, lifetime spend, and favourite dishes from
+            Django
           </p>
         </div>
 
@@ -62,7 +64,6 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* Customers Table Card */}
       <div className="dashboard-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -71,76 +72,104 @@ export default function CustomersPage() {
                 <th className="px-5 py-3.5">Customer</th>
                 <th className="px-5 py-3.5">Contact Details</th>
                 <th className="px-5 py-3.5">Loyalty Tier</th>
+                <th className="px-5 py-3.5">Points</th>
                 <th className="px-5 py-3.5">Orders</th>
                 <th className="px-5 py-3.5">Lifetime Spend</th>
                 <th className="px-5 py-3.5">Favorite Dish</th>
+                <th className="px-5 py-3.5">Saved</th>
                 <th className="px-5 py-3.5">Last Active</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9DED5] text-sm">
-              {filtered.map((customer) => (
-                <tr
-                  key={customer.id}
-                  className="hover:bg-[#FFFCF7] transition-colors"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#3A2018] flex items-center justify-center font-bold text-white text-xs">
-                        {customer.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-bold text-[#2B1A15]">
-                          {customer.name}
-                        </p>
-                        <p className="text-xs text-[#806D63] truncate max-w-xs flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-[#806D63]" />
-                          {customer.address}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <p className="text-xs text-[#2B1A15] font-mono flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#D9A51C]" />
-                      {customer.phone}
-                    </p>
-                    <p className="text-xs text-[#806D63] flex items-center gap-1.5 mt-0.5">
-                      <Mail className="w-3.5 h-3.5 text-[#806D63]" />
-                      {customer.email}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${getTierColor(
-                        customer.tier
-                      )}`}
-                    >
-                      {customer.tier}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B1A15]">
-                      <ShoppingBag className="w-3.5 h-3.5 text-[#806D63]" />
-                      <span>{customer.orders_count} orders</span>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4 font-mono font-bold text-[#3A2018] text-sm">
-                    {formatCurrency(customer.lifetime_spend)}
-                  </td>
-
-                  <td className="px-5 py-4 text-xs font-semibold text-[#2B1A15]">
-                    {customer.favorite_item}
-                  </td>
-
-                  <td className="px-5 py-4 text-xs text-[#806D63] font-mono">
-                    {customer.last_order}
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-5 py-12 text-center text-xs text-[#806D63]"
+                  >
+                    No customers yet. They appear here after mobile sign-ups
+                    and orders sync from the API.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((customer) => (
+                  <tr
+                    key={customer.id}
+                    className="hover:bg-[#FFFCF7] transition-colors"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-[#3A2018] flex items-center justify-center font-bold text-white text-xs">
+                          {(customer.name || "??").slice(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-bold text-[#2B1A15]">
+                            {customer.name}
+                          </p>
+                          <p className="text-xs text-[#806D63] truncate max-w-xs flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-[#806D63]" />
+                            {customer.address || "No address on file"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <p className="text-xs text-[#2B1A15] font-mono flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-[#D9A51C]" />
+                        {customer.phone || "—"}
+                      </p>
+                      <p className="text-xs text-[#806D63] flex items-center gap-1.5 mt-0.5">
+                        <Mail className="w-3.5 h-3.5 text-[#806D63]" />
+                        {customer.email}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${getTierColor(
+                          customer.tier
+                        )}`}
+                      >
+                        {customer.tier}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#3A2018]">
+                        <Sparkles className="w-3.5 h-3.5 text-[#D9A51C]" />
+                        {customer.loyalty_points ?? 0}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B1A15]">
+                        <ShoppingBag className="w-3.5 h-3.5 text-[#806D63]" />
+                        <span>{customer.orders_count} orders</span>
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4 font-mono font-bold text-[#3A2018] text-sm">
+                      {formatCurrency(customer.lifetime_spend)}
+                    </td>
+
+                    <td className="px-5 py-4 text-xs font-semibold text-[#2B1A15]">
+                      {customer.favorite_item}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#806D63] font-semibold">
+                        <Heart className="w-3.5 h-3.5 text-[#D9362B]" />
+                        {customer.favorites_count ?? 0}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 text-xs text-[#806D63] font-mono">
+                      {customer.last_order}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

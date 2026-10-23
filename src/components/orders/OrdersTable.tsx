@@ -16,6 +16,7 @@ import {
   Eye,
   ArrowUpDown,
   Clock,
+  Star,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import {
@@ -51,7 +52,8 @@ export function OrdersTable() {
           </span>
         ),
       }),
-      columnHelper.accessor("customer.name", {
+      columnHelper.accessor((row) => row.customer?.name || "Guest", {
+        id: "customer_name",
         header: "Customer",
         cell: (info) => {
           const row = info.row.original;
@@ -60,7 +62,9 @@ export function OrdersTable() {
               <p className="font-semibold text-[#2B1A15] text-sm">
                 {info.getValue()}
               </p>
-              <p className="text-xs text-[#806D63]">{row.customer.phone}</p>
+              <p className="text-xs text-[#806D63]">
+                {row.customer?.phone || "—"}
+              </p>
             </div>
           );
         },
@@ -77,21 +81,48 @@ export function OrdersTable() {
       columnHelper.accessor("items", {
         header: "Items",
         cell: (info) => {
-          const items = info.getValue();
+          const items = info.getValue() || [];
           return (
             <div className="text-xs text-[#806D63] max-w-xs truncate">
-              {items.map((i) => `${i.quantity}x ${i.item_name}`).join(", ")}
+              {items.map((i) => `${i.quantity}x ${i.item_name}`).join(", ") ||
+                "—"}
             </div>
           );
         },
       }),
       columnHelper.accessor("total", {
         header: "Total",
-        cell: (info) => (
-          <span className="font-mono font-bold text-[#3A2018] text-sm">
-            {formatCurrency(info.getValue())}
-          </span>
-        ),
+        cell: (info) => {
+          const row = info.row.original;
+          return (
+            <div>
+              <span className="font-mono font-bold text-[#3A2018] text-sm">
+                {formatCurrency(info.getValue())}
+              </span>
+              {(row.tip_amount || 0) > 0 && (
+                <p className="text-[10px] text-[#D9A51C] font-semibold">
+                  tip {formatCurrency(row.tip_amount)}
+                </p>
+              )}
+            </div>
+          );
+        },
+      }),
+      columnHelper.accessor((row) => row.rating?.score || 0, {
+        id: "rating",
+        header: "Rating",
+        cell: (info) => {
+          const score = info.getValue();
+          if (!score) {
+            return <span className="text-xs text-[#806D63]">—</span>;
+          }
+          return (
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#3A2018]">
+              <Star className="w-3.5 h-3.5 text-[#D9A51C] fill-[#D9A51C]" />
+              {score}
+            </span>
+          );
+        },
       }),
       columnHelper.accessor("payment_method", {
         header: "Payment",
@@ -100,7 +131,7 @@ export function OrdersTable() {
           return (
             <div className="text-xs">
               <span className="uppercase font-semibold text-[#2B1A15]">
-                {info.getValue()}
+                {info.getValue() || "—"}
               </span>
               <span
                 className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${
@@ -109,7 +140,7 @@ export function OrdersTable() {
                     : "bg-[#D9A51C]/15 text-[#3A2018]"
                 }`}
               >
-                {row.payment_status}
+                {row.payment_status || "pending"}
               </span>
             </div>
           );

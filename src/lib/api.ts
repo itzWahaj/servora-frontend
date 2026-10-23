@@ -192,4 +192,9 @@ export const api = {
       body: JSON.stringify({ status }),
     });
   },
+
+  /** Admin customer directory with loyalty / spend */
+  getCustomerDirectory: async () => {
+    return fetchWithAuth("/accounts/profile/directory/");
+  },
 };

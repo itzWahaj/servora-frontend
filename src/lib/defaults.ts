@@ -53,6 +53,8 @@ export type CustomerRecord = {
   phone: string;
   orders_count: number;
   lifetime_spend: number;
+  loyalty_points: number;
+  favorites_count: number;
   favorite_item: string;
   tier: string;
   last_order: string;

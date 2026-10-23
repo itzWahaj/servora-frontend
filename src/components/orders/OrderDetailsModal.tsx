@@ -13,6 +13,8 @@ import {
   ChefHat,
   Ban,
   PackageCheck,
+  Star,
+  Heart,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import {
@@ -122,16 +124,25 @@ export function OrderDetailsModal() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="space-y-1">
-                <p className="font-bold text-[#2B1A15]">{order.customer.name}</p>
+                <p className="font-bold text-[#2B1A15]">
+                  {order.customer?.name || "Guest"}
+                </p>
                 <p className="text-xs text-[#806D63] flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5 text-[#D9A51C]" />
-                  <a href={`tel:${order.customer.phone}`} className="hover:underline">
-                    {order.customer.phone}
-                  </a>
+                  {order.customer?.phone ? (
+                    <a
+                      href={`tel:${order.customer.phone}`}
+                      className="hover:underline"
+                    >
+                      {order.customer.phone}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
                 </p>
                 <p className="text-xs text-[#806D63] flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-[#806D63]" />
-                  {order.customer.email}
+                  {order.customer?.email || "—"}
                 </p>
               </div>
 
@@ -162,10 +173,10 @@ export function OrderDetailsModal() {
           {/* Items breakdown */}
           <div>
             <h3 className="text-xs font-bold text-[#806D63] uppercase tracking-wider mb-3">
-              Order Items ({order.items.length})
+              Order Items ({order.items?.length || 0})
             </h3>
             <div className="divide-y divide-[#E9DED5] rounded-2xl border border-[#E9DED5] bg-white overflow-hidden">
-              {order.items.map((item) => (
+              {(order.items || []).map((item) => (
                 <div
                   key={item.id}
                   className="p-4 flex items-start justify-between gap-4"
@@ -224,9 +235,15 @@ export function OrderDetailsModal() {
               <span className="font-mono">{formatCurrency(order.delivery_fee)}</span>
             </div>
             <div className="flex justify-between text-[#806D63] text-xs">
-              <span>GST / Sales Tax (13%)</span>
+              <span>Sales Tax</span>
               <span className="font-mono">{formatCurrency(order.tax_amount)}</span>
             </div>
+            {(order.tip_amount || 0) > 0 && (
+              <div className="flex justify-between text-[#806D63] text-xs">
+                <span>Rider tip</span>
+                <span className="font-mono">{formatCurrency(order.tip_amount)}</span>
+              </div>
+            )}
             {order.discount_amount > 0 && (
               <div className="flex justify-between text-[#D9362B] text-xs">
                 <span>Promotional Discount</span>
@@ -244,7 +261,9 @@ export function OrderDetailsModal() {
             <div className="pt-1 flex items-center justify-between text-xs text-[#806D63]">
               <span className="capitalize">
                 Payment Method:{" "}
-                <strong className="text-[#2B1A15]">{order.payment_method}</strong>
+                <strong className="text-[#2B1A15]">
+                  {order.payment_method || "—"}
+                </strong>
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
@@ -253,10 +272,47 @@ export function OrderDetailsModal() {
                     : "bg-[#D9A51C]/15 text-[#3A2018]"
                 }`}
               >
-                {order.payment_status}
+                {order.payment_status || "pending"}
               </span>
             </div>
+            {(order.loyalty_points_awarded || 0) > 0 && (
+              <p className="text-[11px] text-[#4D8A35] font-semibold pt-1">
+                +{order.loyalty_points_awarded} loyalty pts awarded
+              </p>
+            )}
           </div>
+
+          {order.rating?.score ? (
+            <div className="p-4 rounded-2xl bg-[#FFFCF7] border border-[#E9DED5] flex items-center gap-3">
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`w-4 h-4 ${
+                      i < order.rating!.score
+                        ? "text-[#D9A51C] fill-[#D9A51C]"
+                        : "text-[#E9DED5]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#2B1A15]">
+                  Customer rating · {order.rating.score}/5
+                </p>
+                {order.rating.comment ? (
+                  <p className="text-xs text-[#806D63] mt-0.5">
+                    {order.rating.comment}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : order.status === "delivered" ? (
+            <div className="p-3 rounded-2xl border border-dashed border-[#E9DED5] text-xs text-[#806D63] flex items-center gap-2">
+              <Heart className="w-3.5 h-3.5 text-[#D9A51C]" />
+              Waiting for customer rating
+            </div>
+          ) : null}
         </div>
 
         {/* Footer actions */}
@@ -307,8 +363,8 @@ export function OrderDetailsModal() {
         </div>
 
         <div style={{ padding: "8px 0", borderBottom: "1px dashed #000" }}>
-          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Customer:</strong> {order.customer.name}</p>
-          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Phone:</strong> {order.customer.phone}</p>
+          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Customer:</strong> {order.customer?.name || "Guest"}</p>
+          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Phone:</strong> {order.customer?.phone || "—"}</p>
           {order.special_instructions && (
             <p style={{ margin: "4px 0", fontSize: "12px", background: "#eee", padding: "4px" }}>
               <strong>NOTE:</strong> {order.special_instructions}
@@ -317,7 +373,7 @@ export function OrderDetailsModal() {
         </div>
 
         <div style={{ padding: "8px 0" }}>
-          {order.items.map((item, idx) => (
+          {(order.items || []).map((item, idx) => (
             <div key={idx} style={{ marginBottom: "8px", fontSize: "13px" }}>
               <strong>{item.quantity}x {item.item_name}</strong>
               {item.modifiers?.map((m, mi) => (
@@ -334,7 +390,12 @@ export function OrderDetailsModal() {
             <span>Total:</span>
             <strong>{formatCurrency(order.total)}</strong>
           </p>
-          <p style={{ margin: "2px 0" }}>Payment: {order.payment_method.toUpperCase()} ({order.payment_status})</p>
+          {(order.tip_amount || 0) > 0 && (
+            <p style={{ margin: "2px 0" }}>Tip: {formatCurrency(order.tip_amount)}</p>
+          )}
+          <p style={{ margin: "2px 0" }}>
+            Payment: {(order.payment_method || "cod").toUpperCase()} ({order.payment_status || "pending"})
+          </p>
         </div>
       </div>
     </div>

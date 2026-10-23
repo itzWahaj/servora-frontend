@@ -98,16 +98,23 @@ function KanbanColumn({
                 {/* Customer name & type */}
                 <div className="flex items-center justify-between text-xs mb-3">
                   <span className="font-semibold text-[#2B1A15] truncate max-w-[140px]">
-                    {order.customer.name}
+                    {order.customer?.name || "Guest"}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] text-[10px] font-medium capitalize">
-                    {order.order_type}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    {(order.tip_amount || 0) > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#D9A51C]/15 text-[#3A2018] text-[10px] font-bold">
+                        Tip
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] text-[10px] font-medium capitalize">
+                      {order.order_type}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Order items summary */}
                 <div className="p-2.5 rounded-xl bg-white border border-[#E9DED5] mb-3 space-y-1">
-                  {order.items.map((item, idx) => (
+                  {(order.items || []).slice(0, 4).map((item, idx) => (
                     <div
                       key={idx}
                       className="text-xs text-[#2B1A15] flex items-center justify-between"
@@ -120,6 +127,11 @@ function KanbanColumn({
                       </span>
                     </div>
                   ))}
+                  {(order.items || []).length > 4 && (
+                    <p className="text-[10px] text-[#806D63]">
+                      +{order.items.length - 4} more
+                    </p>
+                  )}
                   {order.special_instructions && (
                     <p className="text-[10px] text-[#806D63] italic pt-1 truncate">
                       &quot;{order.special_instructions}&quot;

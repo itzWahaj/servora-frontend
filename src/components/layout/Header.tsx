@@ -130,7 +130,8 @@ export function Header({ title = "Operations Dashboard", subtitle }: HeaderProps
                     <div className="w-2 h-2 mt-1.5 rounded-full bg-[#D9A51C]"></div>
                     <div className="flex-1 text-xs">
                       <p className="font-semibold text-[#2B1A15]">
-                        {order.order_number} &bull; {order.customer.name}
+                        {order.order_number} &bull;{" "}
+                        {order.customer?.name || "Guest"}
                       </p>
                       <p className="text-[11px] text-[#806D63]">
                         Rs. {order.total} &bull; {order.status}

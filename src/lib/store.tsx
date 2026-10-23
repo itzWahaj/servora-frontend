@@ -103,6 +103,179 @@ function playRestaurantChime() {
   }
 }
 
+function num(v: unknown, fallback = 0): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function mapOrderFromApi(raw: Record<string, unknown>): Order {
+  const customerRaw = (raw.customer || {}) as Record<string, unknown>;
+  const addressRaw = raw.delivery_address as Record<string, unknown> | null;
+  const ratingRaw = raw.rating as { score?: number; comment?: string } | null;
+  const itemsRaw = Array.isArray(raw.items) ? raw.items : [];
+
+  return {
+    id: num(raw.id),
+    order_number: String(raw.order_number ?? ""),
+    customer: {
+      id: num(customerRaw.id),
+      name: String(customerRaw.name || customerRaw.email || "Guest"),
+      phone: String(customerRaw.phone || ""),
+      email: String(customerRaw.email || ""),
+    },
+    restaurant_id: num(raw.restaurant_id ?? raw.restaurant),
+    status: (raw.status as Order["status"]) || "pending",
+    order_type: (raw.order_type as Order["order_type"]) || "delivery",
+    subtotal: num(raw.subtotal),
+    delivery_fee: num(raw.delivery_fee),
+    tax_amount: num(raw.tax_amount),
+    discount_amount: num(raw.discount_amount),
+    tip_amount: num(raw.tip_amount),
+    total: num(raw.total),
+    special_instructions: raw.special_instructions
+      ? String(raw.special_instructions)
+      : undefined,
+    delivery_address: addressRaw
+      ? {
+          id: num(addressRaw.id),
+          label: String(addressRaw.label || ""),
+          address_line_1: String(addressRaw.address_line_1 || ""),
+          address_line_2: addressRaw.address_line_2
+            ? String(addressRaw.address_line_2)
+            : undefined,
+          city: String(addressRaw.city || ""),
+        }
+      : undefined,
+    payment_method: (raw.payment_method as Order["payment_method"]) || "cod",
+    payment_status: (raw.payment_status as Order["payment_status"]) || "pending",
+    placed_at: String(raw.placed_at || new Date().toISOString()),
+    estimated_delivery: raw.estimated_delivery
+      ? String(raw.estimated_delivery)
+      : undefined,
+    items: itemsRaw.map((item, idx) => {
+      const it = item as Record<string, unknown>;
+      const mods = Array.isArray(it.modifiers) ? it.modifiers : [];
+      return {
+        id: num(it.id, idx),
+        menu_item_id: num(it.menu_item_id ?? it.menu_item),
+        item_name: String(it.item_name || ""),
+        unit_price: num(it.unit_price),
+        quantity: num(it.quantity, 1),
+        total_price: num(it.total_price),
+        notes: it.notes ? String(it.notes) : undefined,
+        modifiers: mods.map((m, mi) => {
+          const mod = m as Record<string, unknown>;
+          return {
+            id: num(mod.id, mi),
+            modifier_name: String(mod.modifier_name || ""),
+            price_adjustment: num(mod.price_adjustment),
+          };
+        }),
+      };
+    }),
+    loyalty_points_awarded: num(raw.loyalty_points_awarded),
+    rating: ratingRaw?.score
+      ? { score: num(ratingRaw.score), comment: ratingRaw.comment }
+      : null,
+  };
+}
+
+function deriveCustomersFromOrders(orders: Order[]): CustomerRecord[] {
+  const map = new Map<number, CustomerRecord & { itemCounts: Record<string, number> }>();
+
+  for (const order of orders) {
+    const id = order.customer?.id || 0;
+    if (!id) continue;
+    const existing = map.get(id) || {
+      id,
+      name: order.customer.name,
+      email: order.customer.email,
+      phone: order.customer.phone,
+      orders_count: 0,
+      lifetime_spend: 0,
+      loyalty_points: 0,
+      favorites_count: 0,
+      favorite_item: "—",
+      tier: "Member",
+      last_order: "",
+      address: order.delivery_address
+        ? `${order.delivery_address.address_line_1}, ${order.delivery_address.city}`
+        : "",
+      itemCounts: {} as Record<string, number>,
+    };
+
+    if (order.status !== "cancelled") {
+      existing.orders_count += 1;
+      if (order.status === "delivered") {
+        existing.lifetime_spend += order.total;
+        existing.loyalty_points += order.loyalty_points_awarded || 0;
+      }
+    }
+    for (const item of order.items || []) {
+      existing.itemCounts[item.item_name] =
+        (existing.itemCounts[item.item_name] || 0) + item.quantity;
+    }
+    if (
+      !existing.last_order ||
+      Date.parse(order.placed_at) > Date.parse(existing.last_order)
+    ) {
+      existing.last_order = order.placed_at;
+    }
+    map.set(id, existing);
+  }
+
+  return Array.from(map.values())
+    .map((c) => {
+      const top = Object.entries(c.itemCounts).sort((a, b) => b[1] - a[1])[0];
+      const deliveredApprox = c.orders_count;
+      const tier =
+        deliveredApprox >= 20
+          ? "VIP Gold"
+          : deliveredApprox >= 10
+            ? "Platinum"
+            : deliveredApprox >= 3
+              ? "Silver"
+              : "Member";
+      return {
+        id: c.id,
+        name: c.name,
+        email: c.email,
+        phone: c.phone,
+        orders_count: c.orders_count,
+        lifetime_spend: c.lifetime_spend,
+        loyalty_points:
+          c.loyalty_points || Math.floor(c.lifetime_spend / 100),
+        favorites_count: c.favorites_count,
+        favorite_item: top?.[0] || "—",
+        tier,
+        last_order: c.last_order
+          ? new Date(c.last_order).toLocaleDateString()
+          : "—",
+        address: c.address,
+      };
+    })
+    .sort((a, b) => b.lifetime_spend - a.lifetime_spend);
+}
+
+function mapCustomerFromApi(raw: Record<string, unknown>): CustomerRecord {
+  return {
+    id: num(raw.id),
+    name: String(raw.name || ""),
+    email: String(raw.email || ""),
+    phone: String(raw.phone || ""),
+    orders_count: num(raw.orders_count),
+    lifetime_spend: num(raw.lifetime_spend),
+    loyalty_points: num(raw.loyalty_points),
+    favorites_count: num(raw.favorites_count),
+    favorite_item: String(raw.favorite_item || "—"),
+    tier: String(raw.tier || "Member"),
+    last_order: raw.last_order
+      ? new Date(String(raw.last_order)).toLocaleDateString()
+      : "—",
+    address: String(raw.address || ""),
+  };
+}
+
 function mapRestaurantFromApi(raw: Record<string, unknown>): RestaurantSettings {
   const toPercent = (rawVal: unknown) => {
     const n = Number(rawVal ?? 0);
@@ -185,7 +358,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
-  const [customers] = useState<CustomerRecord[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [wsStatus, setWsStatus] = useState<
@@ -271,9 +444,35 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         : Array.isArray(data?.results)
           ? data.results
           : [];
-      setOrders(list as Order[]);
+      const mapped = list.map((row: Record<string, unknown>) =>
+        mapOrderFromApi(row)
+      );
+      setOrders(mapped);
     } catch {
       setOrders([]);
+    }
+  }, []);
+
+  const refreshCustomers = useCallback(async () => {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("rg_access_token")
+        : null;
+    if (!token) {
+      setCustomers([]);
+      return;
+    }
+    try {
+      const data = await api.getCustomerDirectory();
+      const list = Array.isArray(data) ? data : [];
+      if (list.length > 0) {
+        setCustomers(
+          list.map((row: Record<string, unknown>) => mapCustomerFromApi(row))
+        );
+        return;
+      }
+    } catch {
+      /* fall through — derive from orders */
     }
   }, []);
 
@@ -342,10 +541,23 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!authReady || !user) {
       setOrders([]);
+      setCustomers([]);
       return;
     }
     void refreshOrders();
-  }, [authReady, user, refreshOrders]);
+    void refreshCustomers();
+    const id = window.setInterval(() => {
+      void refreshOrders();
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [authReady, user, refreshOrders, refreshCustomers]);
+
+  // Fallback directory from live orders if admin API is empty / unavailable
+  useEffect(() => {
+    if (customers.length === 0 && orders.length > 0) {
+      setCustomers(deriveCustomersFromOrders(orders));
+    }
+  }, [orders, customers.length]);
 
   const login = async (email: string, password: string) => {
     const tokens = await api.login(email, password);
@@ -428,7 +640,20 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         order.id === orderId ? { ...order, status: newStatus } : order
       )
     );
-    void api.updateOrderStatus(orderId, newStatus).catch(() => undefined);
+    void api
+      .updateOrderStatus(orderId, newStatus)
+      .then((updated) => {
+        if (updated && typeof updated === "object") {
+          const mapped = mapOrderFromApi(updated as Record<string, unknown>);
+          setOrders((prev) =>
+            prev.map((o) => (o.id === orderId ? mapped : o))
+          );
+        }
+        if (newStatus === "delivered") {
+          void refreshCustomers();
+        }
+      })
+      .catch(() => undefined);
   };
 
   const addMenuItem = (item: Omit<MenuItem, "id">) => {

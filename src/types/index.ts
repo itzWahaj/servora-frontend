@@ -81,6 +81,11 @@ export interface OrderAddress {
   city: string;
 }
 
+export interface OrderRating {
+  score: number;
+  comment?: string;
+}
+
 export interface Order {
   id: number;
   order_number: string;
@@ -92,6 +97,7 @@ export interface Order {
   delivery_fee: number;
   tax_amount: number;
   discount_amount: number;
+  tip_amount: number;
   total: number;
   special_instructions?: string;
   delivery_address?: OrderAddress;
@@ -100,6 +106,8 @@ export interface Order {
   placed_at: string;
   estimated_delivery?: string;
   items: OrderItem[];
+  loyalty_points_awarded?: number;
+  rating?: OrderRating | null;
 }
 
 export interface RestaurantSettings {
