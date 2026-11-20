@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    agentUpgrade: "security",
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // Keep Django trailing slashes — browser POSTs must not get Vercel 308 strips
@@ -10,7 +13,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/r/:slug",
-        destination: "/restaurants/:slug",
+        destination: "/:slug",
+        permanent: true,
+      },
+      {
+        source: "/restaurants/:slug",
+        destination: "/:slug",
         permanent: true,
       },
       {
