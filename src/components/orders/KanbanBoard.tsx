@@ -5,10 +5,19 @@ import {
   Clock,
   ChevronRight,
   Eye,
+  Ban,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatElapsedAgo } from "@/lib/utils";
 import { Order, OrderStatus } from "@/types";
+
+const CANCELLABLE: OrderStatus[] = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "ready",
+  "out_for_delivery",
+];
 
 interface KanbanColumnProps {
   title: string;
@@ -58,16 +67,16 @@ function KanbanColumn({
           </div>
         ) : (
           orders.map((order) => {
-            // Calculate elapsed minutes safely
             const elapsedMins = currentTime
               ? Math.max(
-                  1,
+                  0,
                   Math.floor(
                     (currentTime - new Date(order.placed_at).getTime()) / 60000
                   )
                 )
-              : 2;
+              : 0;
             const isUrgent = elapsedMins > 20 && order.status !== "delivered";
+            const canCancel = CANCELLABLE.includes(order.status);
 
             return (
               <div
@@ -90,7 +99,7 @@ function KanbanColumn({
                         isUrgent ? "text-[#D9362B] font-bold" : "text-[#806D63]"
                       }`}
                     >
-                      {elapsedMins}m ago
+                      {formatElapsedAgo(order.placed_at, currentTime || Date.now())}
                     </span>
                   </div>
                 </div>
@@ -140,12 +149,30 @@ function KanbanColumn({
                 </div>
 
                 {/* Price and actions */}
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between pt-1 gap-2">
                   <span className="text-sm font-bold font-mono text-[#2B1A15]">
                     {formatCurrency(order.total)}
                   </span>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {canCancel && (
+                      <button
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              `Cancel order ${order.order_number}? This cannot be undone from the board.`
+                            )
+                          ) {
+                            return;
+                          }
+                          onAdvanceStatus(order.id, "cancelled");
+                        }}
+                        className="p-1.5 rounded-lg bg-[#D9362B]/10 hover:bg-[#D9362B]/20 text-[#D9362B] transition-colors"
+                        title="Cancel order"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       onClick={() => onSelectOrder(order.id)}
                       className="p-1.5 rounded-lg bg-[#F5EDE4] hover:bg-[#E9DED5] text-[#806D63] hover:text-[#3A2018] transition-colors"

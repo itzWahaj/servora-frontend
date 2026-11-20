@@ -79,6 +79,9 @@ export interface OrderAddress {
   address_line_1: string;
   address_line_2?: string;
   city: string;
+  /** Present when customer used “current location” / pin. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface OrderRating {

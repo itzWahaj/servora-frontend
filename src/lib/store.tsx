@@ -144,6 +144,28 @@ function mapOrderFromApi(raw: Record<string, unknown>): Order {
             ? String(addressRaw.address_line_2)
             : undefined,
           city: String(addressRaw.city || ""),
+          latitude: (() => {
+            if (
+              addressRaw.latitude === null ||
+              addressRaw.latitude === undefined ||
+              addressRaw.latitude === ""
+            ) {
+              return null;
+            }
+            const n = Number(addressRaw.latitude);
+            return Number.isFinite(n) ? n : null;
+          })(),
+          longitude: (() => {
+            if (
+              addressRaw.longitude === null ||
+              addressRaw.longitude === undefined ||
+              addressRaw.longitude === ""
+            ) {
+              return null;
+            }
+            const n = Number(addressRaw.longitude);
+            return Number.isFinite(n) ? n : null;
+          })(),
         }
       : undefined,
     payment_method: (raw.payment_method as Order["payment_method"]) || "cod",

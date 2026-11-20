@@ -24,6 +24,26 @@ export function formatDateTime(value: string | Date): string {
   });
 }
 
+/** Relative age for live boards — minutes under 60, then hours (and days). */
+export function formatElapsedAgo(
+  placedAt: string | Date,
+  nowMs: number = Date.now()
+): string {
+  const placed =
+    typeof placedAt === "string" ? new Date(placedAt).getTime() : placedAt.getTime();
+  if (!Number.isFinite(placed)) return "—";
+  const mins = Math.max(0, Math.floor((nowMs - placed) / 60_000));
+  if (mins < 60) return `${Math.max(1, mins)}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) {
+    const rem = mins % 60;
+    return rem > 0 ? `${hours}h ${rem}m ago` : `${hours}h ago`;
+  }
+  const days = Math.floor(hours / 24);
+  const remH = hours % 24;
+  return remH > 0 ? `${days}d ${remH}h ago` : `${days}d ago`;
+}
+
 const STATUS_STYLES: Record<
   OrderStatus,
   { bg: string; text: string; border: string }

@@ -15,6 +15,7 @@ import {
   PackageCheck,
   Star,
   Heart,
+  ExternalLink,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import {
@@ -23,7 +24,30 @@ import {
   getStatusColor,
   getStatusLabel,
 } from "@/lib/utils";
-import { OrderStatus } from "@/types";
+import { OrderAddress, OrderStatus } from "@/types";
+
+function mapsUrlForAddress(address: OrderAddress): string | null {
+  const lat = address.latitude;
+  const lng = address.longitude;
+  if (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng)
+  ) {
+    return `https://www.google.com/maps?q=${lat},${lng}`;
+  }
+  const query = [
+    address.address_line_1,
+    address.address_line_2,
+    address.city,
+  ]
+    .map((p) => (p || "").trim())
+    .filter(Boolean)
+    .join(", ");
+  if (!query) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
 
 export function OrderDetailsModal() {
   const { orders, selectedOrderId, setSelectedOrderId, updateOrderStatus } =
@@ -35,6 +59,9 @@ export function OrderDetailsModal() {
   if (!order) return null;
 
   const statusStyle = getStatusColor(order.status);
+  const mapsUrl = order.delivery_address
+    ? mapsUrlForAddress(order.delivery_address)
+    : null;
 
   const handlePrint = () => {
     window.print();
@@ -46,13 +73,15 @@ export function OrderDetailsModal() {
   > = {
     pending: [
       { label: "Accept & Confirm", next: "confirmed", icon: CheckCircle2 },
-      { label: "Reject Order", next: "cancelled", icon: Ban },
+      { label: "Cancel Order", next: "cancelled", icon: Ban },
     ],
     confirmed: [
       { label: "Send to Kitchen", next: "preparing", icon: ChefHat },
+      { label: "Cancel Order", next: "cancelled", icon: Ban },
     ],
     preparing: [
       { label: "Mark as Ready", next: "ready", icon: PackageCheck },
+      { label: "Cancel Order", next: "cancelled", icon: Ban },
     ],
     ready: [
       {
@@ -63,9 +92,11 @@ export function OrderDetailsModal() {
         next: order.order_type === "delivery" ? "out_for_delivery" : "delivered",
         icon: Truck,
       },
+      { label: "Cancel Order", next: "cancelled", icon: Ban },
     ],
     out_for_delivery: [
       { label: "Mark as Delivered", next: "delivered", icon: CheckCircle2 },
+      { label: "Cancel Order", next: "cancelled", icon: Ban },
     ],
     delivered: [],
     cancelled: [],
@@ -151,6 +182,12 @@ export function OrderDetailsModal() {
                   <span className="text-xs font-semibold text-[#2B1A15] flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-[#D9A51C]" />
                     {order.delivery_address.label}
+                    {typeof order.delivery_address.latitude === "number" &&
+                      typeof order.delivery_address.longitude === "number" && (
+                        <span className="ml-1 text-[10px] font-bold uppercase tracking-wide text-[#4D8A35] bg-[rgba(77,138,53,0.12)] px-1.5 py-0.5 rounded">
+                          GPS pin
+                        </span>
+                      )}
                   </span>
                   <p className="text-xs text-[#806D63] leading-relaxed">
                     {order.delivery_address.address_line_1}
@@ -158,6 +195,17 @@ export function OrderDetailsModal() {
                       `, ${order.delivery_address.address_line_2}`}
                     , {order.delivery_address.city}
                   </p>
+                  {mapsUrl && (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 mt-1 text-xs font-bold text-[#3A2018] hover:text-[#D9A51C] transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#D9A51C]" />
+                      Open in Maps
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -328,6 +376,14 @@ export function OrderDetailsModal() {
                 <button
                   key={action.next}
                   onClick={() => {
+                    if (
+                      action.next === "cancelled" &&
+                      !window.confirm(
+                        `Cancel order ${order.order_number}? This cannot be undone.`
+                      )
+                    ) {
+                      return;
+                    }
                     updateOrderStatus(order.id, action.next);
                     if (action.next === "delivered" || action.next === "cancelled") {
                       setSelectedOrderId(null);
