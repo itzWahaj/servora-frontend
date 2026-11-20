@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ExploreRestaurantsPage } from "@/components/servora/ExploreRestaurantsPage";
 import {
   fetchPublicRestaurants,
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
     "Browse every active restaurant guest site on Servora — menus, hours, and visit info.",
 };
 
-export default async function ExplorePage() {
+async function ExploreContent() {
   let restaurants: PublicRestaurant[] = [];
   let error: string | null = null;
   try {
@@ -23,5 +24,19 @@ export default async function ExplorePage() {
 
   return (
     <ExploreRestaurantsPage restaurants={restaurants} error={error} />
+  );
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#0A0C0B] text-sm text-white/50">
+          Loading restaurants…
+        </div>
+      }
+    >
+      <ExploreContent />
+    </Suspense>
   );
 }
