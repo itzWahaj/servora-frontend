@@ -126,6 +126,10 @@ export interface RestaurantSettings {
   instagram_url: string;
   maps_url: string;
   logo_url: string;
+  /** Direct APK or Play Store URL for this tenant’s guest app */
+  android_apk_url: string;
+  android_app_version: string;
+  android_package_name: string;
   is_active: boolean; // Accept online orders toggle
   delivery_fee: number;
   min_order_amount: number;

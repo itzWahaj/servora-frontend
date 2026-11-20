@@ -12,5 +12,8 @@ export const RESTAURANT_FACEBOOK_URL =
 export const RESTAURANT_INSTAGRAM_URL =
   "https://instagram.com/thefoodieslounge";
 
-/** Place the release APK at: public/app/foodies-lounge.apk */
-export const APP_APK_PATH = "/app/foodies-lounge.apk";
+/**
+ * @deprecated Prefer Restaurant.android_apk_url via tenantLinks().
+ * Kept only for any leftover static references during migration.
+ */
+export const APP_APK_PATH = "";

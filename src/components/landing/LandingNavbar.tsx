@@ -242,15 +242,25 @@ export function LandingNavbar({ className }: { className?: string }) {
                   ) : null}
                 </MenuItem>
 
-                <MenuItem setActive={setActive} active={active} item="App">
-                  <DropdownItem
-                    href={links.apkPath}
-                    title="Download Android APK"
-                    description="Install the guest app"
-                    icon={<Download className="h-4 w-4" />}
-                    download={`${restaurant.slug}.apk`}
-                  />
-                </MenuItem>
+                {links.apkPath ? (
+                  <MenuItem setActive={setActive} active={active} item="App">
+                    <DropdownItem
+                      href={links.apkPath}
+                      title="Download Android APK"
+                      description={
+                        links.apkVersion
+                          ? `Version ${links.apkVersion}`
+                          : "Install the guest app"
+                      }
+                      icon={<Download className="h-4 w-4" />}
+                      download={
+                        /\.apk(\?|$)/i.test(links.apkPath)
+                          ? `${restaurant.slug}.apk`
+                          : undefined
+                      }
+                    />
+                  </MenuItem>
+                ) : null}
               </div>
             </div>
           </Menu>

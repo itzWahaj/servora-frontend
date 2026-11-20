@@ -4,11 +4,13 @@ import React, { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ExternalLink,
   PauseCircle,
   PlayCircle,
   Power,
   PowerOff,
   Save,
+  Smartphone,
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { api } from "@/lib/api";
@@ -49,7 +51,11 @@ export default function PlatformRestaurantDetail({
     logo_url: "",
     delivery_fee: "",
     min_order_amount: "",
+    android_apk_url: "",
+    android_app_version: "",
+    android_package_name: "",
   });
+  const [apkUploading, setApkUploading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +76,9 @@ export default function PlatformRestaurantDetail({
         logo_url: data.logo_url || "",
         delivery_fee: String(data.delivery_fee ?? ""),
         min_order_amount: String(data.min_order_amount ?? ""),
+        android_apk_url: data.android_apk_url || "",
+        android_app_version: data.android_app_version || "",
+        android_package_name: data.android_package_name || "",
       });
       setOwnerForm((prev) => ({
         ...prev,
@@ -111,12 +120,70 @@ export default function PlatformRestaurantDetail({
         min_order_amount: form.min_order_amount
           ? Number(form.min_order_amount)
           : undefined,
+        android_apk_url: form.android_apk_url.trim(),
+        android_app_version: form.android_app_version.trim(),
+        android_package_name: form.android_package_name.trim(),
       })) as PlatformRestaurant;
       setRow(updated);
+      setForm((prev) => ({
+        ...prev,
+        android_apk_url: updated.android_apk_url || "",
+        android_app_version: updated.android_app_version || "",
+        android_package_name: updated.android_package_name || "",
+      }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveApkFields = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = (await api.updatePlatformRestaurant(id, {
+        android_apk_url: form.android_apk_url.trim(),
+        android_app_version: form.android_app_version.trim(),
+        android_package_name: form.android_package_name.trim(),
+      })) as PlatformRestaurant;
+      setRow(updated);
+      setForm((prev) => ({
+        ...prev,
+        android_apk_url: updated.android_apk_url || "",
+        android_app_version: updated.android_app_version || "",
+        android_package_name: updated.android_package_name || "",
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadApk = async (file: File | null) => {
+    if (!file) return;
+    setApkUploading(true);
+    setError(null);
+    try {
+      const updated = (await api.uploadPlatformAndroidApk(id, {
+        file,
+        version: form.android_app_version.trim() || undefined,
+        package_name: form.android_package_name.trim() || undefined,
+      })) as PlatformRestaurant;
+      setRow(updated);
+      setForm((prev) => ({
+        ...prev,
+        android_apk_url: updated.android_apk_url || "",
+        android_app_version:
+          updated.android_app_version || prev.android_app_version,
+        android_package_name:
+          updated.android_package_name || prev.android_package_name,
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "APK upload failed");
+    } finally {
+      setApkUploading(false);
     }
   };
 
@@ -355,6 +422,97 @@ export default function PlatformRestaurantDetail({
           {saving ? "Saving…" : "Save changes"}
         </button>
       </form>
+
+      <section className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6">
+        <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-[#3A2018] uppercase">
+          <Smartphone className="h-4 w-4 text-[#D9A51C]" />
+          Android guest APK
+        </h3>
+        <p className="text-xs text-[#806D63]">
+          White-label build for this tenant only. Guest site App menu uses this
+          URL; leave blank to hide the download.
+        </p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
+            APK / store URL
+            <input
+              value={form.android_apk_url}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  android_apk_url: e.target.value,
+                }))
+              }
+              placeholder="https://…/app.apk or Play Store link"
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-[#806D63]">
+            Version
+            <input
+              value={form.android_app_version}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  android_app_version: e.target.value,
+                }))
+              }
+              placeholder="1.2.0"
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-[#806D63]">
+            Package name
+            <input
+              value={form.android_package_name}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  android_package_name: e.target.value,
+                }))
+              }
+              placeholder="com.servora.yourrestaurant"
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="dashboard-btn inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3 py-2 text-xs font-bold text-[#3A2018]">
+            <input
+              type="file"
+              accept=".apk,application/vnd.android.package-archive"
+              className="hidden"
+              disabled={apkUploading}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                e.target.value = "";
+                void uploadApk(file);
+              }}
+            />
+            {apkUploading ? "Uploading…" : "Upload APK"}
+          </label>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveApkFields()}
+            className="dashboard-btn inline-flex items-center gap-2 rounded-xl bg-[#3A2018] px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+          >
+            <Save className="h-3.5 w-3.5" />
+            Save APK fields
+          </button>
+          {form.android_apk_url ? (
+            <a
+              href={form.android_apk_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A2018] underline-offset-2 hover:underline"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open public download
+            </a>
+          ) : null}
+        </div>
+      </section>
 
       <form
         onSubmit={assignOwner}

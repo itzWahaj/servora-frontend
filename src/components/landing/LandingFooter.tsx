@@ -126,14 +126,18 @@ export function LandingFooter() {
                 {link.label}
               </Link>
             ))}
-            <a
-              href={tenant.apkPath}
-              download={`${restaurant.slug}.apk`}
-              className="inline-flex items-center gap-1.5 transition hover:text-[#D9A51C]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              App
-            </a>
+            {tenant.apkPath ? (
+              <a
+                href={tenant.apkPath}
+                {...(/\.apk(\?|$)/i.test(tenant.apkPath)
+                  ? { download: `${restaurant.slug}.apk` }
+                  : {})}
+                className="inline-flex items-center gap-1.5 transition hover:text-[#D9A51C]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                App
+              </a>
+            ) : null}
           </nav>
 
           <div className="mt-8 flex items-center gap-3">

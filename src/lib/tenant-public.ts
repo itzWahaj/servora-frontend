@@ -1,6 +1,5 @@
 import type { Category, MenuItem } from "@/types";
 import {
-  APP_APK_PATH,
   RESTAURANT_FACEBOOK_URL,
   RESTAURANT_INSTAGRAM_URL,
   RESTAURANT_MAPS_URL,
@@ -30,6 +29,9 @@ export type PublicRestaurant = {
   maps_url: string;
   logo_url: string;
   cover_image_url: string;
+  android_apk_url: string;
+  android_app_version: string;
+  android_package_name: string;
   operating_hours: Record<
     string,
     { open?: string; close?: string; is_closed?: boolean }
@@ -83,7 +85,9 @@ export function tenantLinks(restaurant: PublicRestaurant) {
     facebookUrl: restaurant.facebook_url || fb?.facebook_url || "",
     instagramUrl: restaurant.instagram_url || fb?.instagram_url || "",
     websiteUrl: restaurant.website || "",
-    apkPath: APP_APK_PATH,
+    /** Empty when this tenant has no published app — guest UI should hide App */
+    apkPath: (restaurant.android_apk_url || "").trim(),
+    apkVersion: (restaurant.android_app_version || "").trim(),
     logoUrl: restaurant.logo_url || "/logo.jpg",
     coverUrl: restaurant.cover_image_url || LANDING_FOOD.hero,
     address: restaurant.address || fb?.address || "Address coming soon",
@@ -150,6 +154,9 @@ function mapPublicRestaurant(
     maps_url: String(raw.maps_url ?? ""),
     logo_url: String(raw.logo_url ?? ""),
     cover_image_url: String(raw.cover_image_url ?? ""),
+    android_apk_url: String(raw.android_apk_url ?? ""),
+    android_app_version: String(raw.android_app_version ?? ""),
+    android_package_name: String(raw.android_package_name ?? ""),
     operating_hours:
       (raw.operating_hours as PublicRestaurant["operating_hours"]) || {},
     is_accepting_orders: Boolean(raw.is_accepting_orders ?? true),

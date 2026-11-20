@@ -323,6 +323,9 @@ function mapRestaurantFromApi(raw: Record<string, unknown>): RestaurantSettings 
     instagram_url: String(raw.instagram_url ?? ""),
     maps_url: String(raw.maps_url ?? ""),
     logo_url: String(raw.logo_url ?? ""),
+    android_apk_url: String(raw.android_apk_url ?? ""),
+    android_app_version: String(raw.android_app_version ?? ""),
+    android_package_name: String(raw.android_package_name ?? ""),
     is_active: Boolean(
       raw.is_accepting_orders !== undefined
         ? raw.is_accepting_orders
@@ -718,6 +721,9 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
             instagram_url: updated.instagram_url,
             maps_url: updated.maps_url,
             logo_url: updated.logo_url,
+            android_apk_url: updated.android_apk_url,
+            android_app_version: updated.android_app_version,
+            android_package_name: updated.android_package_name,
             delivery_fee: updated.delivery_fee,
             min_order_amount: updated.min_order_amount,
             delivery_radius_km: updated.delivery_radius_km,

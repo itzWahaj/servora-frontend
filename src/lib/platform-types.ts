@@ -21,6 +21,9 @@ export type PlatformRestaurant = {
   instagram_url?: string;
   maps_url?: string;
   logo_url?: string;
+  android_apk_url?: string;
+  android_app_version?: string;
+  android_package_name?: string;
   is_active: boolean;
   is_accepting_orders: boolean;
   delivery_fee?: string | number;
