@@ -594,7 +594,7 @@ export function ServoraHomePage() {
       <footer className="border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 text-center text-xs text-white/40 sm:flex-row sm:text-left">
           <p>
-            © {new Date().getFullYear()} Servora · Restaurant operations platform
+            © 2026 Servora · Restaurant operations platform
           </p>
           <div className="flex gap-5">
             <Link href="/login" className="transition hover:text-[#E8B84A]">
