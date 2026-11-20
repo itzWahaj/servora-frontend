@@ -42,6 +42,9 @@ export function Header({ title, subtitle }: HeaderProps) {
   }, []);
 
   const pendingCount = orders.filter((o) => o.status === "pending").length;
+  const isPlatform = Boolean(user?.isPlatformAdmin);
+  const feedStatus = isPlatform ? "connected" : wsStatus;
+  const feedLabel = isPlatform ? "Platform" : "Feed";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E9DED5] bg-white/95 px-6 shadow-sm backdrop-blur-md">
@@ -49,7 +52,7 @@ export function Header({ title, subtitle }: HeaderProps) {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#3A2018]">
             {resolvedTitle}
-            {pendingCount > 0 && (
+            {!isPlatform && pendingCount > 0 && (
               <span className="animate-in fade-in zoom-in-95 rounded-full border border-[#D9A51C]/40 bg-[#D9A51C]/15 px-2 py-0.5 text-xs font-medium text-[#3A2018] duration-200">
                 {pendingCount} waiting action
               </span>
@@ -70,40 +73,44 @@ export function Header({ title, subtitle }: HeaderProps) {
         {/* Live WebSocket Status Pill */}
         <div
           className={`hidden items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition sm:flex ${
-            wsStatus === "offline"
+            feedStatus === "offline"
               ? "border-[#D9362B]/45 bg-[#D9362B]/10 text-[#D9362B] shadow-[0_0_0_1px_rgba(217,54,43,0.12)]"
-              : wsStatus === "connecting"
+              : feedStatus === "connecting"
                 ? "border-[#D9A51C]/50 bg-[#D9A51C]/12 text-[#3A2018]"
                 : "border-[#E9DED5] bg-[#F5EDE4] text-[#2B1A15] hover:border-[#D9A51C]/35"
           }`}
-          title="Realtime sync with Django Channels WebSocket"
+          title={
+            isPlatform
+              ? "Platform console — no restaurant kitchen feed"
+              : "Realtime sync with Django Channels WebSocket"
+          }
         >
           <Radio
             className={`h-3.5 w-3.5 ${
-              wsStatus === "offline"
+              feedStatus === "offline"
                 ? "animate-pulse text-[#D9362B]"
-                : wsStatus === "connecting"
+                : feedStatus === "connecting"
                   ? "animate-pulse text-[#D9A51C]"
                   : "animate-pulse text-[#4D8A35]"
             }`}
           />
           <span
             className={
-              wsStatus === "offline" ? "text-[#D9362B]/80" : "text-[#806D63]"
+              feedStatus === "offline" ? "text-[#D9362B]/80" : "text-[#806D63]"
             }
           >
-            Feed:
+            {feedLabel}:
           </span>
           <span
             className={`font-semibold capitalize ${
-              wsStatus === "offline"
+              feedStatus === "offline"
                 ? "text-[#D9362B]"
-                : wsStatus === "connecting"
+                : feedStatus === "connecting"
                   ? "text-[#B8860B]"
                   : "text-[#4D8A35]"
             }`}
           >
-            {wsStatus}
+            {isPlatform ? "Online" : feedStatus}
           </span>
         </div>
 

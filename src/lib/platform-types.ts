@@ -47,6 +47,8 @@ export type PlatformOverview = {
     active: number;
     disabled: number;
     paused: number;
+    healthy?: number;
+    health_score?: number;
   };
   orders: {
     active: number;
@@ -57,6 +59,11 @@ export type PlatformOverview = {
     platform_admins: number;
     staff_memberships: number;
     customers: number;
+    total?: number;
+  };
+  glossary?: {
+    pause: string;
+    disable: string;
   };
   top_restaurants_7d: {
     id: number;
@@ -107,4 +114,13 @@ export function formatWhen(iso: string) {
   } catch {
     return iso;
   }
+}
+
+export function tenantLifecycleLabel(r: {
+  is_active: boolean;
+  is_accepting_orders: boolean;
+}) {
+  if (!r.is_active) return "Disabled";
+  if (!r.is_accepting_orders) return "Orders paused";
+  return "Live";
 }

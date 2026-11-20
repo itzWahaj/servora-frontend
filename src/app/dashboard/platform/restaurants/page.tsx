@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Building2,
   PauseCircle,
@@ -29,8 +30,9 @@ const emptyForm = {
   owner_full_name: "",
 };
 
-export default function PlatformRestaurantsPage() {
+function PlatformRestaurantsPageInner() {
   const { user } = useRestaurant();
+  const searchParams = useSearchParams();
   const [rows, setRows] = useState<PlatformRestaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,16 @@ export default function PlatformRestaurantsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const statusParam = searchParams.get("status");
+    if (statusParam && ["active", "paused", "disabled"].includes(statusParam)) {
+      setStatus(statusParam);
+    }
+    if (searchParams.get("new") === "1") {
+      setShowForm(true);
+    }
+  }, [searchParams]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -124,7 +136,9 @@ export default function PlatformRestaurantsPage() {
             Restaurants
           </h2>
           <p className="mt-1 text-sm text-[#806D63]">
-            Provision tenants, edit details, pause orders, or disable access.
+            <strong className="text-[#3A2018]">Pause</strong> stops new orders
+            only. <strong className="text-[#3A2018]">Disable</strong> suspends
+            the whole tenant.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -299,37 +313,16 @@ export default function PlatformRestaurantsPage() {
                   >
                     Open
                   </Link>
-                  {r.is_active ? (
-                    <button
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() => void runAction(r.id, "disable")}
-                      className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#806D63] hover:bg-[#F5EDE4]"
-                      title="Disable tenant"
-                    >
-                      <PowerOff className="h-3.5 w-3.5" />
-                      Disable
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() => void runAction(r.id, "enable")}
-                      className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#4D8A35]/40 px-2.5 py-1.5 text-xs font-semibold text-[#4D8A35] hover:bg-[#4D8A35]/10"
-                    >
-                      <Power className="h-3.5 w-3.5" />
-                      Enable
-                    </button>
-                  )}
                   {r.is_accepting_orders ? (
                     <button
                       type="button"
                       disabled={busyId === r.id || !r.is_active}
                       onClick={() => void runAction(r.id, "pause")}
                       className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:bg-[#F5EDE4]"
+                      title="Stop new customer orders — staff can still work"
                     >
                       <PauseCircle className="h-3.5 w-3.5" />
-                      Pause
+                      Pause orders
                     </button>
                   ) : (
                     <button
@@ -337,9 +330,41 @@ export default function PlatformRestaurantsPage() {
                       disabled={busyId === r.id || !r.is_active}
                       onClick={() => void runAction(r.id, "resume")}
                       className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:bg-[#F5EDE4]"
+                      title="Allow customers to place orders again"
                     >
                       <PlayCircle className="h-3.5 w-3.5" />
-                      Resume
+                      Resume orders
+                    </button>
+                  )}
+                  {r.is_active ? (
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Disable "${r.name}"?\n\nThis suspends the tenant (not just orders). Staff should treat it as offline.`
+                          )
+                        ) {
+                          void runAction(r.id, "disable");
+                        }
+                      }}
+                      className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#806D63] hover:bg-[#F5EDE4]"
+                      title="Suspend the whole restaurant tenant"
+                    >
+                      <PowerOff className="h-3.5 w-3.5" />
+                      Disable tenant
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => void runAction(r.id, "enable")}
+                      className="dashboard-btn inline-flex items-center gap-1 rounded-lg border border-[#4D8A35]/40 px-2.5 py-1.5 text-xs font-semibold text-[#4D8A35] hover:bg-[#4D8A35]/10"
+                      title="Reactivate the restaurant tenant"
+                    >
+                      <Power className="h-3.5 w-3.5" />
+                      Enable tenant
                     </button>
                   )}
                 </div>
@@ -349,5 +374,19 @@ export default function PlatformRestaurantsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PlatformRestaurantsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-3xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
+          Loading restaurants…
+        </div>
+      }
+    >
+      <PlatformRestaurantsPageInner />
+    </Suspense>
   );
 }

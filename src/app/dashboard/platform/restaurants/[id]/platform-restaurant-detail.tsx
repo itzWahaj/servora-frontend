@@ -206,29 +206,13 @@ export default function PlatformRestaurantDetail({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {row.is_active ? (
-            <button
-              type="button"
-              onClick={() => void runLifecycle("disable")}
-              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#806D63]"
-            >
-              <PowerOff className="h-3.5 w-3.5" /> Disable
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void runLifecycle("enable")}
-              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#4D8A35]/40 bg-white px-3 py-2 text-xs font-bold text-[#4D8A35]"
-            >
-              <Power className="h-3.5 w-3.5" /> Enable
-            </button>
-          )}
           {row.is_accepting_orders ? (
             <button
               type="button"
               disabled={!row.is_active}
               onClick={() => void runLifecycle("pause")}
               className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018]"
+              title="Stop new customer orders — staff can still work"
             >
               <PauseCircle className="h-3.5 w-3.5" /> Pause orders
             </button>
@@ -238,8 +222,35 @@ export default function PlatformRestaurantDetail({
               disabled={!row.is_active}
               onClick={() => void runLifecycle("resume")}
               className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018]"
+              title="Allow customers to place orders again"
             >
               <PlayCircle className="h-3.5 w-3.5" /> Resume orders
+            </button>
+          )}
+          {row.is_active ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Disable "${row.name}"?\n\nThis suspends the tenant (not just orders).`
+                  )
+                ) {
+                  void runLifecycle("disable");
+                }
+              }}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#806D63]"
+              title="Suspend the whole restaurant tenant"
+            >
+              <PowerOff className="h-3.5 w-3.5" /> Disable tenant
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void runLifecycle("enable")}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#4D8A35]/40 bg-white px-3 py-2 text-xs font-bold text-[#4D8A35]"
+            >
+              <Power className="h-3.5 w-3.5" /> Enable tenant
             </button>
           )}
         </div>
