@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import {
   PowerOff,
   Save,
 } from "lucide-react";
+import { PasswordInput } from "@/components/ui/password-input";
 import { api } from "@/lib/api";
 import {
   formatPkr,
@@ -83,7 +84,11 @@ export default function PlatformRestaurantDetail({
   }, [id]);
 
   useEffect(() => {
-    if (user?.isPlatformAdmin && id) void load();
+    if (!user?.isPlatformAdmin || !id) return;
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [user?.isPlatformAdmin, id, load]);
 
   const save = async (e: React.FormEvent) => {
@@ -176,7 +181,7 @@ export default function PlatformRestaurantDetail({
     return (
       <div className="space-y-4">
         <Link
-          href="/dashboard/platform/restaurants"
+          href="/platform/restaurants"
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#3A2018]"
         >
           <ArrowLeft className="h-4 w-4" /> Back
@@ -193,7 +198,7 @@ export default function PlatformRestaurantDetail({
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
           <Link
-            href="/dashboard/platform/restaurants"
+            href="/platform/restaurants"
             className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-[#806D63] hover:text-[#3A2018]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> All restaurants
@@ -203,6 +208,15 @@ export default function PlatformRestaurantDetail({
           </h2>
           <p className="mt-1 text-sm text-[#806D63]">
             #{row.id} · {row.slug}
+            {" · "}
+            <a
+              href={`/restaurants/${row.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[#3A2018] underline-offset-2 hover:underline"
+            >
+              Public site
+            </a>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -378,20 +392,18 @@ export default function PlatformRestaurantDetail({
               className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
             />
           </label>
-          <label className="block text-xs font-semibold text-[#806D63]">
-            New password (optional)
-            <input
-              type="password"
-              value={ownerForm.owner_password}
-              onChange={(e) =>
-                setOwnerForm((prev) => ({
-                  ...prev,
-                  owner_password: e.target.value,
-                }))
-              }
-              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
-            />
-          </label>
+          <PasswordInput
+            label="New password (optional)"
+            value={ownerForm.owner_password}
+            onChange={(e) =>
+              setOwnerForm((prev) => ({
+                ...prev,
+                owner_password: e.target.value,
+              }))
+            }
+            autoComplete="new-password"
+            placeholder="••••••••"
+          />
           <label className="flex items-center gap-2 self-end text-xs font-semibold text-[#806D63]">
             <input
               type="checkbox"

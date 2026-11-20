@@ -74,14 +74,14 @@ export default function LoginPage() {
       >
         <div className="overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#FFFCF7]/95 shadow-[0_28px_80px_rgba(0,0,0,0.45)] backdrop-blur-md">
           <div className="border-b border-[#E9DED5] bg-white/80 px-8 pt-8 pb-6 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E9DED5] bg-[#3A2018] text-2xl font-black text-[#D9A51C] shadow-[0_8px_24px_rgba(26,16,12,0.12)]">
-              R
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E9DED5] bg-[#0E1210] text-2xl font-black text-[#C4A35A] shadow-[0_8px_24px_rgba(26,16,12,0.12)]">
+              S
             </div>
             <p className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[#2B1A15]">
-              Restaurant Ops Console
+              Servora
             </p>
             <p className="mt-1 text-xs text-[#806D63]">
-              Sign in to manage your restaurant
+              Restaurant &amp; platform console
             </p>
           </div>
 

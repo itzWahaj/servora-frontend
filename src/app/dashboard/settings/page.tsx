@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Store,
   Clock,
@@ -41,6 +41,11 @@ function normalizeHours(
 }
 
 export default function SettingsPage() {
+  const { restaurant } = useRestaurant();
+  return <SettingsForm key={restaurant.id || "pending"} />;
+}
+
+function SettingsForm() {
   const {
     restaurant,
     updateRestaurantSettings,
@@ -76,25 +81,6 @@ export default function SettingsPage() {
     normalizeHours(restaurant.operating_hours)
   );
   const [savedSuccess, setSavedSuccess] = useState(false);
-
-  useEffect(() => {
-    if (!restaurant.id) return;
-    setName(restaurant.name);
-    setPhone(restaurant.phone);
-    setEmail(restaurant.email);
-    setAddress(restaurant.address);
-    setWebsite(restaurant.website);
-    setFacebookUrl(restaurant.facebook_url || RESTAURANT_FACEBOOK_URL);
-    setInstagramUrl(restaurant.instagram_url || RESTAURANT_INSTAGRAM_URL);
-    setMapsUrl(restaurant.maps_url || RESTAURANT_MAPS_URL);
-    setDeliveryFee(restaurant.delivery_fee);
-    setMinOrder(restaurant.min_order_amount);
-    setRadiusKm(restaurant.delivery_radius_km);
-    setTaxRate(restaurant.tax_rate);
-    setDigitalTaxRate(restaurant.digital_tax_rate);
-    setPrepTime(restaurant.estimated_prep_time_minutes);
-    setHours(normalizeHours(restaurant.operating_hours));
-  }, [restaurant]);
 
   const handleHourToggle = (day: string) => {
     setHours((prev) => ({

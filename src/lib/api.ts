@@ -47,7 +47,7 @@ function authHeaders(
 }
 
 export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
-  let token = getAccessToken() || "";
+  const token = getAccessToken() || "";
 
   const headers: Record<string, string> = {
     ...authHeaders(token),

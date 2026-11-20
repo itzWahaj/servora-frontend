@@ -14,12 +14,7 @@ import {
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
 import { cn } from "@/lib/utils";
-import {
-  APP_APK_PATH,
-  RESTAURANT_FACEBOOK_URL,
-  RESTAURANT_INSTAGRAM_URL,
-  RESTAURANT_MAPS_URL,
-} from "@/lib/restaurant-links";
+import { useTenantPublic } from "@/lib/tenant-public-context";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -74,7 +69,12 @@ function NavTextButton({
   );
 }
 
+function isRemoteLogo(url: string) {
+  return /^https?:\/\//i.test(url);
+}
+
 export function LandingNavbar({ className }: { className?: string }) {
+  const { restaurant, links, basePath } = useTenantPublic();
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -131,7 +131,7 @@ export function LandingNavbar({ className }: { className?: string }) {
                   <DropdownItem
                     href="#story"
                     title="Our Story"
-                    description="Why the lounge was built"
+                    description="Why we built this place"
                     icon={<BookOpen className="h-4 w-4" />}
                   />
                   <DropdownItem
@@ -157,8 +157,8 @@ export function LandingNavbar({ className }: { className?: string }) {
               </div>
 
               <Link
-                href="/"
-                aria-label="The Foodie's Lounge home"
+                href={basePath}
+                aria-label={`${restaurant.name} home`}
                 className="group relative z-10 shrink-0 justify-self-center"
                 onMouseEnter={() => setActive(null)}
               >
@@ -174,14 +174,23 @@ export function LandingNavbar({ className }: { className?: string }) {
                   )}
                 >
                   <span className="pointer-events-none absolute inset-0 rounded-full transition duration-300 group-hover:bg-[#D9A51C]/10" />
-                  <Image
-                    src="/logo.jpg"
-                    alt="The Foodie's Lounge"
-                    width={44}
-                    height={44}
-                    priority
-                    className="relative h-full w-full object-contain"
-                  />
+                  {isRemoteLogo(links.logoUrl) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={links.logoUrl}
+                      alt={restaurant.name}
+                      className="relative h-full w-full object-contain"
+                    />
+                  ) : (
+                    <Image
+                      src={links.logoUrl}
+                      alt={restaurant.name}
+                      width={44}
+                      height={44}
+                      priority
+                      className="relative h-full w-full object-contain"
+                    />
+                  )}
                 </motion.span>
               </Link>
 
@@ -190,40 +199,48 @@ export function LandingNavbar({ className }: { className?: string }) {
                   <DropdownItem
                     href="#hours"
                     title="Hours & Location"
-                    description="D Ground, Faisalabad"
+                    description={links.address}
                     icon={<Clock3 className="h-4 w-4" />}
                   />
-                  <DropdownItem
-                    href={RESTAURANT_MAPS_URL}
-                    title="Google Maps"
-                    description="Get directions to the lounge"
-                    icon={<MapPin className="h-4 w-4" />}
-                    external
-                  />
-                  <div className="mx-2 my-1 border-t border-[#E9DED5]" />
-                  <DropdownItem
-                    href={RESTAURANT_FACEBOOK_URL}
-                    title="Facebook"
-                    description="News, specials, and photos"
-                    icon={<FacebookIcon className="h-4 w-4" />}
-                    external
-                  />
-                  <DropdownItem
-                    href={RESTAURANT_INSTAGRAM_URL}
-                    title="Instagram"
-                    description="Plates from the pass"
-                    icon={<InstagramIcon className="h-4 w-4" />}
-                    external
-                  />
+                  {links.mapsUrl ? (
+                    <DropdownItem
+                      href={links.mapsUrl}
+                      title="Google Maps"
+                      description="Get directions"
+                      icon={<MapPin className="h-4 w-4" />}
+                      external
+                    />
+                  ) : null}
+                  {(links.facebookUrl || links.instagramUrl) && (
+                    <div className="mx-2 my-1 border-t border-[#E9DED5]" />
+                  )}
+                  {links.facebookUrl ? (
+                    <DropdownItem
+                      href={links.facebookUrl}
+                      title="Facebook"
+                      description="News, specials, and photos"
+                      icon={<FacebookIcon className="h-4 w-4" />}
+                      external
+                    />
+                  ) : null}
+                  {links.instagramUrl ? (
+                    <DropdownItem
+                      href={links.instagramUrl}
+                      title="Instagram"
+                      description="Plates from the pass"
+                      icon={<InstagramIcon className="h-4 w-4" />}
+                      external
+                    />
+                  ) : null}
                 </MenuItem>
 
                 <MenuItem setActive={setActive} active={active} item="App">
                   <DropdownItem
-                    href={APP_APK_PATH}
+                    href={links.apkPath}
                     title="Download Android APK"
-                    description="Install the lounge app — file coming soon"
+                    description="Install the guest app"
                     icon={<Download className="h-4 w-4" />}
-                    download="Foodies-Lounge.apk"
+                    download={`${restaurant.slug}.apk`}
                   />
                 </MenuItem>
               </div>

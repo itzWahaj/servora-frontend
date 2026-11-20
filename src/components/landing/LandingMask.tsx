@@ -1,8 +1,11 @@
 "use client";
 
 import { MaskContainer } from "@/components/ui/svg-mask-effect";
+import { useTenantPublic } from "@/lib/tenant-public-context";
 
 export function LandingMask() {
+  const { restaurant } = useTenantPublic();
+
   return (
     <section id="story" className="relative">
       <MaskContainer
@@ -16,7 +19,7 @@ export function LandingMask() {
       >
         <span className="text-white dark:text-black">
           Hover to uncover what{" "}
-          <span className="text-[#D9A51C]">Foodie&apos;s Lounge</span> is really
+          <span className="text-[#D9A51C]">{restaurant.name}</span> is really
           about.
         </span>
       </MaskContainer>

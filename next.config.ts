@@ -6,6 +6,25 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Keep Django trailing slashes — browser POSTs must not get Vercel 308 strips
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [
+      {
+        source: "/r/:slug",
+        destination: "/restaurants/:slug",
+        permanent: true,
+      },
+      {
+        source: "/dashboard/platform",
+        destination: "/platform",
+        permanent: true,
+      },
+      {
+        source: "/dashboard/platform/:path*",
+        destination: "/platform/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

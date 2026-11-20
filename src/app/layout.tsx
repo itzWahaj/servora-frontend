@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { RestaurantProvider } from "@/lib/store";
 import { Outfit, Syne } from "next/font/google";
@@ -17,9 +18,12 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "Restaurant Ops Console",
+  title: {
+    default: "Servora",
+    template: "%s · Servora",
+  },
   description:
-    "Multi-tenant restaurant operations: live kitchen board, menu management, customers, and analytics.",
+    "Servora — multi-tenant restaurant operations: live kitchen board, menus, guest sites, and analytics.",
   icons: {
     icon: [{ url: "/logo.jpg", type: "image/jpeg" }],
     apple: [{ url: "/logo.jpg", type: "image/jpeg" }],
@@ -44,7 +48,9 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-[#FFFCF7] text-[#2B1A15]">
         <RestaurantProvider>
-          <CustomCursor />
+          <Suspense fallback={null}>
+            <CustomCursor />
+          </Suspense>
           {children}
         </RestaurantProvider>
       </body>

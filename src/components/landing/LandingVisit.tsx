@@ -1,15 +1,14 @@
 "use client";
 
 import { Clock3, MapPin, Navigation } from "lucide-react";
-import { RESTAURANT_MAPS_URL } from "@/lib/restaurant-links";
-
-const HOURS = [
-  { day: "Monday – Thursday", time: "12:00 PM – 11:30 PM" },
-  { day: "Friday – Saturday", time: "12:00 PM – 12:30 AM" },
-  { day: "Sunday", time: "1:00 PM – 11:00 PM" },
-];
+import { useTenantPublic } from "@/lib/tenant-public-context";
+import { formatOperatingHours } from "@/lib/tenant-public";
 
 export function LandingVisit() {
+  const { restaurant, links } = useTenantPublic();
+  const hours = formatOperatingHours(restaurant.operating_hours);
+  const addressLines = links.address.split(",").map((s) => s.trim());
+
   return (
     <section
       id="hours"
@@ -37,12 +36,11 @@ export function LandingVisit() {
             Hours &amp; Location
           </h2>
           <p className="mt-3 text-sm text-[#5C463C] sm:text-base">
-            Find us in D Ground, Faisalabad — open for lunch through late kitchen.
+            {links.address}
           </p>
         </div>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 md:gap-6">
-          {/* Hours */}
           <article className="relative overflow-hidden rounded-3xl border border-[#E9DED5] bg-white p-7 shadow-[0_18px_40px_rgba(26,16,12,0.08)] sm:p-8">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5EDE4] text-[#3A2018]">
@@ -57,7 +55,7 @@ export function LandingVisit() {
             </div>
 
             <ul className="mt-7 space-y-0 divide-y divide-[#E9DED5]">
-              {HOURS.map((row) => (
+              {hours.map((row) => (
                 <li
                   key={row.day}
                   className="flex items-baseline justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
@@ -73,12 +71,11 @@ export function LandingVisit() {
             </ul>
 
             <p className="mt-6 rounded-2xl bg-[#F5EDE4]/80 px-4 py-3 text-xs leading-relaxed text-[#5C463C]">
-              Holidays and special events may shift service — check Facebook or
-              Instagram before you head out.
+              Holidays and special events may shift service — check socials
+              before you head out.
             </p>
           </article>
 
-          {/* Location */}
           <article className="relative flex flex-col overflow-hidden rounded-3xl border border-[#E9DED5] bg-white p-7 shadow-[0_18px_40px_rgba(26,16,12,0.08)] sm:p-8">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5EDE4] text-[#3A2018]">
@@ -86,21 +83,26 @@ export function LandingVisit() {
               </span>
               <div>
                 <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#2B1A15]">
-                  Find the lounge
+                  Find us
                 </h3>
-                <p className="text-xs text-[#806D63]">D Ground, Faisalabad</p>
+                <p className="text-xs text-[#806D63]">
+                  {addressLines[addressLines.length - 1] || "Location"}
+                </p>
               </div>
             </div>
 
             <div className="mt-7 flex flex-1 flex-col">
               <p className="font-[family-name:var(--font-display)] text-lg font-semibold leading-snug text-[#2B1A15]">
-                Main D Ground
+                {addressLines[0] || restaurant.name}
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-[#5C463C]">
-                Near Baba Tikka
-                <br />
-                Faisalabad, Punjab, Pakistan
-              </p>
+              {addressLines.length > 1 ? (
+                <p className="mt-1 text-sm leading-relaxed text-[#5C463C]">
+                  {addressLines.slice(1).join(", ")}
+                </p>
+              ) : null}
+              {restaurant.phone ? (
+                <p className="mt-2 text-sm text-[#806D63]">{restaurant.phone}</p>
+              ) : null}
 
               <div className="mt-6 flex-1 overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F5EDE4]">
                 <div className="relative flex h-40 flex-col items-center justify-center gap-2 px-6 text-center sm:h-44">
@@ -114,7 +116,7 @@ export function LandingVisit() {
                   />
                   <MapPin className="relative h-8 w-8 text-[#D9A51C]" />
                   <p className="relative text-sm font-medium text-[#2B1A15]">
-                    The Foodie&apos;s Lounge
+                    {restaurant.name}
                   </p>
                   <p className="relative text-xs text-[#806D63]">
                     Tap below for turn-by-turn directions
@@ -122,15 +124,17 @@ export function LandingVisit() {
                 </div>
               </div>
 
-              <a
-                href={RESTAURANT_MAPS_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#D9A51C] px-5 py-3 text-sm font-semibold text-[#1A100C] transition hover:bg-[#E8B82A]"
-              >
-                <Navigation className="h-4 w-4" />
-                Open in Google Maps
-              </a>
+              {links.mapsUrl ? (
+                <a
+                  href={links.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#D9A51C] px-5 py-3 text-sm font-semibold text-[#1A100C] transition hover:bg-[#E8B82A]"
+                >
+                  <Navigation className="h-4 w-4" />
+                  Open in Google Maps
+                </a>
+              ) : null}
             </div>
           </article>
         </div>

@@ -121,21 +121,21 @@ export function Sidebar() {
     ? [
         {
           name: "Ops Overview",
-          href: "/dashboard/platform",
+          href: "/platform",
           icon: LayoutDashboard,
           badge: null as number | null,
           badgeColor: "",
         },
         {
           name: "Restaurants",
-          href: "/dashboard/platform/restaurants",
+          href: "/platform/restaurants",
           icon: Building2,
           badge: null as number | null,
           badgeColor: "",
         },
         {
           name: "Audit Log",
-          href: "/dashboard/platform/audit",
+          href: "/platform/audit",
           icon: ScrollText,
           badge: null as number | null,
           badgeColor: "",
@@ -195,18 +195,21 @@ export function Sidebar() {
       ];
 
   const brandTitle = isPlatform
-    ? "Platform Admin"
+    ? "Servora"
     : restaurant.name || "Restaurant";
-  const brandSubtitle = isPlatform ? "Tenant provisioning" : "Ops & Kitchen Hub";
+  const brandSubtitle = isPlatform ? "Platform control" : "Ops & Kitchen Hub";
 
   return (
     <aside className="sticky top-0 z-40 flex h-screen w-64 select-none flex-col border-r border-[#E9DED5] bg-white shadow-[4px_0_24px_rgba(58,32,24,0.04)]">
       <div className="flex items-center justify-between border-b border-[#E9DED5] p-5">
         <Link
-          href={isPlatform ? "/dashboard/platform" : "/dashboard"}
+          href={isPlatform ? "/platform" : "/dashboard"}
           className="group flex items-center gap-3"
         >
-          <BrandMark name={brandTitle} logoUrl={restaurant.logo_url} />
+          <BrandMark
+            name={brandTitle}
+            logoUrl={isPlatform ? undefined : restaurant.logo_url}
+          />
           <div>
             <h1 className="text-base leading-tight font-bold tracking-tight text-[#3A2018]">
               {brandTitle}
@@ -297,10 +300,9 @@ export function Sidebar() {
             const isActive =
               pathname === item.href ||
               (item.href !== "/dashboard" &&
-                item.href !== "/dashboard/platform" &&
+                item.href !== "/platform" &&
                 pathname.startsWith(item.href)) ||
-              (item.href === "/dashboard/platform" &&
-                pathname === "/dashboard/platform");
+              (item.href === "/platform" && pathname === "/platform");
             const Icon = item.icon;
 
             return (

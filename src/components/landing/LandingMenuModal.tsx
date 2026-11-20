@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
-import { useRestaurant } from "@/lib/store";
 import { formatCurrency } from "@/lib/utils";
 import { LANDING_FOOD } from "@/lib/landing-images";
+import { useTenantPublic } from "@/lib/tenant-public-context";
 
 const FALLBACK = LANDING_FOOD.plating;
 
@@ -15,7 +15,7 @@ type LandingMenuModalProps = {
 };
 
 export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
-  const { categories, menuItems, menuLoading } = useRestaurant();
+  const { restaurant, categories, menuItems, menuLoading } = useTenantPublic();
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
 
   const activeCategories = useMemo(
@@ -26,14 +26,12 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
     [categories],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    if (!activeCategories.length) return;
-    const stillValid = activeCategories.some((c) => c.id === activeCategoryId);
-    if (!stillValid) {
-      setActiveCategoryId(activeCategories[0].id);
-    }
-  }, [open, activeCategories, activeCategoryId]);
+  const effectiveCategoryId =
+    open && activeCategories.length > 0
+      ? activeCategories.some((c) => c.id === activeCategoryId)
+        ? activeCategoryId
+        : activeCategories[0].id
+      : null;
 
   useEffect(() => {
     if (!open) return;
@@ -50,13 +48,15 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
   }, [open, onClose]);
 
   const visibleItems = useMemo(() => {
-    if (activeCategoryId == null) return [];
+    if (effectiveCategoryId == null) return [];
     return menuItems.filter(
-      (item) => item.is_available && item.category_id === activeCategoryId,
+      (item) => item.is_available && item.category_id === effectiveCategoryId,
     );
-  }, [menuItems, activeCategoryId]);
+  }, [menuItems, effectiveCategoryId]);
 
-  const activeCategory = activeCategories.find((c) => c.id === activeCategoryId);
+  const activeCategory = activeCategories.find(
+    (c) => c.id === effectiveCategoryId,
+  );
 
   return (
     <AnimatePresence>
@@ -87,7 +87,7 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
             <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E9DED5] px-5 py-4 sm:px-7 sm:py-5">
               <div>
                 <p className="text-xs font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
-                  The Foodie&apos;s Lounge
+                  {restaurant.name}
                 </p>
                 <h2
                   id="landing-menu-title"
@@ -115,7 +115,7 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
               <aside className="flex max-h-[38%] min-h-0 shrink-0 flex-col border-b border-[#E9DED5] md:max-h-none md:w-56 md:border-r md:border-b-0">
                 <div className="lounge-scroll flex gap-2 overflow-x-auto px-4 py-3 md:min-h-0 md:flex-1 md:flex-col md:gap-1 md:overflow-x-hidden md:overflow-y-auto md:px-3 md:py-4">
                   {activeCategories.map((category) => {
-                    const selected = category.id === activeCategoryId;
+                    const selected = category.id === effectiveCategoryId;
                     return (
                       <button
                         key={category.id}

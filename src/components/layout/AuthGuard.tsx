@@ -17,9 +17,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const onPlatform = pathname.startsWith("/dashboard/platform");
+    const onPlatform =
+      pathname.startsWith("/platform") ||
+      pathname.startsWith("/dashboard/platform");
     if (user.isPlatformAdmin && !onPlatform) {
-      router.replace("/dashboard/platform");
+      router.replace("/platform");
       return;
     }
     if (!user.isPlatformAdmin && onPlatform) {

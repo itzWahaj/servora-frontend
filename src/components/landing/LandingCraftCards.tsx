@@ -29,7 +29,7 @@ const cards: Card[] = [
   {
     title: "Paratha Rolls",
     description:
-      "Chicken, Crunchy, Kabab, and Malai Spin Rolls — flaky wraps that put Foodie's Lounge on the map in Faisalabad.",
+      "Chicken, Crunchy, Kabab, and Malai Spin Rolls — flaky wraps that put this kitchen on the map.",
     image:
       "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=800&auto=format&fit=crop&q=80",
     className: "bg-[#E9DED5] [&_h2]:text-[#2B1A15] [&_p]:text-[#5C463C]",

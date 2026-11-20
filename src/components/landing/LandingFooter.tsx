@@ -4,12 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { Download, MapPin } from "lucide-react";
-import {
-  APP_APK_PATH,
-  RESTAURANT_FACEBOOK_URL,
-  RESTAURANT_INSTAGRAM_URL,
-  RESTAURANT_MAPS_URL,
-} from "@/lib/restaurant-links";
+import { useTenantPublic } from "@/lib/tenant-public-context";
 
 function openLandingMenu() {
   window.dispatchEvent(new Event("open-landing-menu"));
@@ -46,7 +41,13 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
+function isRemoteLogo(url: string) {
+  return /^https?:\/\//i.test(url);
+}
+
 export function LandingFooter() {
+  const { restaurant, links: tenant, basePath } = useTenantPublic();
+
   return (
     <footer className="relative overflow-hidden bg-[#1A100C] text-white">
       <div
@@ -61,8 +62,8 @@ export function LandingFooter() {
       <div className="relative mx-auto max-w-5xl px-6 pt-16 pb-8">
         <div className="flex flex-col items-center text-center">
           <Link
-            href="/"
-            aria-label="The Foodie's Lounge home"
+            href={basePath}
+            aria-label={`${restaurant.name} home`}
             className="group inline-flex flex-col items-center"
           >
             <motion.span
@@ -71,26 +72,42 @@ export function LandingFooter() {
               transition={{ type: "spring", stiffness: 360, damping: 18 }}
               className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.35)] ring-2 ring-[#D9A51C]/80 sm:h-28 sm:w-28 sm:p-2.5"
             >
-              <Image
-                src="/logo.jpg"
-                alt="The Foodie's Lounge"
-                width={112}
-                height={112}
-                className="h-full w-full object-contain"
-              />
+              {isRemoteLogo(tenant.logoUrl) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={tenant.logoUrl}
+                  alt={restaurant.name}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <Image
+                  src={tenant.logoUrl}
+                  alt={restaurant.name}
+                  width={112}
+                  height={112}
+                  className="h-full w-full object-contain"
+                />
+              )}
             </motion.span>
-            <span className="sr-only">The Foodie&apos;s Lounge</span>
+            <span className="sr-only">{restaurant.name}</span>
           </Link>
 
-          <a
-            href={RESTAURANT_MAPS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-flex max-w-md items-center justify-center gap-2 text-sm text-white/65 transition hover:text-[#D9A51C]"
-          >
-            <MapPin className="h-4 w-4 shrink-0 text-[#D9A51C]" />
-            <span>Main D Ground Near Baba Tikka, Faisalabad</span>
-          </a>
+          {tenant.mapsUrl ? (
+            <a
+              href={tenant.mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-6 inline-flex max-w-md items-center justify-center gap-2 text-sm text-white/65 transition hover:text-[#D9A51C]"
+            >
+              <MapPin className="h-4 w-4 shrink-0 text-[#D9A51C]" />
+              <span>{tenant.address}</span>
+            </a>
+          ) : (
+            <p className="mt-6 inline-flex max-w-md items-center justify-center gap-2 text-sm text-white/65">
+              <MapPin className="h-4 w-4 shrink-0 text-[#D9A51C]" />
+              <span>{tenant.address}</span>
+            </p>
+          )}
 
           <nav className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-sm text-white/70">
             <button
@@ -110,8 +127,8 @@ export function LandingFooter() {
               </Link>
             ))}
             <a
-              href={APP_APK_PATH}
-              download="Foodies-Lounge.apk"
+              href={tenant.apkPath}
+              download={`${restaurant.slug}.apk`}
               className="inline-flex items-center gap-1.5 transition hover:text-[#D9A51C]"
             >
               <Download className="h-3.5 w-3.5" />
@@ -120,41 +137,53 @@ export function LandingFooter() {
           </nav>
 
           <div className="mt-8 flex items-center gap-3">
-            <a
-              href={RESTAURANT_FACEBOOK_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Facebook"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
-            >
-              <FacebookIcon className="h-4 w-4" />
-            </a>
-            <a
-              href={RESTAURANT_INSTAGRAM_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
-            >
-              <InstagramIcon className="h-4 w-4" />
-            </a>
-            <a
-              href={RESTAURANT_MAPS_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Google Maps location"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
-            >
-              <MapPin className="h-4 w-4" />
-            </a>
+            {tenant.facebookUrl ? (
+              <a
+                href={tenant.facebookUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Facebook"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
+              >
+                <FacebookIcon className="h-4 w-4" />
+              </a>
+            ) : null}
+            {tenant.instagramUrl ? (
+              <a
+                href={tenant.instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Instagram"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
+              >
+                <InstagramIcon className="h-4 w-4" />
+              </a>
+            ) : null}
+            {tenant.mapsUrl ? (
+              <a
+                href={tenant.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Google Maps location"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#D9A51C]/50 hover:text-[#D9A51C]"
+              >
+                <MapPin className="h-4 w-4" />
+              </a>
+            ) : null}
           </div>
         </div>
 
         <div className="mt-12 h-px w-full bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
         <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 text-center text-xs text-white/45 sm:flex-row sm:text-left">
-          <p>© 2026 The Foodie&apos;s Lounge. All rights reserved.</p>
-          <p>Open daily · Kitchen until late · Reservations welcome</p>
+          <p>
+            © 2026 {restaurant.name}. Powered by{" "}
+            <Link href="/" className="text-white/60 transition hover:text-[#D9A51C]">
+              Servora
+            </Link>
+            .
+          </p>
+          <p>Open daily · Kitchen until late</p>
         </div>
       </div>
     </footer>

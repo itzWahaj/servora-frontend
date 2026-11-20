@@ -1,9 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { LANDING_FOOD } from "@/lib/landing-images";
+import { useTenantPublic } from "@/lib/tenant-public-context";
 
 export function LandingHero() {
+  const { restaurant, links } = useTenantPublic();
+
   return (
     <section className="relative isolate min-h-[100svh] overflow-hidden">
       <motion.div
@@ -14,13 +16,12 @@ export function LandingHero() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={LANDING_FOOD.hero}
-          alt="The Foodie's Lounge dining atmosphere"
+          src={links.coverUrl}
+          alt={`${restaurant.name} dining atmosphere`}
           className="h-full w-full object-cover object-center"
         />
       </motion.div>
 
-      {/* Atmosphere overlays — keep food visible, protect mid-frame copy */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#1A100C]/65 via-[#1A100C]/40 to-[#1A100C]/85" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_48%,rgba(26,16,12,0.72)_0%,rgba(26,16,12,0.28)_55%,rgba(26,16,12,0.55)_100%)]" />
 
@@ -32,7 +33,7 @@ export function LandingHero() {
             transition={{ duration: 0.7, delay: 0.15 }}
             className="mb-3 font-[family-name:var(--font-display)] text-4xl font-bold leading-[1.05] tracking-tight text-white [text-shadow:0_4px_28px_rgba(0,0,0,0.75)] sm:mb-4 sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            The Foodie&apos;s Lounge
+            {restaurant.name}
           </motion.p>
 
           <motion.h1
@@ -41,7 +42,7 @@ export function LandingHero() {
             transition={{ duration: 0.7, delay: 0.35 }}
             className="text-base font-medium text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.65)] sm:text-xl md:text-2xl"
           >
-            Plates worth lingering over
+            {links.tagline}
           </motion.h1>
 
           <motion.p
@@ -50,8 +51,7 @@ export function LandingHero() {
             transition={{ duration: 0.7, delay: 0.5 }}
             className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/92 [text-shadow:0_2px_14px_rgba(0,0,0,0.6)] sm:text-base"
           >
-            An open-kitchen lounge where fire, spice, and slow craft meet every
-            night.
+            {links.description}
           </motion.p>
 
           <motion.div

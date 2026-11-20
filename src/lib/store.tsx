@@ -393,7 +393,8 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   const [analyticsNow, setAnalyticsNow] = useState<number | null>(null);
 
   useEffect(() => {
-    setAnalyticsNow(Date.now());
+    const id = window.setTimeout(() => setAnalyticsNow(Date.now()), 0);
+    return () => window.clearTimeout(id);
   }, [orders]);
 
   const analytics = useMemo(
@@ -585,50 +586,56 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
     if (!authReady || !user || user.isPlatformAdmin || !user.activeRestaurantId) {
       return;
     }
-    void refreshMenu();
-    void refreshRestaurant();
-    try {
-      localStorage.removeItem("rg_orders");
-      localStorage.removeItem("rg_restaurant");
-    } catch {
-      /* ignore */
-    }
+    const id = window.setTimeout(() => {
+      void refreshMenu();
+      void refreshRestaurant();
+      try {
+        localStorage.removeItem("rg_orders");
+        localStorage.removeItem("rg_restaurant");
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [
     authReady,
-    user?.id,
-    user?.activeRestaurantId,
-    user?.isPlatformAdmin,
+    user,
     refreshMenu,
     refreshRestaurant,
   ]);
 
   useEffect(() => {
     if (!authReady || !user || user.isPlatformAdmin || !user.activeRestaurantId) {
-      setOrders([]);
-      setCustomers([]);
-      return;
+      const id = window.setTimeout(() => {
+        setOrders([]);
+        setCustomers([]);
+      }, 0);
+      return () => window.clearTimeout(id);
     }
-    void refreshOrders();
-    void refreshCustomers();
-    const id = window.setInterval(() => {
+    const timeout = window.setTimeout(() => {
+      void refreshOrders();
+      void refreshCustomers();
+    }, 0);
+    const interval = window.setInterval(() => {
       void refreshOrders();
     }, 15_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
   }, [
     authReady,
-    user?.id,
-    user?.activeRestaurantId,
-    user?.isPlatformAdmin,
+    user,
     refreshOrders,
     refreshCustomers,
   ]);
 
   // Fallback directory from live orders if admin API is empty / unavailable
-  useEffect(() => {
-    if (customers.length === 0 && orders.length > 0) {
-      setCustomers(deriveCustomersFromOrders(orders));
-    }
-  }, [orders, customers.length]);
+  const customersForUi = useMemo(
+    () =>
+      customers.length > 0 ? customers : deriveCustomersFromOrders(orders),
+    [customers, orders]
+  );
 
   const login = async (email: string, password: string) => {
     const tokens = await api.login(email, password);
@@ -845,7 +852,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         toggleItemAvailability,
         addCategory,
         analytics,
-        customers,
+        customers: customersForUi,
         isSoundEnabled,
         toggleSound,
         playOrderBell,

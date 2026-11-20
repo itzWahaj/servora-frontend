@@ -1,20 +1,26 @@
-import { Suspense } from "react";
-import PlatformRestaurantDetail from "./platform-restaurant-detail";
+﻿import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-export default function PlatformRestaurantDetailPage({
+type PageProps = {
+  params: Promise<{ id: string }>;
+};
+
+async function LegacyPlatformRestaurantRedirect({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
+  redirect(`/platform/restaurants/${id}`);
+  return null;
+}
+
+export default function LegacyPlatformRestaurantRedirectPage({
+  params,
+}: PageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-3xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
-          Loading restaurant…
-        </div>
-      }
-    >
-      <PlatformRestaurantDetail params={params} />
+    <Suspense fallback={null}>
+      <LegacyPlatformRestaurantRedirect params={params} />
     </Suspense>
   );
 }

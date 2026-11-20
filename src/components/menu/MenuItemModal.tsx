@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { MenuItem, ItemModifier } from "@/types";
@@ -17,18 +17,45 @@ export function MenuItemModal({
   onClose,
   editingItem,
 }: MenuItemModalProps) {
+  if (!isOpen) return null;
+  return (
+    <MenuItemModalForm
+      key={editingItem?.id ?? "new"}
+      onClose={onClose}
+      editingItem={editingItem}
+    />
+  );
+}
+
+function MenuItemModalForm({
+  onClose,
+  editingItem,
+}: {
+  onClose: () => void;
+  editingItem?: MenuItem | null;
+}) {
   const { categories, addMenuItem, updateMenuItem } = useRestaurant();
 
-  const [name, setName] = useState("");
-  const [categoryId, setCategoryId] = useState<number>(categories[0]?.id || 1);
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState<number>(0);
-  const [prepTime, setPrepTime] = useState<number>(15);
-  const [imageUrl, setImageUrl] = useState("");
-  const [isFeatured, setIsFeatured] = useState(false);
-  const [isAvailable, setIsAvailable] = useState(true);
-  const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
-  const [modifiers, setModifiers] = useState<ItemModifier[]>([]);
+  const [name, setName] = useState(editingItem?.name ?? "");
+  const [categoryId, setCategoryId] = useState<number>(
+    editingItem?.category_id ?? categories[0]?.id ?? 1
+  );
+  const [description, setDescription] = useState(editingItem?.description ?? "");
+  const [price, setPrice] = useState<number>(editingItem?.price ?? 0);
+  const [prepTime, setPrepTime] = useState<number>(
+    editingItem?.prep_time_minutes ?? 15
+  );
+  const [imageUrl, setImageUrl] = useState(editingItem?.image_url ?? "");
+  const [isFeatured, setIsFeatured] = useState(editingItem?.is_featured ?? false);
+  const [isAvailable, setIsAvailable] = useState(
+    editingItem?.is_available ?? true
+  );
+  const [selectedAllergens, setSelectedAllergens] = useState<string[]>(
+    editingItem?.allergens ?? []
+  );
+  const [modifiers, setModifiers] = useState<ItemModifier[]>(
+    editingItem?.modifiers ?? []
+  );
 
   // Modifier form input
   const [modGroup, setModGroup] = useState("");
@@ -36,35 +63,6 @@ export function MenuItemModal({
   const [modPrice, setModPrice] = useState<number>(0);
 
   const availableAllergens = ["Gluten", "Dairy", "Nuts", "Egg", "Soy", "Seafood"];
-
-  useEffect(() => {
-    if (editingItem) {
-      setName(editingItem.name);
-      setCategoryId(editingItem.category_id);
-      setDescription(editingItem.description);
-      setPrice(editingItem.price);
-      setPrepTime(editingItem.prep_time_minutes);
-      setImageUrl(editingItem.image_url);
-      setIsFeatured(editingItem.is_featured);
-      setIsAvailable(editingItem.is_available);
-      setSelectedAllergens(editingItem.allergens || []);
-      setModifiers(editingItem.modifiers || []);
-    } else {
-      // Fresh create — leave fields empty (no demo defaults)
-      setName("");
-      setCategoryId(categories[0]?.id || 1);
-      setDescription("");
-      setPrice(0);
-      setPrepTime(15);
-      setImageUrl("");
-      setIsFeatured(false);
-      setIsAvailable(true);
-      setSelectedAllergens([]);
-      setModifiers([]);
-    }
-  }, [editingItem, categories, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleAddModifier = () => {
     if (!modName) return;

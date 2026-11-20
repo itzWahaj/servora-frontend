@@ -99,7 +99,10 @@ function KanbanColumn({
                         isUrgent ? "text-[#D9362B] font-bold" : "text-[#806D63]"
                       }`}
                     >
-                      {formatElapsedAgo(order.placed_at, currentTime || Date.now())}
+                      {formatElapsedAgo(
+                        order.placed_at,
+                        currentTime || Date.parse(order.placed_at) || 0
+                      )}
                     </span>
                   </div>
                 </div>
@@ -206,9 +209,13 @@ export function KanbanBoard() {
   const [currentTime, setCurrentTime] = React.useState<number>(0);
 
   React.useEffect(() => {
-    setCurrentTime(Date.now());
-    const interval = setInterval(() => setCurrentTime(Date.now()), 30000);
-    return () => clearInterval(interval);
+    const tick = () => setCurrentTime(Date.now());
+    const timeout = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 30000);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
   }, []);
 
   const columns: {

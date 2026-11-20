@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { LandingPage } from "@/components/landing/LandingPage";
+import { ServoraHomePage } from "@/components/servora/ServoraHomePage";
 
 export const metadata: Metadata = {
-  title: "The Foodie's Lounge — Plates worth lingering over",
+  title: "Servora — The operating system for restaurant networks",
   description:
-    "An open-kitchen lounge where fire, spice, and slow craft meet every night. Explore the menu, meet the crew, and visit The Foodie's Lounge.",
+    "Servora is a multi-tenant restaurant operations platform: live kitchen boards, isolated menus, guest sites, and platform control for every restaurant you run.",
 };
 
 export default function HomePage() {
-  return <LandingPage />;
+  return <ServoraHomePage />;
 }

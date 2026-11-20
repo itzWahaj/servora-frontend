@@ -79,9 +79,7 @@ async function proxy(req: NextRequest) {
   );
 }
 
-type Ctx = { params: Promise<{ path: string[] }> };
-
-async function handle(req: NextRequest, _ctx: Ctx) {
+async function handle(req: NextRequest) {
   return proxy(req);
 }
 

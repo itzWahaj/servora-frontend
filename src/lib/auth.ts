@@ -207,7 +207,7 @@ export function mapApiUserToSession(
 }
 
 export function postLoginPath(session: StoredUserSession): string {
-  if (session.isPlatformAdmin) return "/dashboard/platform";
+  if (session.isPlatformAdmin) return "/platform";
   if (session.activeRestaurantId) return "/dashboard";
   return "/login";
 }

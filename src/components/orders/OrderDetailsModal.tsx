@@ -266,11 +266,11 @@ export function OrderDetailsModal() {
     updateOrderStatus,
     restaurant,
   } = useRestaurant();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   if (!selectedOrderId) return null;
 
