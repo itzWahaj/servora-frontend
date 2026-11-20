@@ -28,6 +28,7 @@ import {
   RESTAURANT_INSTAGRAM_URL,
   RESTAURANT_MAPS_URL,
 } from "@/lib/restaurant-links";
+import { ServoraLogo } from "@/components/servora/ServoraLogo";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -206,10 +207,11 @@ export function Sidebar() {
           href={isPlatform ? "/platform" : "/dashboard"}
           className="group flex items-center gap-3"
         >
-          <BrandMark
-            name={brandTitle}
-            logoUrl={isPlatform ? undefined : restaurant.logo_url}
-          />
+          {isPlatform ? (
+            <ServoraLogo size={40} />
+          ) : (
+            <BrandMark name={brandTitle} logoUrl={restaurant.logo_url} />
+          )}
           <div>
             <h1 className="text-base leading-tight font-bold tracking-tight text-[#3A2018]">
               {brandTitle}

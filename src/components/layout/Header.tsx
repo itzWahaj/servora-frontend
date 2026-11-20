@@ -17,7 +17,7 @@ export function Header({ title, subtitle }: HeaderProps) {
   const resolvedTitle =
     title ||
     (user?.isPlatformAdmin
-      ? "Platform Console"
+      ? "Servora console"
       : restaurant.name
         ? `${restaurant.name} — Operations`
         : "Operations Dashboard");
