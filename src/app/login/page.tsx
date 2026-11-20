@@ -29,6 +29,12 @@ export default function LoginPage() {
     }
   }, [authReady, user, router]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("servora-scroll");
+    return () => root.classList.remove("servora-scroll");
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

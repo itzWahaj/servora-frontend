@@ -25,6 +25,7 @@ import {
   StaggerLetters,
 } from "@/components/servora/servora-motion";
 import { ServoraLogo } from "@/components/servora/ServoraLogo";
+import { KineticMarquee } from "@/components/servora/KineticMarquee";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=2400&q=80";
@@ -141,30 +142,6 @@ function SparkField({ reduced }: { reduced?: boolean }) {
   );
 }
 
-function KineticStrip({ reduced }: { reduced?: boolean }) {
-  const line =
-    "Kitchen boards · Guest menus · Tenant sites · Order flow · Platform audit · ";
-  return (
-    <div className="relative overflow-hidden border-y border-white/10 bg-[#0A0C0B]">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FF6B4A]/12 via-[#E8B84A]/08 to-[#2EC4B6]/12" />
-      <motion.div
-        className="flex whitespace-nowrap py-3.5 font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.16em] text-white/65 uppercase sm:text-base"
-        animate={reduced ? undefined : { x: ["0%", "-50%"] }}
-        transition={
-          reduced
-            ? undefined
-            : { duration: 26, repeat: Infinity, ease: "linear" }
-        }
-      >
-        <span className="pr-8">{line.repeat(4)}</span>
-        <span className="pr-8" aria-hidden>
-          {line.repeat(4)}
-        </span>
-      </motion.div>
-    </div>
-  );
-}
-
 function ConsoleMock() {
   return (
     <Reveal className="relative mx-auto mt-14 max-w-3xl" delay={0.1}>
@@ -250,6 +227,12 @@ export function ServoraHomePage() {
   useEffect(() => {
     return scrollY.on("change", (v) => setNavSolid(v > 48));
   }, [scrollY]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("servora-scroll");
+    return () => root.classList.remove("servora-scroll");
+  }, []);
 
   return (
     <main className="relative min-h-screen overflow-x-clip bg-[#0A0C0B] text-[#F7F2EA]">
@@ -395,7 +378,7 @@ export function ServoraHomePage() {
         </motion.a>
       </section>
 
-      <KineticStrip reduced={!!reduce} />
+      <KineticMarquee tone="spark" />
 
       {/* Purpose */}
       <section id="purpose" className="relative scroll-mt-24 px-6 py-20 sm:py-28">

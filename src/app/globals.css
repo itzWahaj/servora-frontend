@@ -98,6 +98,61 @@ html.has-custom-cursor [contenteditable="true"] {
   background: #3a2018;
 }
 
+/* Servora dark surfaces — custom scrollbar (spark gold) */
+.servora-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c4a35a #121416;
+  scroll-behavior: smooth;
+}
+.servora-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.servora-scroll::-webkit-scrollbar-track {
+  background: linear-gradient(180deg, #0e1011 0%, #16191c 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.04);
+}
+.servora-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff6b4a 0%, #e8b84a 50%, #2ec4b6 100%);
+  border-radius: 9999px;
+  border: 2px solid #121416;
+  background-clip: padding-box;
+}
+.servora-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ff8568 0%, #f0c45e 50%, #45d4c4 100%);
+  border: 2px solid #121416;
+  background-clip: padding-box;
+}
+.servora-scroll::-webkit-scrollbar-corner {
+  background: #121416;
+}
+
+/* Explore directory — paprika scrollbar */
+.explore-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #e85d04 #1a1612;
+  scroll-behavior: smooth;
+}
+.explore-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.explore-scroll::-webkit-scrollbar-track {
+  background: #120f0c;
+  border-left: 1px solid rgba(58, 46, 36, 0.8);
+}
+.explore-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f0a202 0%, #e85d04 100%);
+  border-radius: 9999px;
+  border: 2px solid #120f0c;
+  background-clip: padding-box;
+}
+.explore-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffb428 0%, #ff6a1a 100%);
+  border: 2px solid #120f0c;
+  background-clip: padding-box;
+}
+
 /* Warm Light Panels & Cards */
 .bg-cream {
   background-color: #FFFCF7;

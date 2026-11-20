@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, MapPin, Search, Store, Utensils } from "lucide-react";
 import type { PublicRestaurant } from "@/lib/tenant-public";
 import { tenantLinks } from "@/lib/tenant-public";
 import { ServoraLogo } from "@/components/servora/ServoraLogo";
+import { KineticMarquee } from "@/components/servora/KineticMarquee";
 
 type Props = {
   restaurants: PublicRestaurant[];
@@ -137,6 +138,12 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
   const featured = filtered[0];
   const rest = filtered.slice(1);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("explore-scroll");
+    return () => root.classList.remove("explore-scroll");
+  }, []);
+
   return (
     <main
       className="relative min-h-screen overflow-x-clip text-[#FBF6EE]"
@@ -240,26 +247,8 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
           </motion.div>
         </div>
 
-        {/* Kinetic strip — directory own voice */}
-        <div className="relative mt-10 overflow-hidden rounded-xl border border-[#3A2E24]/80 bg-[#1A1612]">
-          <motion.div
-            className="flex whitespace-nowrap py-2.5 text-xs font-medium tracking-[0.14em] text-[#8A7A68] uppercase"
-            animate={{ x: ["0%", "-50%"] }}
-            transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
-          >
-            <span className="pr-10">
-              Menus · Hours · Locations · Guest sites · Tenant kitchens ·{" "}
-            </span>
-            <span className="pr-10" aria-hidden>
-              Menus · Hours · Locations · Guest sites · Tenant kitchens ·{" "}
-            </span>
-            <span className="pr-10" aria-hidden>
-              Menus · Hours · Locations · Guest sites · Tenant kitchens ·{" "}
-            </span>
-            <span className="pr-10" aria-hidden>
-              Menus · Hours · Locations · Guest sites · Tenant kitchens ·{" "}
-            </span>
-          </motion.div>
+        <div className="mt-10">
+          <KineticMarquee tone="ember" />
         </div>
 
         {error ? (
