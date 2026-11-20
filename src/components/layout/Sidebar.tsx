@@ -18,6 +18,7 @@ import {
   LogOut,
   MapPin,
   Building2,
+  ScrollText,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRestaurant } from "@/lib/store";
@@ -119,9 +120,23 @@ export function Sidebar() {
   const navLinks = isPlatform
     ? [
         {
-          name: "Restaurants",
+          name: "Ops Overview",
           href: "/dashboard/platform",
+          icon: LayoutDashboard,
+          badge: null as number | null,
+          badgeColor: "",
+        },
+        {
+          name: "Restaurants",
+          href: "/dashboard/platform/restaurants",
           icon: Building2,
+          badge: null as number | null,
+          badgeColor: "",
+        },
+        {
+          name: "Audit Log",
+          href: "/dashboard/platform/audit",
+          icon: ScrollText,
           badge: null as number | null,
           badgeColor: "",
         },
@@ -281,7 +296,11 @@ export function Sidebar() {
           {navLinks.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              (item.href !== "/dashboard" &&
+                item.href !== "/dashboard/platform" &&
+                pathname.startsWith(item.href)) ||
+              (item.href === "/dashboard/platform" &&
+                pathname === "/dashboard/platform");
             const Icon = item.icon;
 
             return (

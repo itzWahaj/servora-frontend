@@ -1,50 +1,39 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Building2, Plus, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  RefreshCw,
+  ShoppingBag,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  formatPkr,
+  formatWhen,
+  type PlatformOverview,
+} from "@/lib/platform-types";
 import { useRestaurant } from "@/lib/store";
 
-type PlatformRestaurant = {
-  id: number;
-  name: string;
-  slug: string;
-  address: string;
-  phone: string;
-  is_active: boolean;
-  is_accepting_orders: boolean;
-  owners?: { id: number; email: string; role: string }[];
-};
-
-const emptyForm = {
-  name: "",
-  slug: "",
-  address: "",
-  phone: "",
-  owner_email: "",
-  owner_password: "",
-  owner_full_name: "",
-};
-
-export default function PlatformPage() {
+export default function PlatformOverviewPage() {
   const { user } = useRestaurant();
-  const [rows, setRows] = useState<PlatformRestaurant[]>([]);
+  const [data, setData] = useState<PlatformOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.listPlatformRestaurants();
-      setRows(Array.isArray(data) ? data : []);
+      const overview = (await api.getPlatformOverview()) as PlatformOverview;
+      setData(overview);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load restaurants");
-      setRows([]);
+      setError(err instanceof Error ? err.message : "Failed to load overview");
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -54,32 +43,6 @@ export default function PlatformPage() {
     if (user?.isPlatformAdmin) void load();
   }, [user?.isPlatformAdmin, load]);
 
-  const onCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setCreating(true);
-    try {
-      await api.createPlatformRestaurant({
-        name: form.name.trim(),
-        slug: form.slug.trim() || undefined,
-        address: form.address.trim(),
-        phone: form.phone.trim(),
-        owner_email: form.owner_email.trim(),
-        owner_password: form.owner_password,
-        owner_full_name: form.owner_full_name.trim() || undefined,
-      });
-      setForm(emptyForm);
-      setShowForm(false);
-      await load();
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Could not create restaurant"
-      );
-    } finally {
-      setCreating(false);
-    }
-  };
-
   if (!user?.isPlatformAdmin) {
     return (
       <div className="rounded-2xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
@@ -88,16 +51,45 @@ export default function PlatformPage() {
     );
   }
 
+  const cards = data
+    ? [
+        {
+          label: "Restaurants",
+          value: String(data.restaurants.total),
+          hint: `${data.restaurants.active} active · ${data.restaurants.disabled} disabled`,
+          icon: Building2,
+        },
+        {
+          label: "Active orders",
+          value: String(data.orders.active),
+          hint: `${data.orders.last_24h} placed in last 24h`,
+          icon: ShoppingBag,
+        },
+        {
+          label: "Revenue (24h)",
+          value: formatPkr(data.orders.revenue_24h),
+          hint: "Delivered orders only",
+          icon: Wallet,
+        },
+        {
+          label: "People",
+          value: String(data.users.customers),
+          hint: `${data.users.staff_memberships} staff · ${data.users.platform_admins} platform`,
+          icon: Users,
+        },
+      ]
+    : [];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[#3A2018]">
-            Platform restaurants
+            Platform operations
           </h2>
           <p className="mt-1 text-sm text-[#806D63]">
-            Create tenant accounts. Each restaurant gets its own owner, menu,
-            orders, and customers.
+            Live snapshot across all restaurant tenants — health, volume, and
+            recent admin actions.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -109,66 +101,14 @@ export default function PlatformPage() {
             <RefreshCw className="h-4 w-4" />
             Refresh
           </button>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
+          <Link
+            href="/dashboard/platform/restaurants"
             className="dashboard-btn inline-flex items-center gap-2 rounded-xl bg-[#3A2018] px-3 py-2 text-sm font-bold text-white hover:bg-[#4A2A20]"
           >
-            <Plus className="h-4 w-4" />
-            New restaurant
-          </button>
+            Manage restaurants
+          </Link>
         </div>
       </div>
-
-      {showForm ? (
-        <form
-          onSubmit={onCreate}
-          className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6"
-        >
-          <h3 className="text-sm font-bold tracking-wide text-[#3A2018] uppercase">
-            Provision restaurant + owner
-          </h3>
-          <div className="grid gap-3 md:grid-cols-2">
-            {(
-              [
-                ["name", "Restaurant name", "Bistro Example"],
-                ["slug", "Slug (optional)", "bistro-example"],
-                ["address", "Address", "City, area"],
-                ["phone", "Phone", "03xxxxxxxxx"],
-                ["owner_full_name", "Owner full name", "Jane Owner"],
-                ["owner_email", "Owner email", "owner@bistro.com"],
-                ["owner_password", "Owner password", "••••••••"],
-              ] as const
-            ).map(([key, label, placeholder]) => (
-              <label key={key} className="block text-xs font-semibold text-[#806D63]">
-                {label}
-                <input
-                  required={key !== "slug"}
-                  type={key === "owner_password" ? "password" : key === "owner_email" ? "email" : "text"}
-                  value={form[key]}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, [key]: e.target.value }))
-                  }
-                  placeholder={placeholder}
-                  className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
-                />
-              </label>
-            ))}
-          </div>
-          {formError ? (
-            <p className="rounded-xl border border-[#D9362B]/25 bg-[#D9362B]/10 px-3 py-2 text-xs font-medium text-[#D9362B]">
-              {formError}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={creating}
-            className="dashboard-btn rounded-xl bg-[#3A2018] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
-          >
-            {creating ? "Creating…" : "Create restaurant"}
-          </button>
-        </form>
-      ) : null}
 
       {error ? (
         <p className="rounded-xl border border-[#D9362B]/25 bg-[#D9362B]/10 px-3 py-2 text-sm text-[#D9362B]">
@@ -176,62 +116,160 @@ export default function PlatformPage() {
         </p>
       ) : null}
 
-      <div className="overflow-hidden rounded-3xl border border-[#E9DED5] bg-white">
-        <div className="border-b border-[#E9DED5] px-5 py-3 text-xs font-semibold tracking-wider text-[#806D63] uppercase">
-          Tenants ({rows.length})
+      {loading && !data ? (
+        <div className="rounded-3xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
+          Loading ops snapshot…
         </div>
-        {loading ? (
-          <div className="p-8 text-sm text-[#806D63]">Loading…</div>
-        ) : rows.length === 0 ? (
-          <div className="p-8 text-sm text-[#806D63]">No restaurants yet.</div>
-        ) : (
-          <ul className="divide-y divide-[#E9DED5]">
-            {rows.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-col gap-2 px-5 py-4 md:flex-row md:items-center md:justify-between"
+      ) : null}
+
+      {data ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {cards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.label}
+                  className="rounded-3xl border border-[#E9DED5] bg-white p-5 shadow-[0_8px_24px_rgba(58,32,24,0.04)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-wider text-[#806D63] uppercase">
+                        {card.label}
+                      </p>
+                      <p className="mt-2 text-2xl font-black text-[#2B1A15]">
+                        {card.value}
+                      </p>
+                      <p className="mt-1 text-xs text-[#806D63]">{card.hint}</p>
+                    </div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5EDE4] text-[#3A2018]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-3xl border border-[#E9DED5] bg-white">
+              <div className="flex items-center gap-2 border-b border-[#E9DED5] px-5 py-3">
+                <AlertTriangle className="h-4 w-4 text-[#D9A51C]" />
+                <h3 className="text-xs font-semibold tracking-wider text-[#806D63] uppercase">
+                  Needs attention
+                </h3>
+              </div>
+              {data.needs_attention.length === 0 ? (
+                <p className="p-5 text-sm text-[#806D63]">
+                  All tenants look healthy.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#E9DED5]">
+                  {data.needs_attention.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center justify-between gap-3 px-5 py-3"
+                    >
+                      <div>
+                        <Link
+                          href={`/dashboard/platform/restaurants/${r.id}`}
+                          className="font-semibold text-[#2B1A15] hover:text-[#D9A51C]"
+                        >
+                          {r.name}
+                        </Link>
+                        <p className="text-xs text-[#806D63]">{r.slug}</p>
+                      </div>
+                      <div className="flex gap-1.5 text-[10px] font-bold uppercase">
+                        {!r.is_active ? (
+                          <span className="rounded-full bg-[#806D63]/15 px-2 py-1 text-[#806D63]">
+                            Disabled
+                          </span>
+                        ) : null}
+                        {r.is_active && !r.is_accepting_orders ? (
+                          <span className="rounded-full bg-[#D9362B]/10 px-2 py-1 text-[#D9362B]">
+                            Orders paused
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-3xl border border-[#E9DED5] bg-white">
+              <div className="flex items-center gap-2 border-b border-[#E9DED5] px-5 py-3">
+                <Activity className="h-4 w-4 text-[#4D8A35]" />
+                <h3 className="text-xs font-semibold tracking-wider text-[#806D63] uppercase">
+                  Top restaurants (7d)
+                </h3>
+              </div>
+              {data.top_restaurants_7d.length === 0 ? (
+                <p className="p-5 text-sm text-[#806D63]">No recent order volume.</p>
+              ) : (
+                <ul className="divide-y divide-[#E9DED5]">
+                  {data.top_restaurants_7d.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center justify-between gap-3 px-5 py-3"
+                    >
+                      <Link
+                        href={`/dashboard/platform/restaurants/${r.id}`}
+                        className="font-semibold text-[#2B1A15] hover:text-[#D9A51C]"
+                      >
+                        {r.name}
+                      </Link>
+                      <span className="text-sm font-bold text-[#3A2018]">
+                        {r.order_count} orders
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <section className="rounded-3xl border border-[#E9DED5] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E9DED5] px-5 py-3">
+              <h3 className="text-xs font-semibold tracking-wider text-[#806D63] uppercase">
+                Recent audit
+              </h3>
+              <Link
+                href="/dashboard/platform/audit"
+                className="text-xs font-bold text-[#3A2018] hover:text-[#D9A51C]"
               >
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5EDE4] text-[#3A2018]">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-[#2B1A15]">{r.name}</p>
-                    <p className="text-xs text-[#806D63]">
-                      #{r.id} · {r.slug}
-                      {r.address ? ` · ${r.address}` : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-[#806D63]">
-                      Owners:{" "}
-                      {(r.owners || []).map((o) => o.email).join(", ") || "—"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <span
-                    className={`rounded-full px-2.5 py-1 ${
-                      r.is_accepting_orders
-                        ? "bg-[#4D8A35]/15 text-[#4D8A35]"
-                        : "bg-[#D9362B]/10 text-[#D9362B]"
-                    }`}
-                  >
-                    {r.is_accepting_orders ? "Accepting orders" : "Paused"}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-1 ${
-                      r.is_active
-                        ? "bg-[#3A2018]/10 text-[#3A2018]"
-                        : "bg-[#806D63]/15 text-[#806D63]"
-                    }`}
-                  >
-                    {r.is_active ? "Active" : "Inactive"}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                View all
+              </Link>
+            </div>
+            {data.recent_audit.length === 0 ? (
+              <p className="p-5 text-sm text-[#806D63]">
+                No platform actions logged yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[#E9DED5]">
+                {data.recent_audit.map((row) => (
+                  <li key={row.id} className="px-5 py-3">
+                    <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-[#2B1A15]">
+                          {row.summary}
+                        </p>
+                        <p className="text-xs text-[#806D63]">
+                          {row.actor_email || "system"}
+                          {row.restaurant_name ? ` · ${row.restaurant_name}` : ""}
+                        </p>
+                      </div>
+                      <p className="text-xs font-medium text-[#806D63]">
+                        {formatWhen(row.created_at)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

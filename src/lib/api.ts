@@ -142,8 +142,33 @@ export const api = {
     });
   },
 
-  listPlatformRestaurants: async () => {
-    return fetchWithAuth("/platform/restaurants/");
+  getPlatformOverview: async () => {
+    return fetchWithAuth("/platform/overview/");
+  },
+
+  getPlatformAudit: async (params?: {
+    action?: string;
+    restaurant?: number | string;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.action) qs.set("action", params.action);
+    if (params?.restaurant != null) qs.set("restaurant", String(params.restaurant));
+    if (params?.limit) qs.set("limit", String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return fetchWithAuth(`/platform/audit/${suffix}`);
+  },
+
+  listPlatformRestaurants: async (params?: { q?: string; status?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.status) qs.set("status", params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return fetchWithAuth(`/platform/restaurants/${suffix}`);
+  },
+
+  getPlatformRestaurant: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/`);
   },
 
   createPlatformRestaurant: async (data: {
@@ -158,6 +183,59 @@ export const api = {
     owner_full_name?: string;
   }) => {
     return fetchWithAuth("/platform/restaurants/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updatePlatformRestaurant: async (
+    id: number | string,
+    data: Record<string, unknown>
+  ) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  disablePlatformRestaurant: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/disable/`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  enablePlatformRestaurant: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/enable/`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  pausePlatformRestaurantOrders: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/pause-orders/`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  resumePlatformRestaurantOrders: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/resume-orders/`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  assignPlatformRestaurantOwner: async (
+    id: number | string,
+    data: {
+      owner_email: string;
+      owner_password?: string;
+      owner_full_name?: string;
+      replace_existing?: boolean;
+    }
+  ) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/owners/`, {
       method: "POST",
       body: JSON.stringify(data),
     });

@@ -1,0 +1,427 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  ArrowLeft,
+  PauseCircle,
+  PlayCircle,
+  Power,
+  PowerOff,
+  Save,
+} from "lucide-react";
+import { api } from "@/lib/api";
+import {
+  formatPkr,
+  formatWhen,
+  type PlatformRestaurant,
+} from "@/lib/platform-types";
+import { useRestaurant } from "@/lib/store";
+
+export default function PlatformRestaurantDetailPage() {
+  const params = useParams();
+  const id = String(params.id || "");
+  const { user } = useRestaurant();
+  const [row, setRow] = useState<PlatformRestaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [ownerForm, setOwnerForm] = useState({
+    owner_email: "",
+    owner_password: "",
+    owner_full_name: "",
+    replace_existing: true,
+  });
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    address: "",
+    description: "",
+    website: "",
+    facebook_url: "",
+    instagram_url: "",
+    maps_url: "",
+    logo_url: "",
+    delivery_fee: "",
+    min_order_amount: "",
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = (await api.getPlatformRestaurant(id)) as PlatformRestaurant;
+      setRow(data);
+      setForm({
+        name: data.name || "",
+        phone: data.phone || "",
+        email: data.email || "",
+        address: data.address || "",
+        description: data.description || "",
+        website: data.website || "",
+        facebook_url: data.facebook_url || "",
+        instagram_url: data.instagram_url || "",
+        maps_url: data.maps_url || "",
+        logo_url: data.logo_url || "",
+        delivery_fee: String(data.delivery_fee ?? ""),
+        min_order_amount: String(data.min_order_amount ?? ""),
+      });
+      setOwnerForm((prev) => ({
+        ...prev,
+        owner_email: data.owners?.[0]?.email || "",
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load restaurant");
+      setRow(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (user?.isPlatformAdmin && id) void load();
+  }, [user?.isPlatformAdmin, id, load]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = (await api.updatePlatformRestaurant(id, {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        address: form.address.trim(),
+        description: form.description.trim(),
+        website: form.website.trim(),
+        facebook_url: form.facebook_url.trim(),
+        instagram_url: form.instagram_url.trim(),
+        maps_url: form.maps_url.trim(),
+        logo_url: form.logo_url.trim(),
+        delivery_fee: form.delivery_fee ? Number(form.delivery_fee) : undefined,
+        min_order_amount: form.min_order_amount
+          ? Number(form.min_order_amount)
+          : undefined,
+      })) as PlatformRestaurant;
+      setRow(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const runLifecycle = async (
+    action: "enable" | "disable" | "pause" | "resume"
+  ) => {
+    setError(null);
+    try {
+      let updated: PlatformRestaurant;
+      if (action === "enable")
+        updated = (await api.enablePlatformRestaurant(id)) as PlatformRestaurant;
+      else if (action === "disable")
+        updated = (await api.disablePlatformRestaurant(id)) as PlatformRestaurant;
+      else if (action === "pause")
+        updated = (await api.pausePlatformRestaurantOrders(
+          id
+        )) as PlatformRestaurant;
+      else
+        updated = (await api.resumePlatformRestaurantOrders(
+          id
+        )) as PlatformRestaurant;
+      setRow(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed");
+    }
+  };
+
+  const assignOwner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await api.assignPlatformRestaurantOwner(id, {
+        owner_email: ownerForm.owner_email.trim(),
+        owner_password: ownerForm.owner_password || undefined,
+        owner_full_name: ownerForm.owner_full_name.trim() || undefined,
+        replace_existing: ownerForm.replace_existing,
+      });
+      setOwnerForm((prev) => ({ ...prev, owner_password: "" }));
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Owner update failed");
+    }
+  };
+
+  if (!user?.isPlatformAdmin) {
+    return (
+      <div className="rounded-2xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
+        Platform admin access required.
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-3xl border border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
+        Loading restaurant…
+      </div>
+    );
+  }
+
+  if (!row) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/dashboard/platform/restaurants"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#3A2018]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Link>
+        <p className="rounded-xl border border-[#D9362B]/25 bg-[#D9362B]/10 px-3 py-2 text-sm text-[#D9362B]">
+          {error || "Restaurant not found."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <Link
+            href="/dashboard/platform/restaurants"
+            className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-[#806D63] hover:text-[#3A2018]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> All restaurants
+          </Link>
+          <h2 className="text-2xl font-black tracking-tight text-[#3A2018]">
+            {row.name}
+          </h2>
+          <p className="mt-1 text-sm text-[#806D63]">
+            #{row.id} · {row.slug}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {row.is_active ? (
+            <button
+              type="button"
+              onClick={() => void runLifecycle("disable")}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#806D63]"
+            >
+              <PowerOff className="h-3.5 w-3.5" /> Disable
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void runLifecycle("enable")}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#4D8A35]/40 bg-white px-3 py-2 text-xs font-bold text-[#4D8A35]"
+            >
+              <Power className="h-3.5 w-3.5" /> Enable
+            </button>
+          )}
+          {row.is_accepting_orders ? (
+            <button
+              type="button"
+              disabled={!row.is_active}
+              onClick={() => void runLifecycle("pause")}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018]"
+            >
+              <PauseCircle className="h-3.5 w-3.5" /> Pause orders
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!row.is_active}
+              onClick={() => void runLifecycle("resume")}
+              className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018]"
+            >
+              <PlayCircle className="h-3.5 w-3.5" /> Resume orders
+            </button>
+          )}
+        </div>
+      </div>
+
+      {error ? (
+        <p className="rounded-xl border border-[#D9362B]/25 bg-[#D9362B]/10 px-3 py-2 text-sm text-[#D9362B]">
+          {error}
+        </p>
+      ) : null}
+
+      {row.stats ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["Active orders", String(row.stats.active_orders)],
+            ["Total orders", String(row.stats.total_orders)],
+            ["Revenue", formatPkr(row.stats.revenue)],
+            [
+              "Staff / customers",
+              `${row.stats.staff_count} / ${row.stats.customer_count}`,
+            ],
+          ].map(([label, value]) => (
+            <div
+              key={label}
+              className="rounded-3xl border border-[#E9DED5] bg-white p-4"
+            >
+              <p className="text-[11px] font-semibold tracking-wider text-[#806D63] uppercase">
+                {label}
+              </p>
+              <p className="mt-1 text-xl font-black text-[#2B1A15]">{value}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <form
+        onSubmit={save}
+        className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6"
+      >
+        <h3 className="text-sm font-bold tracking-wide text-[#3A2018] uppercase">
+          Restaurant profile
+        </h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          {(
+            [
+              ["name", "Name"],
+              ["phone", "Phone"],
+              ["email", "Email"],
+              ["address", "Address"],
+              ["website", "Website"],
+              ["facebook_url", "Facebook URL"],
+              ["instagram_url", "Instagram URL"],
+              ["maps_url", "Maps URL"],
+              ["logo_url", "Logo URL"],
+              ["delivery_fee", "Delivery fee"],
+              ["min_order_amount", "Min order amount"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="block text-xs font-semibold text-[#806D63]">
+              {label}
+              <input
+                value={form[key]}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, [key]: e.target.value }))
+                }
+                className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+              />
+            </label>
+          ))}
+          <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
+            Description
+            <textarea
+              value={form.description}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, description: e.target.value }))
+              }
+              rows={3}
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className="dashboard-btn inline-flex items-center gap-2 rounded-xl bg-[#3A2018] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+        >
+          <Save className="h-4 w-4" />
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+      </form>
+
+      <form
+        onSubmit={assignOwner}
+        className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6"
+      >
+        <h3 className="text-sm font-bold tracking-wide text-[#3A2018] uppercase">
+          Owner access
+        </h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="block text-xs font-semibold text-[#806D63]">
+            Owner email
+            <input
+              required
+              type="email"
+              value={ownerForm.owner_email}
+              onChange={(e) =>
+                setOwnerForm((prev) => ({
+                  ...prev,
+                  owner_email: e.target.value,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-[#806D63]">
+            Full name
+            <input
+              value={ownerForm.owner_full_name}
+              onChange={(e) =>
+                setOwnerForm((prev) => ({
+                  ...prev,
+                  owner_full_name: e.target.value,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-[#806D63]">
+            New password (optional)
+            <input
+              type="password"
+              value={ownerForm.owner_password}
+              onChange={(e) =>
+                setOwnerForm((prev) => ({
+                  ...prev,
+                  owner_password: e.target.value,
+                }))
+              }
+              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+          </label>
+          <label className="flex items-center gap-2 self-end text-xs font-semibold text-[#806D63]">
+            <input
+              type="checkbox"
+              checked={ownerForm.replace_existing}
+              onChange={(e) =>
+                setOwnerForm((prev) => ({
+                  ...prev,
+                  replace_existing: e.target.checked,
+                }))
+              }
+            />
+            Replace existing owners
+          </label>
+        </div>
+        <button
+          type="submit"
+          className="dashboard-btn rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-4 py-2.5 text-sm font-bold text-[#3A2018]"
+        >
+          Assign / reset owner
+        </button>
+      </form>
+
+      <section className="rounded-3xl border border-[#E9DED5] bg-white">
+        <div className="border-b border-[#E9DED5] px-5 py-3 text-xs font-semibold tracking-wider text-[#806D63] uppercase">
+          Recent audit for this restaurant
+        </div>
+        {(row.recent_audit || []).length === 0 ? (
+          <p className="p-5 text-sm text-[#806D63]">No events yet.</p>
+        ) : (
+          <ul className="divide-y divide-[#E9DED5]">
+            {(row.recent_audit || []).map((event) => (
+              <li key={event.id} className="px-5 py-3">
+                <p className="text-sm font-semibold text-[#2B1A15]">
+                  {event.summary}
+                </p>
+                <p className="text-xs text-[#806D63]">
+                  {event.actor_email || "system"} · {formatWhen(event.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
