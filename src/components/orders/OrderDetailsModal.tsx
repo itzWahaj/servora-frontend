@@ -50,6 +50,10 @@ function mapsUrlForAddress(address: OrderAddress): string | null {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+function stripUrl(url: string) {
+  return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
+
 function PrintOrderSlip({
   order,
   restaurant,
@@ -71,9 +75,28 @@ function PrintOrderSlip({
     typeof order.delivery_address?.latitude === "number" &&
     typeof order.delivery_address?.longitude === "number";
 
+  const restaurantName = (restaurant.name || "Restaurant").trim();
+  const contactLine = [restaurant.phone, restaurant.email]
+    .map((p) => (p || "").trim())
+    .filter(Boolean)
+    .join(" · ");
+  const socialLines = [
+    restaurant.facebook_url ? stripUrl(restaurant.facebook_url) : "",
+    restaurant.instagram_url ? stripUrl(restaurant.instagram_url) : "",
+    restaurant.website ? stripUrl(restaurant.website) : "",
+  ].filter(Boolean);
+
   return (
     <div id="print-ticket-area" className="print-slip" aria-hidden="true">
       <div style={{ textAlign: "center", paddingBottom: 4 }}>
+        {restaurant.logo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={restaurant.logo_url}
+            alt=""
+            className="print-slip__logo"
+          />
+        ) : null}
         <div
           style={{
             fontSize: 15,
@@ -82,15 +105,18 @@ function PrintOrderSlip({
             textTransform: "uppercase",
           }}
         >
-          {restaurant.name || "Restaurant"}
+          {restaurantName}
         </div>
-        <div style={{ fontSize: 9, marginTop: 2, color: "#333" }}>
-          {restaurant.address || "—"}
-        </div>
-        <div style={{ fontSize: 9, marginTop: 1, color: "#333" }}>
-          {restaurant.phone || ""}
-          {restaurant.email ? ` · ${restaurant.email}` : ""}
-        </div>
+        {restaurant.address ? (
+          <div style={{ fontSize: 9, marginTop: 2, color: "#333" }}>
+            {restaurant.address}
+          </div>
+        ) : null}
+        {contactLine ? (
+          <div style={{ fontSize: 9, marginTop: 1, color: "#333" }}>
+            {contactLine}
+          </div>
+        ) : null}
         <div
           style={{
             marginTop: 8,
@@ -246,13 +272,13 @@ function PrintOrderSlip({
       <hr className="print-slip__rule" />
 
       <div style={{ textAlign: "center", fontSize: 9, marginTop: 4 }}>
-        Thank you — {restaurant.name || "Restaurant"}
-        <br />
-        {restaurant.facebook_url
-          ? restaurant.facebook_url.replace(/^https?:\/\//, "")
-          : restaurant.website
-            ? restaurant.website.replace(/^https?:\/\//, "")
-            : ""}
+        Thank you — {restaurantName}
+        {socialLines.map((line) => (
+          <React.Fragment key={line}>
+            <br />
+            {line}
+          </React.Fragment>
+        ))}
       </div>
     </div>
   );

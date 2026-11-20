@@ -281,16 +281,17 @@ html.has-custom-cursor [contenteditable="true"] {
   display: none !important;
 }
 
-/* Print: kitchen / customer order slip */
+/* Print: kitchen / customer order slip — centered for A4/PDF + thermal */
 @media print {
   @page {
-    size: 80mm auto;
-    margin: 5mm;
+    size: auto;
+    margin: 12mm;
   }
 
   html,
   body {
     width: 100% !important;
+    min-height: 100% !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -300,7 +301,7 @@ html.has-custom-cursor [contenteditable="true"] {
     print-color-adjust: exact !important;
   }
 
-  /* Hide everything except the slip (works even when nested / Tailwind hidden) */
+  /* Hide everything except the slip */
   body * {
     visibility: hidden !important;
   }
@@ -310,15 +311,22 @@ html.has-custom-cursor [contenteditable="true"] {
     visibility: visible !important;
   }
 
+  body {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+  }
+
   .print-slip {
     display: block !important;
-    position: absolute !important;
-    left: 0 !important;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
     top: 0 !important;
-    width: 72mm !important;
+    width: 80mm !important;
     max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
     background: #fff !important;
     color: #111 !important;
     font-family: "Courier New", Courier, ui-monospace, monospace !important;
@@ -326,6 +334,14 @@ html.has-custom-cursor [contenteditable="true"] {
     line-height: 1.35 !important;
     box-shadow: none !important;
     border: none !important;
+  }
+
+  .print-slip__logo {
+    display: block !important;
+    width: 48px !important;
+    height: 48px !important;
+    object-fit: contain !important;
+    margin: 0 auto 6px !important;
   }
 
   .print-slip__rule {
