@@ -11,11 +11,11 @@ async function LegacyTenantRedirect({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  redirect(`/restaurants/${slug}`);
+  redirect(`/${slug}`);
   return null;
 }
 
-/** Legacy short path — keep bookmarks working */
+/** Legacy short path — /r/slug → /slug */
 export default function LegacyTenantRedirectPage({ params }: PageProps) {
   return (
     <Suspense fallback={null}>

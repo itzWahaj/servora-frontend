@@ -71,7 +71,7 @@ export function TenantPublicProvider({
       categories,
       menuItems,
       menuLoading,
-      basePath: `/restaurants/${initial.slug}`,
+      basePath: `/${initial.slug}`,
     }),
     [initial, categories, menuItems, menuLoading],
   );

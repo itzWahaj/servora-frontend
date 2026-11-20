@@ -210,7 +210,7 @@ export default function PlatformRestaurantDetail({
             #{row.id} · {row.slug}
             {" · "}
             <a
-              href={`/restaurants/${row.slug}`}
+              href={`/${row.slug}`}
               target="_blank"
               rel="noreferrer"
               className="font-semibold text-[#3A2018] underline-offset-2 hover:underline"
