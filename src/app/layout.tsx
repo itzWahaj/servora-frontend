@@ -25,9 +25,9 @@ export const metadata: Metadata = {
   description:
     "Servora — multi-tenant restaurant operations: live kitchen board, menus, guest sites, and analytics.",
   icons: {
-    icon: [{ url: "/logo.jpg", type: "image/jpeg" }],
-    apple: [{ url: "/logo.jpg", type: "image/jpeg" }],
-    shortcut: ["/logo.jpg"],
+    icon: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
+    shortcut: ["/servora-mark.svg"],
   },
 };
 

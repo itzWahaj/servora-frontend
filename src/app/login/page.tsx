@@ -8,6 +8,7 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { postLoginPath } from "@/lib/auth";
 import { useRestaurant } from "@/lib/store";
 import { Magnetic, SERVORA_EASE, SparkCursor } from "@/components/servora/servora-motion";
+import { ServoraLogo } from "@/components/servora/ServoraLogo";
 
 const BG =
   "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=2400&q=80";
@@ -86,17 +87,14 @@ export default function LoginPage() {
       </div>
 
       <header className="relative z-20 flex items-center justify-between px-5 py-5 sm:px-8">
-        <Link
-          href="/"
-          className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-white transition hover:text-[#E8B84A]"
-        >
-          Servora
+        <Link href="/" className="transition hover:opacity-90">
+          <ServoraLogo size={34} withWordmark priority />
         </Link>
         <Link
-          href="/foodies-lounge"
+          href="/explore"
           className="text-sm text-white/55 transition hover:text-white"
         >
-          Guest demo
+          Explore restaurants
         </Link>
       </header>
 
@@ -164,9 +162,9 @@ export default function LoginPage() {
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.15, type: "spring", stiffness: 320, damping: 18 }}
-                className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF6B4A] via-[#E8B84A] to-[#2EC4B6] text-xl font-black text-[#0A0C0B]"
+                className="mx-auto mb-4 flex justify-center"
               >
-                S
+                <ServoraLogo size={56} priority />
               </motion.div>
               <p className="font-[family-name:var(--font-display)] text-xl font-bold text-white">
                 Servora

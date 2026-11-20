@@ -24,6 +24,7 @@ import {
   SparkCursor,
   StaggerLetters,
 } from "@/components/servora/servora-motion";
+import { ServoraLogo } from "@/components/servora/ServoraLogo";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=2400&q=80";
@@ -32,6 +33,7 @@ const NAV = [
   { href: "#purpose", label: "Purpose" },
   { href: "#flow", label: "How it works" },
   { href: "#surfaces", label: "Surfaces" },
+  { href: "/explore", label: "Restaurants" },
 ];
 
 const PURPOSE = [
@@ -217,13 +219,23 @@ function ConsoleMock() {
 }
 
 function NavLink({ href, label }: { href: string; label: string }) {
+  const className =
+    "group relative px-1 py-1 text-sm text-white/60 transition hover:text-white";
+  const underline = (
+    <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-gradient-to-r from-[#FF6B4A] to-[#E8B84A] transition-transform duration-300 ease-out group-hover:scale-x-100" />
+  );
+  if (href.startsWith("/")) {
+    return (
+      <Link href={href} className={className}>
+        {label}
+        {underline}
+      </Link>
+    );
+  }
   return (
-    <a
-      href={href}
-      className="group relative px-1 py-1 text-sm text-white/60 transition hover:text-white"
-    >
+    <a href={href} className={className}>
       {label}
-      <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-gradient-to-r from-[#FF6B4A] to-[#E8B84A] transition-transform duration-300 ease-out group-hover:scale-x-100" />
+      {underline}
     </a>
   );
 }
@@ -260,11 +272,8 @@ export function ServoraHomePage() {
               : "border border-transparent bg-transparent"
           }`}
         >
-          <Link
-            href="/"
-            className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-white"
-          >
-            Servora
+          <Link href="/" className="transition hover:opacity-90">
+            <ServoraLogo size={34} withWordmark priority />
           </Link>
           <nav className="hidden items-center gap-5 md:flex">
             {NAV.map((item) => (
@@ -359,11 +368,11 @@ export function ServoraHomePage() {
             </Magnetic>
             <Magnetic>
               <Link
-                href="/foodies-lounge"
+                href="/explore"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/30 bg-[#0A0C0B]/50 px-7 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-[#2EC4B6]/55 hover:bg-[#0A0C0B]/75"
               >
                 <Store className="h-4 w-4" />
-                See a live restaurant
+                Explore restaurants
               </Link>
             </Magnetic>
           </motion.div>
@@ -532,10 +541,10 @@ export function ServoraHomePage() {
               </p>
               <Magnetic className="mt-8 inline-flex">
                 <Link
-                  href="/foodies-lounge"
+                  href="/explore"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-[#2EC4B6] transition hover:text-[#E8B84A]"
                 >
-                  Visit Foodie&apos;s Lounge
+                  Browse all restaurants
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Magnetic>
@@ -600,11 +609,8 @@ export function ServoraHomePage() {
             <Link href="/login" className="transition hover:text-[#E8B84A]">
               Console
             </Link>
-            <Link
-              href="/foodies-lounge"
-              className="transition hover:text-[#2EC4B6]"
-            >
-              Demo restaurant
+            <Link href="/explore" className="transition hover:text-[#2EC4B6]">
+              Explore
             </Link>
           </div>
         </div>

@@ -3,6 +3,7 @@ export const RESERVED_APP_SLUGS = new Set([
   "login",
   "platform",
   "dashboard",
+  "explore",
   "restaurants",
   "api",
   "r",

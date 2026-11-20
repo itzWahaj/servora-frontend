@@ -133,6 +133,47 @@ export function formatOperatingHours(
   });
 }
 
+function mapPublicRestaurant(
+  raw: Record<string, unknown>,
+  fallbackSlug = "",
+): PublicRestaurant {
+  return {
+    id: Number(raw.id),
+    name: String(raw.name ?? ""),
+    slug: String(raw.slug ?? fallbackSlug),
+    description: String(raw.description ?? ""),
+    phone: String(raw.phone ?? ""),
+    address: String(raw.address ?? ""),
+    website: String(raw.website ?? ""),
+    facebook_url: String(raw.facebook_url ?? ""),
+    instagram_url: String(raw.instagram_url ?? ""),
+    maps_url: String(raw.maps_url ?? ""),
+    logo_url: String(raw.logo_url ?? ""),
+    cover_image_url: String(raw.cover_image_url ?? ""),
+    operating_hours:
+      (raw.operating_hours as PublicRestaurant["operating_hours"]) || {},
+    is_accepting_orders: Boolean(raw.is_accepting_orders ?? true),
+  };
+}
+
+export async function fetchPublicRestaurants(): Promise<PublicRestaurant[]> {
+  const res = await fetch(`${restaurantApiBase()}/restaurant/`, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(`Could not load restaurants (${res.status})`);
+  }
+  const data = (await res.json()) as
+    | Record<string, unknown>[]
+    | { results?: Record<string, unknown>[] };
+  const rows = Array.isArray(data) ? data : (data.results ?? []);
+  return rows
+    .map((row) => mapPublicRestaurant(row))
+    .filter((r) => r.slug && r.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function fetchPublicRestaurant(
   slug: string,
 ): Promise<PublicRestaurant> {
@@ -151,23 +192,7 @@ export async function fetchPublicRestaurant(
     );
   }
   const raw = (await res.json()) as Record<string, unknown>;
-  return {
-    id: Number(raw.id),
-    name: String(raw.name ?? ""),
-    slug: String(raw.slug ?? slug),
-    description: String(raw.description ?? ""),
-    phone: String(raw.phone ?? ""),
-    address: String(raw.address ?? ""),
-    website: String(raw.website ?? ""),
-    facebook_url: String(raw.facebook_url ?? ""),
-    instagram_url: String(raw.instagram_url ?? ""),
-    maps_url: String(raw.maps_url ?? ""),
-    logo_url: String(raw.logo_url ?? ""),
-    cover_image_url: String(raw.cover_image_url ?? ""),
-    operating_hours:
-      (raw.operating_hours as PublicRestaurant["operating_hours"]) || {},
-    is_accepting_orders: Boolean(raw.is_accepting_orders ?? true),
-  };
+  return mapPublicRestaurant(raw, slug);
 }
 
 export async function fetchPublicMenuCatalog(
