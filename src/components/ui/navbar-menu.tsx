@@ -1,16 +1,14 @@
 "use client";
 
 import React from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
-const transition = {
+const panelTransition = {
   type: "spring" as const,
-  mass: 0.5,
-  damping: 11.5,
-  stiffness: 100,
-  restDelta: 0.001,
-  restSpeed: 0.001,
+  stiffness: 380,
+  damping: 28,
+  mass: 0.7,
 };
 
 export const MenuItem = ({
@@ -32,11 +30,8 @@ export const MenuItem = ({
       onFocus={() => setActive(item)}
       className="relative flex items-center"
     >
-      <motion.button
+      <button
         type="button"
-        transition={{ type: "spring", stiffness: 420, damping: 22 }}
-        whileHover={{ y: -1 }}
-        whileTap={{ scale: 0.96 }}
         onClick={() => setActive(item)}
         className={cn(
           "group relative cursor-pointer whitespace-nowrap bg-transparent px-1.5 py-1 text-sm font-medium leading-none outline-none",
@@ -52,33 +47,30 @@ export const MenuItem = ({
             isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
           )}
         />
-      </motion.button>
-      {active !== null && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={transition}
-        >
-          {isActive && (
-            <div className="absolute top-[calc(100%_+_0.85rem)] left-1/2 z-[60] w-[min(calc(100vw-1.5rem),18rem)] -translate-x-1/2 pt-2">
-              <motion.div
-                transition={transition}
-                layoutId="active"
-                className="overflow-hidden rounded-2xl border border-[#E9DED5] bg-white shadow-[0_22px_50px_rgba(26,16,12,0.22)]"
-              >
-                <div className="border-b border-[#E9DED5] bg-[#F5EDE4]/70 px-4 py-2.5">
-                  <p className="text-[10px] font-semibold tracking-[0.18em] text-[#806D63] uppercase">
-                    {item}
-                  </p>
-                </div>
-                <motion.div layout className="flex flex-col gap-0.5 p-2">
-                  {children}
-                </motion.div>
-              </motion.div>
+      </button>
+
+      <AnimatePresence>
+        {isActive ? (
+          <motion.div
+            key={item}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={panelTransition}
+            className="absolute top-full left-1/2 z-[60] w-[min(calc(100vw-1.5rem),18rem)] -translate-x-1/2 pt-3"
+          >
+            {/* Invisible bridge so the cursor can move into the panel without closing */}
+            <div className="overflow-hidden rounded-2xl border border-[#E9DED5] bg-white shadow-[0_22px_50px_rgba(26,16,12,0.22)]">
+              <div className="border-b border-[#E9DED5] bg-[#F5EDE4]/70 px-4 py-2.5">
+                <p className="text-[10px] font-semibold tracking-[0.18em] text-[#806D63] uppercase">
+                  {item}
+                </p>
+              </div>
+              <div className="flex flex-col gap-0.5 p-2">{children}</div>
             </div>
-          )}
-        </motion.div>
-      )}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 };
@@ -121,18 +113,16 @@ export const DropdownItem = ({
   download?: string | boolean;
 }) => {
   return (
-    <motion.a
+    <a
       href={href}
       {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
       {...(download
         ? { download: typeof download === "string" ? download : true }
         : {})}
-      whileHover={{ x: 3 }}
-      transition={{ type: "spring", stiffness: 400, damping: 24 }}
       className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[#F5EDE4]"
     >
       {icon ? (
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F5EDE4] text-[#3A2018] transition duration-300 group-hover:scale-110 group-hover:bg-white group-hover:text-[#D9A51C] group-hover:shadow-sm">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F5EDE4] text-[#3A2018] transition duration-300 group-hover:scale-105 group-hover:bg-white group-hover:text-[#D9A51C] group-hover:shadow-sm">
           {icon}
         </span>
       ) : null}
@@ -146,7 +136,7 @@ export const DropdownItem = ({
           </span>
         ) : null}
       </span>
-    </motion.a>
+    </a>
   );
 };
 

@@ -106,7 +106,11 @@ export function LandingNavbar({ className }: { className?: string }) {
         animate={{
           top: scrolled ? 10 : 20,
         }}
-        transition={{ type: "spring", stiffness: 320, damping: 28 }}
+        transition={
+          active
+            ? { duration: 0 }
+            : { type: "spring", stiffness: 320, damping: 28 }
+        }
       >
         <motion.div
           className="pointer-events-auto w-full max-w-[min(100%,48rem)]"
@@ -114,7 +118,11 @@ export function LandingNavbar({ className }: { className?: string }) {
           animate={{
             scale: scrolled ? 0.97 : 1,
           }}
-          transition={{ type: "spring", stiffness: 320, damping: 28 }}
+          transition={
+            active
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 320, damping: 28 }
+          }
         >
           <Menu
             setActive={setActive}
