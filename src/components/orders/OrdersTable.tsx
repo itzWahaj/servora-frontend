@@ -199,6 +199,7 @@ export function OrdersTable() {
     { label: "In Kitchen", value: "preparing" },
     { label: "Ready", value: "ready" },
     { label: "Delivered", value: "delivered" },
+    { label: "Cancelled", value: "cancelled" },
   ];
 
   return (

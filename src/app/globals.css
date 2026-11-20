@@ -221,23 +221,66 @@ html.has-custom-cursor [contenteditable="true"] {
   outline: none;
 }
 
-/* Print styles for Kitchen Tickets & Customer Invoices */
+/* Screen: keep print slip out of the UI */
+.print-slip {
+  display: none !important;
+}
+
+/* Print: kitchen / customer order slip */
 @media print {
+  @page {
+    size: 80mm auto;
+    margin: 5mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide everything except the slip (works even when nested / Tailwind hidden) */
   body * {
-    visibility: hidden;
+    visibility: hidden !important;
   }
-  #print-ticket-area, #print-ticket-area * {
-    visibility: visible;
+
+  .print-slip,
+  .print-slip * {
+    visibility: visible !important;
   }
-  #print-ticket-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 80mm;
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-family: monospace;
-    padding: 10px;
+
+  .print-slip {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 72mm !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    font-family: "Courier New", Courier, ui-monospace, monospace !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .print-slip__rule {
+    border: none;
+    border-top: 1px dashed #222;
+    margin: 8px 0;
+  }
+
+  .print-slip__rule--solid {
+    border-top: 2px solid #111;
   }
 }
 

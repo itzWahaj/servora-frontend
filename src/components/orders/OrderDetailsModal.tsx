@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Clock,
@@ -24,7 +25,7 @@ import {
   getStatusColor,
   getStatusLabel,
 } from "@/lib/utils";
-import { OrderAddress, OrderStatus } from "@/types";
+import { Order, OrderAddress, OrderStatus, RestaurantSettings } from "@/types";
 
 function mapsUrlForAddress(address: OrderAddress): string | null {
   const lat = address.latitude;
@@ -49,9 +50,223 @@ function mapsUrlForAddress(address: OrderAddress): string | null {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+function PrintOrderSlip({
+  order,
+  restaurant,
+}: {
+  order: Order;
+  restaurant: RestaurantSettings;
+}) {
+  const addressLine = order.delivery_address
+    ? [
+        order.delivery_address.address_line_1,
+        order.delivery_address.address_line_2,
+        order.delivery_address.city,
+      ]
+        .map((p) => (p || "").trim())
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  const hasGps =
+    typeof order.delivery_address?.latitude === "number" &&
+    typeof order.delivery_address?.longitude === "number";
+
+  return (
+    <div id="print-ticket-area" className="print-slip" aria-hidden="true">
+      <div style={{ textAlign: "center", paddingBottom: 4 }}>
+        <div
+          style={{
+            fontSize: 15,
+            fontWeight: 900,
+            letterSpacing: 0.4,
+            textTransform: "uppercase",
+          }}
+        >
+          {restaurant.name || "The Foodie's Lounge"}
+        </div>
+        <div style={{ fontSize: 9, marginTop: 2, color: "#333" }}>
+          {restaurant.address || "Main D Ground Near Baba Tikka, Faisalabad"}
+        </div>
+        <div style={{ fontSize: 9, marginTop: 1, color: "#333" }}>
+          {restaurant.phone || "+92 322 6700396"}
+          {restaurant.email ? ` · ${restaurant.email}` : ""}
+        </div>
+        <div
+          style={{
+            marginTop: 8,
+            display: "inline-block",
+            border: "2px solid #111",
+            padding: "3px 10px",
+            fontSize: 10,
+            fontWeight: 800,
+            letterSpacing: 1,
+          }}
+        >
+          ORDER SLIP
+        </div>
+      </div>
+
+      <hr className="print-slip__rule print-slip__rule--solid" />
+
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: 0.5 }}>
+          {order.order_number}
+        </div>
+        <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2 }}>
+          {(order.order_type || "delivery").toUpperCase()} ·{" "}
+          {getStatusLabel(order.status).toUpperCase()}
+        </div>
+        <div style={{ fontSize: 10, marginTop: 2 }}>
+          Placed {formatDateTime(order.placed_at)}
+        </div>
+      </div>
+
+      <hr className="print-slip__rule" />
+
+      <div>
+        <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+          CUSTOMER
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 800, marginTop: 2 }}>
+          {order.customer?.name || "Guest"}
+        </div>
+        <div style={{ fontSize: 11 }}>{order.customer?.phone || "—"}</div>
+        {order.order_type === "delivery" && addressLine ? (
+          <div style={{ marginTop: 6 }}>
+            <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+              DELIVER TO{hasGps ? " · GPS PIN" : ""}
+            </div>
+            <div style={{ fontSize: 11, marginTop: 2 }}>{addressLine}</div>
+          </div>
+        ) : null}
+        {order.special_instructions ? (
+          <div
+            style={{
+              marginTop: 8,
+              border: "1px solid #111",
+              padding: 6,
+              fontSize: 11,
+            }}
+          >
+            <strong>NOTE:</strong> {order.special_instructions}
+          </div>
+        ) : null}
+      </div>
+
+      <hr className="print-slip__rule" />
+
+      <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+        ITEMS
+      </div>
+      <div style={{ marginTop: 4 }}>
+        {(order.items || []).map((item) => (
+          <div key={item.id} style={{ marginBottom: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: 8,
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              <span>
+                {item.quantity}× {item.item_name}
+              </span>
+              <span>{formatCurrency(item.total_price)}</span>
+            </div>
+            {(item.modifiers || []).map((mod) => (
+              <div
+                key={mod.id}
+                style={{ fontSize: 10, paddingLeft: 12, color: "#222" }}
+              >
+                + {mod.modifier_name}
+                {mod.price_adjustment > 0
+                  ? ` (${formatCurrency(mod.price_adjustment)})`
+                  : ""}
+              </div>
+            ))}
+            {item.notes ? (
+              <div style={{ fontSize: 10, paddingLeft: 12, fontStyle: "italic" }}>
+                “{item.notes}”
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <hr className="print-slip__rule" />
+
+      <div style={{ fontSize: 11 }}>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Subtotal</span>
+          <span>{formatCurrency(order.subtotal)}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Delivery</span>
+          <span>{formatCurrency(order.delivery_fee)}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Tax</span>
+          <span>{formatCurrency(order.tax_amount)}</span>
+        </div>
+        {(order.tip_amount || 0) > 0 ? (
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Tip</span>
+            <span>{formatCurrency(order.tip_amount)}</span>
+          </div>
+        ) : null}
+        {(order.discount_amount || 0) > 0 ? (
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Discount</span>
+            <span>-{formatCurrency(order.discount_amount)}</span>
+          </div>
+        ) : null}
+      </div>
+
+      <hr className="print-slip__rule print-slip__rule--solid" />
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          fontSize: 14,
+          fontWeight: 900,
+        }}
+      >
+        <span>TOTAL</span>
+        <span>{formatCurrency(order.total)}</span>
+      </div>
+      <div style={{ fontSize: 10, marginTop: 4 }}>
+        Pay: {(order.payment_method || "cod").toUpperCase()} ·{" "}
+        {(order.payment_status || "pending").toUpperCase()}
+      </div>
+
+      <hr className="print-slip__rule" />
+
+      <div style={{ textAlign: "center", fontSize: 9, marginTop: 4 }}>
+        Thank you — {restaurant.name || "The Foodie's Lounge"}
+        <br />
+        facebook.com/thefoodieslounge
+      </div>
+    </div>
+  );
+}
+
 export function OrderDetailsModal() {
-  const { orders, selectedOrderId, setSelectedOrderId, updateOrderStatus } =
-    useRestaurant();
+  const {
+    orders,
+    selectedOrderId,
+    setSelectedOrderId,
+    updateOrderStatus,
+    restaurant,
+  } = useRestaurant();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   if (!selectedOrderId) return null;
 
@@ -64,7 +279,10 @@ export function OrderDetailsModal() {
     : null;
 
   const handlePrint = () => {
-    window.print();
+    // Allow the portal slip to paint before the browser print dialog
+    requestAnimationFrame(() => {
+      window.print();
+    });
   };
 
   const nextStatuses: Record<
@@ -103,7 +321,8 @@ export function OrderDetailsModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
+    <>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 print:hidden">
       <div className="bg-white border border-[#E9DED5] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b border-[#E9DED5] flex items-center justify-between">
@@ -403,57 +622,14 @@ export function OrderDetailsModal() {
           </div>
         </div>
       </div>
-
-      {/* Hidden Thermal Printable Kitchen Ticket Area */}
-      <div id="print-ticket-area" className="hidden">
-        <div style={{ textAlign: "center", borderBottom: "1px dashed #000", paddingBottom: "8px" }}>
-          <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>{"THE FOODIE'S LOUNGE"}</h2>
-          <p style={{ margin: "2px 0", fontSize: "10px" }}>Main D Ground Near Baba Tikka, Faisalabad</p>
-          <p style={{ margin: "2px 0", fontSize: "10px" }}>+92 322 6700396 · thefoodieslounge1@gmail.com</p>
-          <p style={{ margin: "2px 0", fontSize: "10px" }}>facebook.com/thefoodieslounge</p>
-          <p style={{ margin: "4px 0", fontSize: "12px" }}>KITCHEN ORDER TICKET (KOT)</p>
-          <h3 style={{ margin: "8px 0", fontSize: "24px", fontWeight: "bold" }}>
-            {order.order_number}
-          </h3>
-          <p style={{ margin: 0, fontSize: "11px" }}>{order.order_type.toUpperCase()} | {formatDateTime(order.placed_at)}</p>
-        </div>
-
-        <div style={{ padding: "8px 0", borderBottom: "1px dashed #000" }}>
-          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Customer:</strong> {order.customer?.name || "Guest"}</p>
-          <p style={{ margin: "2px 0", fontSize: "12px" }}><strong>Phone:</strong> {order.customer?.phone || "—"}</p>
-          {order.special_instructions && (
-            <p style={{ margin: "4px 0", fontSize: "12px", background: "#eee", padding: "4px" }}>
-              <strong>NOTE:</strong> {order.special_instructions}
-            </p>
-          )}
-        </div>
-
-        <div style={{ padding: "8px 0" }}>
-          {(order.items || []).map((item, idx) => (
-            <div key={idx} style={{ marginBottom: "8px", fontSize: "13px" }}>
-              <strong>{item.quantity}x {item.item_name}</strong>
-              {item.modifiers?.map((m, mi) => (
-                <div key={mi} style={{ fontSize: "11px", paddingLeft: "12px" }}>
-                  + {m.modifier_name}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ borderTop: "1px dashed #000", paddingTop: "8px", fontSize: "12px" }}>
-          <p style={{ display: "flex", justifyContent: "space-between", margin: "2px 0" }}>
-            <span>Total:</span>
-            <strong>{formatCurrency(order.total)}</strong>
-          </p>
-          {(order.tip_amount || 0) > 0 && (
-            <p style={{ margin: "2px 0" }}>Tip: {formatCurrency(order.tip_amount)}</p>
-          )}
-          <p style={{ margin: "2px 0" }}>
-            Payment: {(order.payment_method || "cod").toUpperCase()} ({order.payment_status || "pending"})
-          </p>
-        </div>
-      </div>
     </div>
+
+      {mounted
+        ? createPortal(
+            <PrintOrderSlip order={order} restaurant={restaurant} />,
+            document.body
+          )
+        : null}
+    </>
   );
 }
