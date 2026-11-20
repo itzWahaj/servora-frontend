@@ -166,10 +166,10 @@ export default function PlatformRestaurantDetail({
     setApkUploading(true);
     setError(null);
     try {
+      // Don't send version/package — server reads them from the APK.
+      // Manual values are only for Save APK fields / URL paste.
       const updated = (await api.uploadPlatformAndroidApk(id, {
         file,
-        version: form.android_app_version.trim() || undefined,
-        package_name: form.android_package_name.trim() || undefined,
       })) as PlatformRestaurant;
       setRow(updated);
       setForm((prev) => ({
@@ -430,7 +430,8 @@ export default function PlatformRestaurantDetail({
         </h3>
         <p className="text-xs text-[#806D63]">
           Platform admin only. White-label build for this tenant — guest site
-          App menu uses this URL; leave blank to hide the download.
+          App menu uses this URL; leave blank to hide the download. Uploading an
+          APK auto-fills version and package name from the file when possible.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
