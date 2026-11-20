@@ -3,10 +3,12 @@
 import React from "react";
 import { Download } from "lucide-react";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
+import { useRestaurant } from "@/lib/store";
 
 export default function AnalyticsPage() {
+  const { restaurant } = useRestaurant();
   const handleExport = () => {
-    alert("Exporting CSV sales report for The Foodie's Lounge...");
+    alert(`Exporting CSV sales report for ${restaurant.name || "restaurant"}...`);
   };
 
   return (

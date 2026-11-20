@@ -1,4 +1,5 @@
 import type { Category, MenuItem } from "@/types";
+import { getAccessToken, getActiveRestaurantId } from "./auth";
 
 export type MenuCatalog = {
   categories: Category[];
@@ -8,13 +9,33 @@ export type MenuCatalog = {
 
 async function parseJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    throw new Error(`Menu API ${res.status}`);
+    let detail = `Menu API ${res.status}`;
+    try {
+      const body = await res.json();
+      detail = body?.detail || body?.error || detail;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail);
   }
   return res.json();
 }
 
+function menuHeaders(json = false): HeadersInit {
+  const token = getAccessToken();
+  const rid = getActiveRestaurantId();
+  const headers: Record<string, string> = {};
+  if (json) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (rid) headers["X-Restaurant-Id"] = String(rid);
+  return headers;
+}
+
 export async function loadMenuCatalog(): Promise<MenuCatalog> {
-  const res = await fetch("/api/menu", { cache: "no-store" });
+  const res = await fetch("/api/menu", {
+    cache: "no-store",
+    headers: menuHeaders(),
+  });
   return parseJson<MenuCatalog>(res);
 }
 
@@ -24,7 +45,7 @@ export async function saveMenuCatalog(
 ): Promise<MenuCatalog> {
   const res = await fetch("/api/menu", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: menuHeaders(true),
     body: JSON.stringify({ categories, menuItems }),
   });
   return parseJson<MenuCatalog>(res);

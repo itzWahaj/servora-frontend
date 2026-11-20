@@ -19,7 +19,12 @@ async function proxy(req: NextRequest) {
   const method = req.method;
 
   const headers = new Headers();
-  for (const key of ["content-type", "authorization", "accept"]) {
+  for (const key of [
+    "content-type",
+    "authorization",
+    "accept",
+    "x-restaurant-id",
+  ]) {
     const value = req.headers.get(key);
     if (value) headers.set(key, value);
   }

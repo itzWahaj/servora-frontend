@@ -23,6 +23,7 @@ export const emptyRestaurant: RestaurantSettings = {
   facebook_url: "",
   instagram_url: "",
   maps_url: "",
+  logo_url: "",
   is_active: false,
   delivery_fee: 100,
   min_order_amount: 500,

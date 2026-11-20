@@ -17,9 +17,9 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "The Foodie's Lounge — Restaurant Operations & Kitchen Console",
+  title: "Restaurant Ops Console",
   description:
-    "Official operations portal for The Foodie's Lounge: live kitchen display system, menu management, customer directory, and business analytics. Follow us at facebook.com/thefoodieslounge.",
+    "Multi-tenant restaurant operations: live kitchen board, menu management, customers, and analytics.",
   icons: {
     icon: [{ url: "/logo.jpg", type: "image/jpeg" }],
     apple: [{ url: "/logo.jpg", type: "image/jpeg" }],

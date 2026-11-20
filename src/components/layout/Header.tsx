@@ -12,8 +12,15 @@ interface HeaderProps {
   subtitle?: string;
 }
 
-export function Header({ title = "Operations Dashboard", subtitle }: HeaderProps) {
-  const { wsStatus, orders } = useRestaurant();
+export function Header({ title, subtitle }: HeaderProps) {
+  const { wsStatus, orders, restaurant, user } = useRestaurant();
+  const resolvedTitle =
+    title ||
+    (user?.isPlatformAdmin
+      ? "Platform Console"
+      : restaurant.name
+        ? `${restaurant.name} — Operations`
+        : "Operations Dashboard");
   const [timeStr, setTimeStr] = useState<string>("");
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -41,7 +48,7 @@ export function Header({ title = "Operations Dashboard", subtitle }: HeaderProps
       <div className="flex items-center gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#3A2018]">
-            {title}
+            {resolvedTitle}
             {pendingCount > 0 && (
               <span className="animate-in fade-in zoom-in-95 rounded-full border border-[#D9A51C]/40 bg-[#D9A51C]/15 px-2 py-0.5 text-xs font-medium text-[#3A2018] duration-200">
                 {pendingCount} waiting action

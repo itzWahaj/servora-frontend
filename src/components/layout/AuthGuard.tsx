@@ -1,21 +1,43 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRestaurant } from "@/lib/store";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, authReady } = useRestaurant();
   const blocked = !authReady || !user;
 
   useEffect(() => {
-    if (authReady && !user) {
+    if (!authReady) return;
+    if (!user) {
       router.replace("/login");
+      return;
     }
-  }, [authReady, user, router]);
 
-  // Always keep the page segment mounted for Next.js instant navigation.
+    const onPlatform = pathname.startsWith("/dashboard/platform");
+    if (user.isPlatformAdmin && !onPlatform) {
+      router.replace("/dashboard/platform");
+      return;
+    }
+    if (!user.isPlatformAdmin && onPlatform) {
+      router.replace("/dashboard");
+      return;
+    }
+
+    const kitchenOnly = user.role === "kitchen" || user.role === "staff";
+    if (
+      kitchenOnly &&
+      ["/dashboard/menu", "/dashboard/analytics", "/dashboard/customers", "/dashboard/settings"].some(
+        (p) => pathname === p || pathname.startsWith(`${p}/`)
+      )
+    ) {
+      router.replace("/dashboard/orders");
+    }
+  }, [authReady, user, pathname, router]);
+
   return (
     <>
       {children}

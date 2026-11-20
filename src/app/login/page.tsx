@@ -1,14 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Lock, Mail, ArrowRight, Globe } from "lucide-react";
+import { Lock, Mail, ArrowRight } from "lucide-react";
+import { postLoginPath } from "@/lib/auth";
 import { useRestaurant } from "@/lib/store";
 import { LANDING_FOOD } from "@/lib/landing-images";
-
-const FACEBOOK_URL = "https://www.facebook.com/thefoodieslounge/";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,7 +18,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (authReady && user) {
-      router.replace("/dashboard");
+      router.replace(postLoginPath(user));
     }
   }, [authReady, user, router]);
 
@@ -29,8 +27,8 @@ export default function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      await login(email, password);
-      router.replace("/dashboard");
+      const session = await login(email, password);
+      router.replace(postLoginPath(session));
     } catch (err) {
       const message =
         err instanceof Error
@@ -55,7 +53,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      {/* Full-bleed lounge atmosphere */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={LANDING_FOOD.hero}
@@ -77,21 +74,14 @@ export default function LoginPage() {
       >
         <div className="overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#FFFCF7]/95 shadow-[0_28px_80px_rgba(0,0,0,0.45)] backdrop-blur-md">
           <div className="border-b border-[#E9DED5] bg-white/80 px-8 pt-8 pb-6 text-center">
-            <div className="relative mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full border-2 border-[#D9A51C] bg-white p-1.5 shadow-[0_8px_24px_rgba(26,16,12,0.12)]">
-              <Image
-                src="/logo.jpg"
-                alt="The Foodie's Lounge"
-                width={96}
-                height={96}
-                className="h-full w-full object-contain"
-                priority
-              />
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E9DED5] bg-[#3A2018] text-2xl font-black text-[#D9A51C] shadow-[0_8px_24px_rgba(26,16,12,0.12)]">
+              R
             </div>
             <p className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[#2B1A15]">
-              The Foodie&apos;s Lounge
+              Restaurant Ops Console
             </p>
             <p className="mt-1 text-xs text-[#806D63]">
-              Staff console — kitchen &amp; operations
+              Sign in to manage your restaurant
             </p>
           </div>
 
@@ -108,7 +98,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@foodieslounge.com"
+                  placeholder="you@yourrestaurant.com"
                   className="w-full rounded-xl border border-[#E9DED5] bg-white py-3 pr-4 pl-10 text-sm font-medium text-[#2B1A15] placeholder:text-[#806D63]/70 transition focus:border-[#D9A51C] focus:ring-2 focus:ring-[#D9A51C]/20 focus:outline-none"
                 />
               </div>
@@ -147,18 +137,6 @@ export default function LoginPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          <div className="border-t border-[#E9DED5] px-8 py-4 text-center">
-            <a
-              href={FACEBOOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 text-xs font-semibold text-[#3A2018] transition-colors hover:text-[#D9A51C]"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              Visit us on Facebook
-            </a>
-          </div>
         </div>
       </motion.div>
     </div>

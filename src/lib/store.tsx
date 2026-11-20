@@ -30,6 +30,7 @@ import {
   mapApiUserToSession,
   saveTokens,
   saveUserSession,
+  setActiveRestaurantId,
   type StoredUserSession,
 } from "./auth";
 
@@ -38,8 +39,9 @@ export type UserSession = StoredUserSession;
 interface RestaurantContextType {
   user: UserSession | null;
   authReady: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<StoredUserSession>;
   logout: () => void;
+  setActiveRestaurant: (restaurantId: number) => Promise<void>;
 
   restaurant: RestaurantSettings;
   updateRestaurantSettings: (settings: Partial<RestaurantSettings>) => void;
@@ -320,6 +322,7 @@ function mapRestaurantFromApi(raw: Record<string, unknown>): RestaurantSettings 
     ),
     instagram_url: String(raw.instagram_url ?? ""),
     maps_url: String(raw.maps_url ?? ""),
+    logo_url: String(raw.logo_url ?? ""),
     is_active: Boolean(
       raw.is_accepting_orders !== undefined
         ? raw.is_accepting_orders
@@ -431,16 +434,37 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   const refreshRestaurant = useCallback(async () => {
     setWsStatus("connecting");
     try {
-      const data = await api.getRestaurant();
-      const list = Array.isArray(data)
-        ? data
+      const session = loadUserSession();
+      if (session?.isPlatformAdmin) {
+        setRestaurant(emptyRestaurant);
+        setWsStatus("connected");
+        return;
+      }
+      const activeId = session?.activeRestaurantId;
+      if (!activeId) {
+        setRestaurant(emptyRestaurant);
+        setWsStatus("offline");
+        return;
+      }
+      const data = await api.getRestaurant(activeId);
+      const row = Array.isArray(data)
+        ? data[0]
         : Array.isArray(data?.results)
-          ? data.results
-          : data
-            ? [data]
-            : [];
-      if (list.length > 0) {
-        setRestaurant(mapRestaurantFromApi(list[0] as Record<string, unknown>));
+          ? data.results[0]
+          : data;
+      if (row) {
+        const mapped = mapRestaurantFromApi(row as Record<string, unknown>);
+        // Prefer membership branding if API row is sparse
+        const membership = session.memberships.find(
+          (m) => m.restaurant_id === activeId
+        );
+        if (membership) {
+          if (!mapped.name) mapped.name = membership.name;
+          if (!mapped.address) mapped.address = membership.address;
+          if (!mapped.logo_url) mapped.logo_url = membership.logo_url;
+          if (!mapped.slug) mapped.slug = membership.slug;
+        }
+        setRestaurant(mapped);
         setWsStatus("connected");
       } else {
         setWsStatus("offline");
@@ -522,8 +546,17 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         const me = await api.getMe();
         if (cancelled) return;
         const session = mapApiUserToSession(me, token);
-        setUser(session);
-        saveUserSession(session);
+        if (
+          !session.isPlatformAdmin &&
+          (!session.memberships.length || !session.activeRestaurantId)
+        ) {
+          clearAuthStorage();
+          if (!cancelled) setUser(null);
+        } else {
+          setActiveRestaurantId(session.activeRestaurantId);
+          setUser(session);
+          saveUserSession(session);
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
         const networkFail =
@@ -549,7 +582,9 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || !user || user.isPlatformAdmin || !user.activeRestaurantId) {
+      return;
+    }
     void refreshMenu();
     void refreshRestaurant();
     try {
@@ -558,10 +593,17 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
     } catch {
       /* ignore */
     }
-  }, [authReady, refreshMenu, refreshRestaurant]);
+  }, [
+    authReady,
+    user?.id,
+    user?.activeRestaurantId,
+    user?.isPlatformAdmin,
+    refreshMenu,
+    refreshRestaurant,
+  ]);
 
   useEffect(() => {
-    if (!authReady || !user) {
+    if (!authReady || !user || user.isPlatformAdmin || !user.activeRestaurantId) {
       setOrders([]);
       setCustomers([]);
       return;
@@ -572,7 +614,14 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
       void refreshOrders();
     }, 15_000);
     return () => window.clearInterval(id);
-  }, [authReady, user, refreshOrders, refreshCustomers]);
+  }, [
+    authReady,
+    user?.id,
+    user?.activeRestaurantId,
+    user?.isPlatformAdmin,
+    refreshOrders,
+    refreshCustomers,
+  ]);
 
   // Fallback directory from live orders if admin API is empty / unavailable
   useEffect(() => {
@@ -586,15 +635,59 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
     saveTokens(tokens.access, tokens.refresh);
     const me = await api.getMe();
     const session = mapApiUserToSession(me, tokens.access);
+    if (
+      !session.isPlatformAdmin &&
+      (!session.memberships.length || !session.activeRestaurantId)
+    ) {
+      clearAuthStorage();
+      throw new Error(
+        "This account has no restaurant access. Ask the platform admin to invite you."
+      );
+    }
     saveUserSession(session);
+    setActiveRestaurantId(session.activeRestaurantId);
     setUser(session);
     setAuthReady(true);
+    return session;
+  };
+
+  const setActiveRestaurant = async (restaurantId: number) => {
+    if (!user) return;
+    const membership = user.memberships.find(
+      (m) => m.restaurant_id === restaurantId
+    );
+    if (!membership) {
+      throw new Error("No membership for that restaurant.");
+    }
+    const next: StoredUserSession = {
+      ...user,
+      activeRestaurantId: restaurantId,
+      role:
+        membership.role === "owner"
+          ? "owner"
+          : membership.role === "kitchen"
+            ? "kitchen"
+            : membership.role === "delivery"
+              ? "staff"
+              : "admin",
+    };
+    saveUserSession(next);
+    setActiveRestaurantId(restaurantId);
+    setUser(next);
+    await Promise.all([
+      refreshRestaurant(),
+      refreshMenu(),
+      refreshOrders(),
+      refreshCustomers(),
+    ]);
   };
 
   const logout = () => {
     clearAuthStorage();
     setUser(null);
     setOrders([]);
+    setCustomers([]);
+    setRestaurant(emptyRestaurant);
   };
 
   const playOrderBell = () => {
@@ -609,6 +702,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
       if (updated.id) {
         void api
           .updateRestaurant(updated.id, {
+            name: updated.name,
             phone: updated.phone,
             email: updated.email,
             address: updated.address,
@@ -616,6 +710,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
             facebook_url: updated.facebook_url,
             instagram_url: updated.instagram_url,
             maps_url: updated.maps_url,
+            logo_url: updated.logo_url,
             delivery_fee: updated.delivery_fee,
             min_order_amount: updated.min_order_amount,
             delivery_radius_km: updated.delivery_radius_km,
@@ -731,6 +826,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         authReady,
         login,
         logout,
+        setActiveRestaurant,
         restaurant,
         updateRestaurantSettings,
         toggleRestaurantOnline,

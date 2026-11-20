@@ -1,17 +1,15 @@
 /**
  * REST API client configured to communicate with the Django REST Framework backend.
- * Falls back safely to client state if the backend is not actively running.
  */
 
 import {
   getAccessToken,
+  getActiveRestaurantId,
   getRefreshToken,
   saveTokens,
   clearAuthStorage,
 } from "./auth";
 
-// Same-origin proxy → VPS Django (see src/app/api/proxy/[...path]/route.ts).
-// Avoids HTTPS→HTTP mixed content on Vercel.
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api/proxy/api";
 
 async function tryRefreshAccessToken(): Promise<string | null> {
@@ -33,12 +31,26 @@ async function tryRefreshAccessToken(): Promise<string | null> {
   }
 }
 
+function authHeaders(
+  token: string,
+  extra?: Record<string, string>,
+  restaurantId?: number | null
+): Record<string, string> {
+  const rid =
+    restaurantId !== undefined ? restaurantId : getActiveRestaurantId();
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(rid ? { "X-Restaurant-Id": String(rid) } : {}),
+    ...extra,
+  };
+}
+
 export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
   let token = getAccessToken() || "";
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...authHeaders(token),
     ...(options.headers as Record<string, string> | undefined),
   };
 
@@ -84,7 +96,6 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
 }
 
 export const api = {
-  // Auth — SimpleJWT + Djoser (LOGIN_FIELD = email)
   login: async (email: string, password: string) => {
     const res = await fetch(`${API_BASE_URL}/auth/jwt/create/`, {
       method: "POST",
@@ -95,10 +106,7 @@ export const api = {
       let detail = "Invalid email or password";
       try {
         const body = await res.json();
-        detail =
-          body?.detail ||
-          body?.non_field_errors?.[0] ||
-          detail;
+        detail = body?.detail || body?.non_field_errors?.[0] || detail;
       } catch {
         /* ignore */
       }
@@ -107,17 +115,21 @@ export const api = {
     return (await res.json()) as { access: string; refresh: string };
   },
 
+  /** Tenant-aware profile: memberships + platform flag */
   getMe: async () => {
-    return fetchWithAuth("/auth/users/me/");
+    return fetchWithAuth("/accounts/me/");
   },
 
   getProfile: async () => {
     return fetchWithAuth("/accounts/profile/me/");
   },
 
-  // Restaurant
-  getRestaurant: async () => {
-    return fetchWithAuth("/restaurant/");
+  getRestaurant: async (id?: number) => {
+    const rid = id ?? getActiveRestaurantId();
+    if (rid) {
+      return fetchWithAuth(`/restaurant/${rid}/`);
+    }
+    return fetchWithAuth("/restaurant/?mine=1");
   },
 
   updateRestaurant: async (
@@ -130,7 +142,27 @@ export const api = {
     });
   },
 
-  // Menu
+  listPlatformRestaurants: async () => {
+    return fetchWithAuth("/platform/restaurants/");
+  },
+
+  createPlatformRestaurant: async (data: {
+    name: string;
+    slug?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    description?: string;
+    owner_email: string;
+    owner_password: string;
+    owner_full_name?: string;
+  }) => {
+    return fetchWithAuth("/platform/restaurants/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
   getCategories: async () => {
     return fetchWithAuth("/menu/categories/");
   },
@@ -150,16 +182,20 @@ export const api = {
     });
   },
 
-  /** Multipart image upload → returns public URL for image_url fields */
   uploadImage: async (file: File, folder: "menu" | "categories" = "menu") => {
     const token = getAccessToken() || "";
+    const rid = getActiveRestaurantId();
     const form = new FormData();
     form.append("file", file);
     form.append("folder", folder);
 
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (rid) headers["X-Restaurant-Id"] = String(rid);
+
     const res = await fetch(`${API_BASE_URL}/menu/upload/`, {
       method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers,
       body: form,
     });
 
@@ -177,7 +213,6 @@ export const api = {
     return (await res.json()) as { url: string; path?: string };
   },
 
-  // Orders
   getOrders: async () => {
     return fetchWithAuth("/orders/");
   },
@@ -193,7 +228,6 @@ export const api = {
     });
   },
 
-  /** Admin customer directory with loyalty / spend */
   getCustomerDirectory: async () => {
     return fetchWithAuth("/accounts/profile/directory/");
   },

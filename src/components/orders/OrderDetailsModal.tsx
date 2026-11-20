@@ -82,13 +82,13 @@ function PrintOrderSlip({
             textTransform: "uppercase",
           }}
         >
-          {restaurant.name || "The Foodie's Lounge"}
+          {restaurant.name || "Restaurant"}
         </div>
         <div style={{ fontSize: 9, marginTop: 2, color: "#333" }}>
-          {restaurant.address || "Main D Ground Near Baba Tikka, Faisalabad"}
+          {restaurant.address || "—"}
         </div>
         <div style={{ fontSize: 9, marginTop: 1, color: "#333" }}>
-          {restaurant.phone || "+92 322 6700396"}
+          {restaurant.phone || ""}
           {restaurant.email ? ` · ${restaurant.email}` : ""}
         </div>
         <div
@@ -246,9 +246,13 @@ function PrintOrderSlip({
       <hr className="print-slip__rule" />
 
       <div style={{ textAlign: "center", fontSize: 9, marginTop: 4 }}>
-        Thank you — {restaurant.name || "The Foodie's Lounge"}
+        Thank you — {restaurant.name || "Restaurant"}
         <br />
-        facebook.com/thefoodieslounge
+        {restaurant.facebook_url
+          ? restaurant.facebook_url.replace(/^https?:\/\//, "")
+          : restaurant.website
+            ? restaurant.website.replace(/^https?:\/\//, "")
+            : ""}
       </div>
     </div>
   );

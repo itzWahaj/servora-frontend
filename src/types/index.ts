@@ -125,6 +125,7 @@ export interface RestaurantSettings {
   facebook_url: string;
   instagram_url: string;
   maps_url: string;
+  logo_url: string;
   is_active: boolean; // Accept online orders toggle
   delivery_fee: number;
   min_order_amount: number;

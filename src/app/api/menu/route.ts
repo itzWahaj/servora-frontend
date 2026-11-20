@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
  * Proxy to Django menu catalog so the admin UI can keep using /api/menu
  * while Postgres remains the source of truth.
  */
-// Server routes must hit Django directly (relative /backend rewrites are browser-only).
 const DJANGO_ORIGIN = (
   process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
 ).replace(/\/$/, "");
@@ -14,19 +13,34 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, PUT, POST, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-Restaurant-Id",
   };
+}
+
+function forwardAuth(req: NextRequest) {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  const auth = req.headers.get("authorization");
+  const restaurantId = req.headers.get("x-restaurant-id");
+  if (auth) headers.Authorization = auth;
+  if (restaurantId) headers["X-Restaurant-Id"] = restaurantId;
+  return headers;
 }
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders() });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const res = await fetch(`${CATALOG_URL}?all=1`, {
+    const restaurantId = request.headers.get("x-restaurant-id");
+    const qs = new URLSearchParams({ all: "1" });
+    if (restaurantId) qs.set("restaurant", restaurantId);
+    const res = await fetch(`${CATALOG_URL}?${qs.toString()}`, {
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: forwardAuth(request),
     });
     const body = await res.text();
     return new NextResponse(body, {
@@ -51,12 +65,13 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const payload = await request.text();
+    const headers = {
+      ...forwardAuth(request),
+      "Content-Type": "application/json",
+    };
     const res = await fetch(CATALOG_URL, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
+      headers,
       body: payload,
     });
     const body = await res.text();
