@@ -9,11 +9,9 @@ import {
   Volume2,
   Globe,
   ExternalLink,
-  Smartphone,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { DEFAULT_OPERATING_HOURS } from "@/lib/defaults";
-import { api } from "@/lib/api";
 import {
   RESTAURANT_FACEBOOK_URL,
   RESTAURANT_INSTAGRAM_URL,
@@ -79,17 +77,6 @@ function SettingsForm() {
     restaurant.digital_tax_rate
   );
   const [prepTime, setPrepTime] = useState(restaurant.estimated_prep_time_minutes);
-  const [androidApkUrl, setAndroidApkUrl] = useState(
-    restaurant.android_apk_url || ""
-  );
-  const [androidAppVersion, setAndroidAppVersion] = useState(
-    restaurant.android_app_version || ""
-  );
-  const [androidPackageName, setAndroidPackageName] = useState(
-    restaurant.android_package_name || ""
-  );
-  const [apkUploading, setApkUploading] = useState(false);
-  const [apkError, setApkError] = useState<string | null>(null);
   const [hours, setHours] = useState(() =>
     normalizeHours(restaurant.operating_hours)
   );
@@ -137,42 +124,10 @@ function SettingsForm() {
       digital_tax_rate: Number(digitalTaxRate),
       estimated_prep_time_minutes: Number(prepTime),
       operating_hours: hours,
-      android_apk_url: androidApkUrl.trim(),
-      android_app_version: androidAppVersion.trim(),
-      android_package_name: androidPackageName.trim(),
     });
 
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
-  };
-
-  const handleApkUpload = async (file: File | null) => {
-    if (!file || !restaurant.id) return;
-    setApkUploading(true);
-    setApkError(null);
-    try {
-      const result = (await api.uploadRestaurantAndroidApk(restaurant.slug || restaurant.id, {
-        file,
-        version: androidAppVersion.trim() || undefined,
-        package_name: androidPackageName.trim() || undefined,
-      })) as {
-        android_apk_url: string;
-        android_app_version: string;
-        android_package_name: string;
-      };
-      setAndroidApkUrl(result.android_apk_url || "");
-      setAndroidAppVersion(result.android_app_version || androidAppVersion);
-      setAndroidPackageName(result.android_package_name || androidPackageName);
-      updateRestaurantSettings({
-        android_apk_url: result.android_apk_url || "",
-        android_app_version: result.android_app_version || androidAppVersion,
-        android_package_name: result.android_package_name || androidPackageName,
-      });
-    } catch (err) {
-      setApkError(err instanceof Error ? err.message : "APK upload failed");
-    } finally {
-      setApkUploading(false);
-    }
   };
 
   const inputClass =
@@ -467,86 +422,6 @@ function SettingsForm() {
             digital payments (card, wallet, QR). Standard rate for most other
             taxable services is 16%.
           </p>
-        </div>
-
-        {/* Android guest app */}
-        <div className="p-6 rounded-3xl bg-white border border-[#E9DED5] shadow-sm space-y-4">
-          <h3 className="text-sm font-bold text-[#3A2018] flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-[#D9A51C]" />
-            Android guest app
-          </h3>
-          <p className="text-xs text-[#806D63]">
-            Each restaurant has its own APK (or Play Store URL). The guest site
-            App menu appears only when a download URL is set.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#2B1A15] mb-1">
-                APK / store URL
-              </label>
-              <input
-                type="url"
-                value={androidApkUrl}
-                onChange={(e) => setAndroidApkUrl(e.target.value)}
-                placeholder="https://…/app.apk or Play Store link"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#2B1A15] mb-1">
-                App version
-              </label>
-              <input
-                type="text"
-                value={androidAppVersion}
-                onChange={(e) => setAndroidAppVersion(e.target.value)}
-                placeholder="1.2.0"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#2B1A15] mb-1">
-                Package name
-              </label>
-              <input
-                type="text"
-                value={androidPackageName}
-                onChange={(e) => setAndroidPackageName(e.target.value)}
-                placeholder="com.servora.yourrestaurant"
-                className={inputClass}
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3 py-2 text-xs font-bold text-[#3A2018] hover:bg-[#E9DED5]">
-              <input
-                type="file"
-                accept=".apk,application/vnd.android.package-archive"
-                className="hidden"
-                disabled={apkUploading || !restaurant.id}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  e.target.value = "";
-                  void handleApkUpload(file);
-                }}
-              />
-              {apkUploading ? "Uploading…" : "Upload APK"}
-            </label>
-            {androidApkUrl ? (
-              <a
-                href={androidApkUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A2018] underline-offset-2 hover:underline"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Open public download
-              </a>
-            ) : null}
-          </div>
-          {apkError ? (
-            <p className="text-xs font-semibold text-[#D9362B]">{apkError}</p>
-          ) : null}
         </div>
 
         {/* Operating Hours Table */}

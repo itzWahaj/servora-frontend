@@ -429,8 +429,8 @@ export default function PlatformRestaurantDetail({
           Android guest APK
         </h3>
         <p className="text-xs text-[#806D63]">
-          White-label build for this tenant only. Guest site App menu uses this
-          URL; leave blank to hide the download.
+          Platform admin only. White-label build for this tenant — guest site
+          App menu uses this URL; leave blank to hide the download.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">

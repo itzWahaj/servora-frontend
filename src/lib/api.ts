@@ -239,53 +239,6 @@ export const api = {
     });
   },
 
-  /** Ops: upload APK or set URL for the active restaurant */
-  uploadRestaurantAndroidApk: async (
-    idOrSlug: number | string,
-    payload:
-      | { file: File; version?: string; package_name?: string }
-      | {
-          apk_url?: string;
-          android_app_version?: string;
-          android_package_name?: string;
-        }
-  ) => {
-    if ("file" in payload && payload.file) {
-      const token = getAccessToken() || "";
-      const rid = getActiveRestaurantId();
-      const form = new FormData();
-      form.append("file", payload.file);
-      if (payload.version) form.append("version", payload.version);
-      if (payload.package_name) form.append("package_name", payload.package_name);
-      const headers: Record<string, string> = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
-      if (rid) headers["X-Restaurant-Id"] = String(rid);
-      const res = await fetch(
-        `${API_BASE_URL}/restaurant/${idOrSlug}/android-apk/`,
-        { method: "POST", headers, body: form }
-      );
-      if (!res.ok) {
-        let detail = `Upload failed (${res.status})`;
-        try {
-          const body = await res.json();
-          detail = body?.detail || detail;
-        } catch {
-          /* ignore */
-        }
-        throw new Error(detail);
-      }
-      return (await res.json()) as {
-        android_apk_url: string;
-        android_app_version: string;
-        android_package_name: string;
-      };
-    }
-    return fetchWithAuth(`/restaurant/${idOrSlug}/android-apk/`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  },
-
   disablePlatformRestaurant: async (id: number | string) => {
     return fetchWithAuth(`/platform/restaurants/${id}/disable/`, {
       method: "POST",
