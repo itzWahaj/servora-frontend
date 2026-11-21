@@ -44,16 +44,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Site-wide espresso dot cursor (fine pointers only) */
+/* Site-wide custom cursor — hide OS pointer everywhere (fine pointers only) */
 html.has-custom-cursor,
-html.has-custom-cursor * {
+html.has-custom-cursor *,
+html.has-custom-cursor *::before,
+html.has-custom-cursor *::after {
   cursor: none !important;
 }
-html.has-custom-cursor input,
-html.has-custom-cursor textarea,
-html.has-custom-cursor select,
-html.has-custom-cursor [contenteditable="true"] {
-  cursor: text !important;
+
+/* Beat Tailwind utility classes that set cursor-* */
+html.has-custom-cursor .cursor-pointer,
+html.has-custom-cursor .cursor-grab,
+html.has-custom-cursor .cursor-grabbing,
+html.has-custom-cursor .cursor-text,
+html.has-custom-cursor .cursor-default,
+html.has-custom-cursor .cursor-move,
+html.has-custom-cursor .cursor-wait,
+html.has-custom-cursor .cursor-help,
+html.has-custom-cursor .cursor-not-allowed,
+html.has-custom-cursor [class*="cursor-"] {
+  cursor: none !important;
 }
 
 /* Smooth page scrolling + interactive press feedback */

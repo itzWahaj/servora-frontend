@@ -150,7 +150,7 @@ export function CategoryRail({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="lounge-scroll flex cursor-grab items-start gap-4 overflow-x-auto px-1 pb-3 pt-1 active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="lounge-scroll flex cursor-none items-start gap-4 overflow-x-auto px-1 pb-3 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-interactive
       >
         <button

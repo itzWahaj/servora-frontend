@@ -46,6 +46,13 @@ export default function RootLayout({
         syne.variable,
       )}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(window.matchMedia("(pointer: fine)").matches){document.documentElement.classList.add("has-custom-cursor");document.documentElement.style.cursor="none";}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col bg-[#FFFCF7] text-[#2B1A15]">
         <RestaurantProvider>
           <Suspense fallback={null}>
