@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { motion, useMotionValue, useSpring } from "motion/react";
 
 const INTERACTIVE =
-  "a, button, [role='button'], input, textarea, select, label, summary, [data-cursor='pointer'], .cursor-pointer";
+  "a, button, [role='button'], input[type='button'], input[type='submit'], input[type='checkbox'], label, summary, [data-cursor='pointer'], .cursor-pointer, [data-interactive]";
 
 export function CustomCursor() {
-  const pathname = usePathname();
-  const onDashboard = pathname?.startsWith("/dashboard") ?? false;
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -19,13 +16,13 @@ export function CustomCursor() {
 
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
-  const springX = useSpring(x, { stiffness: 500, damping: 35, mass: 0.4 });
-  const springY = useSpring(y, { stiffness: 500, damping: 35, mass: 0.4 });
+  const springX = useSpring(x, { stiffness: 380, damping: 28, mass: 0.35 });
+  const springY = useSpring(y, { stiffness: 380, damping: 28, mass: 0.35 });
 
   useEffect(() => {
     const mq = window.matchMedia("(pointer: fine)");
     const apply = () => {
-      const ok = mq.matches && !onDashboard;
+      const ok = mq.matches;
       setEnabled(ok);
       document.documentElement.classList.toggle("has-custom-cursor", ok);
     };
@@ -36,7 +33,7 @@ export function CustomCursor() {
       mq.removeEventListener("change", apply);
       document.documentElement.classList.remove("has-custom-cursor");
     };
-  }, [onDashboard]);
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -88,7 +85,7 @@ export function CustomCursor() {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[10000] mix-blend-difference"
+      className="pointer-events-none fixed top-0 left-0 z-[10000]"
       style={{
         x: springX,
         y: springY,
@@ -96,15 +93,30 @@ export function CustomCursor() {
         translateY: "-50%",
       }}
     >
+      {/* Soft outer ring — expands smoothly on interactive hover */}
       <motion.span
-        className="block rounded-full bg-white"
+        className="absolute top-1/2 left-1/2 block rounded-full border border-[#D9A51C]/70 bg-[#D9A51C]/12"
+        style={{ translateX: "-50%", translateY: "-50%" }}
         initial={false}
         animate={{
-          width: pressing ? 8 : hovering ? 18 : 10,
-          height: pressing ? 8 : hovering ? 18 : 10,
+          width: pressing ? 14 : hovering ? 36 : 22,
+          height: pressing ? 14 : hovering ? 36 : 22,
+          opacity: visible && !deferred ? (hovering ? 1 : 0.55) : 0,
+          scale: pressing ? 0.85 : 1,
+        }}
+        transition={{ type: "spring", stiffness: 320, damping: 22, mass: 0.4 }}
+      />
+      {/* Inner espresso dot */}
+      <motion.span
+        className="absolute top-1/2 left-1/2 block rounded-full bg-[#3A2018] shadow-[0_0_0_1px_rgba(217,165,28,0.35)]"
+        style={{ translateX: "-50%", translateY: "-50%" }}
+        initial={false}
+        animate={{
+          width: pressing ? 5 : hovering ? 7 : 8,
+          height: pressing ? 5 : hovering ? 7 : 8,
           opacity: visible && !deferred ? 1 : 0,
         }}
-        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+        transition={{ type: "spring", stiffness: 420, damping: 26 }}
       />
     </motion.div>
   );

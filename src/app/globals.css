@@ -56,6 +56,26 @@ html.has-custom-cursor [contenteditable="true"] {
   cursor: text !important;
 }
 
+/* Smooth page scrolling + interactive press feedback */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+[data-interactive] {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    color 0.2s ease;
+}
+
 /* Custom scrollbars — slim, warm, smooth */
 * {
   scrollbar-width: thin;

@@ -311,11 +311,12 @@ export function Sidebar() {
               <Link
                 key={item.name}
                 href={item.href}
+                data-interactive
                 className={cn(
-                  "group relative flex items-center justify-between rounded-xl border border-transparent border-l-4 px-3 py-2 text-sm font-medium transition-all duration-200",
+                  "group relative flex items-center justify-between rounded-xl border border-transparent border-l-4 px-3 py-2 text-sm font-medium transition-all duration-300 ease-out",
                   isActive
                     ? "border-[#E9DED5] border-l-[#D9A51C] bg-[#3A2018]/[0.08] text-[#3A2018] shadow-sm"
-                    : "border-l-transparent text-[#806D63] hover:bg-[#F5EDE4] hover:text-[#3A2018]"
+                    : "border-l-transparent text-[#806D63] hover:translate-x-0.5 hover:bg-[#F5EDE4] hover:text-[#3A2018] hover:shadow-sm"
                 )}
               >
                 {isActive && (
@@ -328,13 +329,15 @@ export function Sidebar() {
                 <div className="relative z-10 flex items-center gap-3">
                   <Icon
                     className={cn(
-                      "h-4 w-4 transition-transform duration-200 group-hover:scale-110",
+                      "h-4 w-4 transition-transform duration-300 ease-out group-hover:scale-125 group-hover:rotate-[-4deg]",
                       isActive
                         ? "text-[#3A2018]"
                         : "text-[#806D63] group-hover:text-[#3A2018]"
                     )}
                   />
-                  <span>{item.name}</span>
+                  <span className="transition-transform duration-300 group-hover:translate-x-0.5">
+                    {item.name}
+                  </span>
                 </div>
                 {item.badge ? (
                   <span
