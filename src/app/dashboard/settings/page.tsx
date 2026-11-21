@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { DEFAULT_OPERATING_HOURS } from "@/lib/defaults";
+import { api } from "@/lib/api";
+import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
+import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
   RESTAURANT_FACEBOOK_URL,
   RESTAURANT_INSTAGRAM_URL,
@@ -423,6 +426,22 @@ function SettingsForm() {
             taxable services is 16%.
           </p>
         </div>
+
+        {restaurant.id ? (
+          <PaymentSettingsCard
+            load={async () =>
+              (await api.getRestaurantPaymentSettings(
+                restaurant.slug || restaurant.id
+              )) as RestaurantPaymentSettings
+            }
+            save={async (data) =>
+              (await api.updateRestaurantPaymentSettings(
+                restaurant.slug || restaurant.id,
+                data
+              )) as RestaurantPaymentSettings
+            }
+          />
+        ) : null}
 
         {/* Operating Hours Table */}
         <div className="p-6 rounded-3xl bg-white border border-[#E9DED5] shadow-sm space-y-4">

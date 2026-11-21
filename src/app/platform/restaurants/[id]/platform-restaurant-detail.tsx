@@ -13,7 +13,9 @@ import {
   Smartphone,
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
+import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
 import { api } from "@/lib/api";
+import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
   formatPkr,
   formatWhen,
@@ -344,15 +346,13 @@ export default function PlatformRestaurantDetail({
       ) : null}
 
       {row.stats ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
             ["Active orders", String(row.stats.active_orders)],
             ["Total orders", String(row.stats.total_orders)],
+            ["Staff", String(row.stats.staff_count)],
+            ["Customers", String(row.stats.customer_count)],
             ["Revenue", formatPkr(row.stats.revenue)],
-            [
-              "Staff / customers",
-              `${row.stats.staff_count} / ${row.stats.customer_count}`,
-            ],
           ].map(([label, value]) => (
             <div
               key={label}
@@ -366,6 +366,22 @@ export default function PlatformRestaurantDetail({
           ))}
         </div>
       ) : null}
+
+      <PaymentSettingsCard
+        title="Online payments (JazzCash / EasyPaisa)"
+        load={async () =>
+          (await api.getPlatformRestaurantPaymentSettings(
+            id
+          )) as RestaurantPaymentSettings
+        }
+        save={async (data) =>
+          (await api.updatePlatformRestaurantPaymentSettings(
+            id,
+            data
+          )) as RestaurantPaymentSettings
+        }
+        description="Merchant credentials for this tenant. Owner can also edit these in Dashboard → Settings. COD is always available."
+      />
 
       <form
         onSubmit={save}

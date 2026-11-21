@@ -142,6 +142,34 @@ export const api = {
     });
   },
 
+  getRestaurantPaymentSettings: async (idOrSlug: number | string) => {
+    return fetchWithAuth(`/restaurant/${idOrSlug}/payment-settings/`);
+  },
+
+  updateRestaurantPaymentSettings: async (
+    idOrSlug: number | string,
+    data: Record<string, unknown>
+  ) => {
+    return fetchWithAuth(`/restaurant/${idOrSlug}/payment-settings/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  getPlatformRestaurantPaymentSettings: async (id: number | string) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/payment-settings/`);
+  },
+
+  updatePlatformRestaurantPaymentSettings: async (
+    id: number | string,
+    data: Record<string, unknown>
+  ) => {
+    return fetchWithAuth(`/platform/restaurants/${id}/payment-settings/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
   getPlatformOverview: async () => {
     return fetchWithAuth("/platform/overview/");
   },

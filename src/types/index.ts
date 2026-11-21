@@ -9,7 +9,7 @@ export type OrderStatus =
 
 export type OrderType = "delivery" | "pickup";
 
-export type PaymentMethod = "cod" | "jazzcash" | "easypaisa" | "stripe";
+export type PaymentMethod = "cod" | "jazzcash" | "easypaisa";
 
 export type PaymentStatus = "pending" | "completed" | "failed" | "refunded";
 
