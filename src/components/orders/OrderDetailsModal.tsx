@@ -31,6 +31,7 @@ import {
   isTransferPaymentMethod,
   paymentMethodLabel,
 } from "@/lib/payment-types";
+import { AnimatedModal } from "@/components/ui/AnimatedModal";
 import { Order, OrderAddress, OrderStatus, RestaurantSettings } from "@/types";
 
 function mapsUrlForAddress(address: OrderAddress): string | null {
@@ -301,16 +302,27 @@ export function OrderDetailsModal() {
   } = useRestaurant();
   const [confirmingPayment, setConfirmingPayment] = React.useState(false);
   const [paymentError, setPaymentError] = React.useState<string | null>(null);
+  const [cachedOrder, setCachedOrder] = React.useState<Order | null>(null);
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
     () => false
   );
 
-  if (!selectedOrderId) return null;
+  const liveOrder = selectedOrderId
+    ? orders.find((o) => o.id === selectedOrderId) || null
+    : null;
 
-  const order = orders.find((o) => o.id === selectedOrderId);
-  if (!order) return null;
+  React.useEffect(() => {
+    if (liveOrder) setCachedOrder(liveOrder);
+  }, [liveOrder]);
+
+  const order = liveOrder || cachedOrder;
+  const open = Boolean(selectedOrderId && order);
+
+  if (!order) {
+    return null;
+  }
 
   const isPrepaid = isPrepaidPaymentMethod(order.payment_method);
   const awaitingTransferConfirm =
@@ -381,12 +393,20 @@ export function OrderDetailsModal() {
 
   return (
     <>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 print:hidden">
-      <div className="bg-white border border-[#E9DED5] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className="p-6 border-b border-[#E9DED5] flex items-center justify-between">
+    <AnimatedModal
+      open={open}
+      onClose={() => setSelectedOrderId(null)}
+      className="print:hidden"
+      zIndexClassName="z-50"
+      panelClassName="flex max-h-[90vh] max-w-2xl flex-col border border-[#E9DED5] bg-white"
+      labelledBy="order-details-title"
+    >
+        <div className="flex items-center justify-between border-b border-[#E9DED5] p-6">
           <div className="flex items-center gap-3">
-            <span className="text-xl font-black text-[#3A2018] tracking-tight">
+            <span
+              id="order-details-title"
+              className="text-xl font-black tracking-tight text-[#3A2018]"
+            >
               {order.order_number}
             </span>
             <span
@@ -761,8 +781,7 @@ export function OrderDetailsModal() {
             })}
           </div>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
 
       {mounted
         ? createPortal(

@@ -104,7 +104,7 @@ export function MenuItemCard({
                 : "bg-[#D9362B]/90 text-white"
             }`}
           >
-            {item.is_available ? "In Stock" : "86'd / Sold Out"}
+            {item.is_available ? "In Stock" : "Sold Out"}
           </span>
           <span className="inline-flex items-center gap-1 rounded-md bg-[#3A2018]/70 px-2 py-0.5 font-mono text-[11px] text-white backdrop-blur-md">
             <Clock className="h-3 w-3 text-[#D9A51C]" />
@@ -164,8 +164,11 @@ export function MenuItemCard({
               }`}
               title={
                 item.is_available
-                  ? "Mark as 86'd (Sold Out)"
-                  : "Mark as In Stock"
+                  ? "Mark sold out (hide from guests)"
+                  : "Mark in stock (available to order)"
+              }
+              aria-label={
+                item.is_available ? "Mark sold out" : "Mark in stock"
               }
             >
               <Power className="h-3.5 w-3.5" />

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
+import { AnimatedModal } from "@/components/ui/AnimatedModal";
 import { MenuItem, ItemModifier } from "@/types";
 import { ImageUploadField } from "./ImageUploadField";
 
@@ -17,13 +18,20 @@ export function MenuItemModal({
   onClose,
   editingItem,
 }: MenuItemModalProps) {
-  if (!isOpen) return null;
   return (
-    <MenuItemModalForm
-      key={editingItem?.id ?? "new"}
+    <AnimatedModal
+      open={isOpen}
       onClose={onClose}
-      editingItem={editingItem}
-    />
+      zIndexClassName="z-50"
+      panelClassName="flex max-h-[90vh] max-w-2xl flex-col border border-[#E9DED5] bg-white"
+      labelledBy="menu-item-modal-title"
+    >
+      <MenuItemModalForm
+        key={editingItem?.id ?? "new"}
+        onClose={onClose}
+        editingItem={editingItem}
+      />
+    </AnimatedModal>
   );
 }
 
@@ -124,12 +132,10 @@ function MenuItemModalForm({
     "w-full px-3.5 py-2 rounded-xl bg-white border border-[#E9DED5] text-sm text-[#2B1A15] focus:outline-none focus:border-[#D9A51C] focus:ring-1 focus:ring-[#D9A51C]";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white border border-[#E9DED5] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className="p-6 border-b border-[#E9DED5] flex items-center justify-between">
+    <>
+        <div className="flex items-center justify-between border-b border-[#E9DED5] p-6">
           <div>
-            <h2 className="text-lg font-bold text-[#3A2018]">
+            <h2 id="menu-item-modal-title" className="text-lg font-bold text-[#3A2018]">
               {editingItem ? "Edit Menu Item" : "Create New Menu Item"}
             </h2>
             <p className="text-xs text-[#806D63]">
@@ -369,7 +375,6 @@ function MenuItemModalForm({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </>
   );
 }
