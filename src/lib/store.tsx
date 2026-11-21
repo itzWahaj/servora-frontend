@@ -49,6 +49,7 @@ interface RestaurantContextType {
 
   orders: Order[];
   updateOrderStatus: (orderId: number, newStatus: OrderStatus) => void;
+  confirmPaymentReceived: (orderId: number) => Promise<void>;
   selectedOrderId: number | null;
   setSelectedOrderId: (id: number | null) => void;
 
@@ -170,8 +171,18 @@ function mapOrderFromApi(raw: Record<string, unknown>): Order {
           })(),
         }
       : undefined,
+    payment_id:
+      raw.payment_id != null && raw.payment_id !== ""
+        ? Number(raw.payment_id)
+        : null,
     payment_method: (raw.payment_method as Order["payment_method"]) || "cod",
     payment_status: (raw.payment_status as Order["payment_status"]) || "pending",
+    payment_transaction_id: raw.payment_transaction_id
+      ? String(raw.payment_transaction_id)
+      : null,
+    payment_proof_url: raw.payment_proof_url
+      ? String(raw.payment_proof_url)
+      : null,
     placed_at: String(raw.placed_at || new Date().toISOString()),
     estimated_delivery: raw.estimated_delivery
       ? String(raw.estimated_delivery)
@@ -783,6 +794,23 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
       .catch(() => undefined);
   };
 
+  const confirmPaymentReceived = async (orderId: number) => {
+    const order = orders.find((o) => o.id === orderId);
+    const paymentId = order?.payment_id;
+    if (!paymentId) {
+      throw new Error("No payment record on this order.");
+    }
+    await api.confirmPayment(paymentId);
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? { ...o, payment_status: "completed" as Order["payment_status"] }
+          : o
+      )
+    );
+    void refreshOrders();
+  };
+
   const addMenuItem = (item: Omit<MenuItem, "id">) => {
     const newItem: MenuItem = { ...item, id: Date.now() };
     setMenuItems((prev) => {
@@ -842,6 +870,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         toggleRestaurantOnline,
         orders,
         updateOrderStatus,
+        confirmPaymentReceived,
         selectedOrderId,
         setSelectedOrderId,
         categories,

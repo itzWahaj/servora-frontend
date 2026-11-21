@@ -17,6 +17,7 @@ import {
   Star,
   Heart,
   ExternalLink,
+  Banknote,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import {
@@ -25,6 +26,11 @@ import {
   getStatusColor,
   getStatusLabel,
 } from "@/lib/utils";
+import {
+  isPrepaidPaymentMethod,
+  isTransferPaymentMethod,
+  paymentMethodLabel,
+} from "@/lib/payment-types";
 import { Order, OrderAddress, OrderStatus, RestaurantSettings } from "@/types";
 
 function mapsUrlForAddress(address: OrderAddress): string | null {
@@ -265,7 +271,7 @@ function PrintOrderSlip({
         <span>{formatCurrency(order.total)}</span>
       </div>
       <div style={{ fontSize: 10, marginTop: 4 }}>
-        Pay: {(order.payment_method || "cod").toUpperCase()} ·{" "}
+        Pay: {paymentMethodLabel(order.payment_method)} ·{" "}
         {(order.payment_status || "pending").toUpperCase()}
       </div>
 
@@ -290,8 +296,11 @@ export function OrderDetailsModal() {
     selectedOrderId,
     setSelectedOrderId,
     updateOrderStatus,
+    confirmPaymentReceived,
     restaurant,
   } = useRestaurant();
+  const [confirmingPayment, setConfirmingPayment] = React.useState(false);
+  const [paymentError, setPaymentError] = React.useState<string | null>(null);
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
@@ -302,6 +311,26 @@ export function OrderDetailsModal() {
 
   const order = orders.find((o) => o.id === selectedOrderId);
   if (!order) return null;
+
+  const isPrepaid = isPrepaidPaymentMethod(order.payment_method);
+  const awaitingTransferConfirm =
+    isTransferPaymentMethod(order.payment_method) &&
+    order.payment_status === "pending" &&
+    Boolean(order.payment_id);
+
+  const handleConfirmPayment = async () => {
+    setConfirmingPayment(true);
+    setPaymentError(null);
+    try {
+      await confirmPaymentReceived(order.id);
+    } catch (err) {
+      setPaymentError(
+        err instanceof Error ? err.message : "Could not confirm payment"
+      );
+    } finally {
+      setConfirmingPayment(false);
+    }
+  };
 
   const statusStyle = getStatusColor(order.status);
   const mapsUrl = order.delivery_address
@@ -467,6 +496,91 @@ export function OrderDetailsModal() {
             )}
           </div>
 
+          {isPrepaid ? (
+            <div className="p-4 rounded-2xl border border-[#D9A51C]/40 bg-[#D9A51C]/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#3A2018] uppercase tracking-wider">
+                  Prepaid payment
+                </h3>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
+                    order.payment_status === "completed"
+                      ? "bg-[#4D8A35]/15 text-[#4D8A35]"
+                      : "bg-white text-[#3A2018] border border-[#D9A51C]/40"
+                  }`}
+                >
+                  {order.payment_status === "completed"
+                    ? "Paid"
+                    : "Awaiting confirmation"}
+                </span>
+              </div>
+              <div className="grid gap-2 text-xs sm:grid-cols-2">
+                <div>
+                  <p className="text-[#806D63] font-semibold">Method</p>
+                  <p className="font-bold text-[#2B1A15]">
+                    {paymentMethodLabel(order.payment_method)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#806D63] font-semibold">TXID / Ref</p>
+                  <p className="font-mono font-bold text-[#2B1A15] break-all">
+                    {order.payment_transaction_id || "Not provided"}
+                  </p>
+                </div>
+              </div>
+              {order.payment_proof_url ? (
+                <div>
+                  <p className="text-[11px] font-semibold text-[#806D63] mb-1.5">
+                    Payment screenshot
+                  </p>
+                  <a
+                    href={order.payment_proof_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-xl border border-[#E9DED5] bg-white"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={order.payment_proof_url}
+                      alt="Payment proof screenshot"
+                      className="max-h-72 w-full object-contain"
+                    />
+                  </a>
+                  <a
+                    href={order.payment_proof_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1.5 inline-flex text-[11px] font-bold text-[#3A2018] underline"
+                  >
+                    Open full size
+                  </a>
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#806D63]">
+                  No payment screenshot uploaded by the customer.
+                </p>
+              )}
+              {awaitingTransferConfirm ? (
+                <div className="pt-1 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmPayment()}
+                    disabled={confirmingPayment}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#4D8A35] px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+                  >
+                    <Banknote className="h-3.5 w-3.5" />
+                    {confirmingPayment
+                      ? "Confirming…"
+                      : "Mark payment received"}
+                  </button>
+                  {paymentError ? (
+                    <p className="text-[11px] text-[#D9362B]">{paymentError}</p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* Items breakdown */}
           <div>
             <h3 className="text-xs font-bold text-[#806D63] uppercase tracking-wider mb-3">
@@ -555,23 +669,19 @@ export function OrderDetailsModal() {
                 {formatCurrency(order.total)}
               </span>
             </div>
-            <div className="pt-1 flex items-center justify-between text-xs text-[#806D63]">
-              <span className="capitalize">
-                Payment Method:{" "}
-                <strong className="text-[#2B1A15]">
-                  {order.payment_method || "—"}
-                </strong>
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
-                  order.payment_status === "completed"
-                    ? "bg-[#4D8A35]/15 text-[#4D8A35]"
-                    : "bg-[#D9A51C]/15 text-[#3A2018]"
-                }`}
-              >
-                {order.payment_status || "pending"}
-              </span>
-            </div>
+            {!isPrepaid ? (
+              <div className="pt-1 flex items-center justify-between text-xs text-[#806D63]">
+                <span>
+                  Payment:{" "}
+                  <strong className="text-[#2B1A15]">
+                    {paymentMethodLabel(order.payment_method)}
+                  </strong>
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-[#D9A51C]/15 text-[#3A2018]">
+                  {order.payment_status || "pending"}
+                </span>
+              </div>
+            ) : null}
             {(order.loyalty_points_awarded || 0) > 0 && (
               <p className="text-[11px] text-[#4D8A35] font-semibold pt-1">
                 +{order.loyalty_points_awarded} loyalty pts awarded

@@ -9,7 +9,12 @@ export type OrderStatus =
 
 export type OrderType = "delivery" | "pickup";
 
-export type PaymentMethod = "cod" | "jazzcash" | "easypaisa";
+export type PaymentMethod =
+  | "cod"
+  | "jazzcash"
+  | "easypaisa"
+  | "jazzcash_transfer"
+  | "easypaisa_transfer";
 
 export type PaymentStatus = "pending" | "completed" | "failed" | "refunded";
 
@@ -104,8 +109,11 @@ export interface Order {
   total: number;
   special_instructions?: string;
   delivery_address?: OrderAddress;
+  payment_id?: number | null;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
+  payment_transaction_id?: string | null;
+  payment_proof_url?: string | null;
   placed_at: string;
   estimated_delivery?: string;
   items: OrderItem[];

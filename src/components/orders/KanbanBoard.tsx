@@ -8,6 +8,11 @@ import {
   Ban,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
+import {
+  isPrepaidPaymentMethod,
+  isTransferPaymentMethod,
+  paymentMethodLabel,
+} from "@/lib/payment-types";
 import { formatCurrency, formatElapsedAgo } from "@/lib/utils";
 import { Order, OrderStatus } from "@/types";
 
@@ -123,6 +128,32 @@ function KanbanColumn({
                     </span>
                   </div>
                 </div>
+
+                {isPrepaidPaymentMethod(order.payment_method) ? (
+                  <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#3A2018] text-white text-[10px] font-bold">
+                      {paymentMethodLabel(order.payment_method)}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        order.payment_status === "completed"
+                          ? "bg-[#4D8A35]/15 text-[#4D8A35]"
+                          : "bg-[#D9A51C]/20 text-[#3A2018]"
+                      }`}
+                    >
+                      {order.payment_status === "completed"
+                        ? "Paid"
+                        : isTransferPaymentMethod(order.payment_method)
+                          ? "Check payment"
+                          : "Pending"}
+                    </span>
+                    {order.payment_transaction_id ? (
+                      <span className="max-w-full truncate font-mono text-[10px] text-[#806D63]">
+                        TXID {order.payment_transaction_id}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 {/* Order items summary */}
                 <div className="p-2.5 rounded-xl bg-white border border-[#E9DED5] mb-3 space-y-1">

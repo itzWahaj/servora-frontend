@@ -368,6 +368,7 @@ export default function PlatformRestaurantDetail({
       ) : null}
 
       <PaymentSettingsCard
+        restaurantKey={id}
         title="Online payments (JazzCash / EasyPaisa)"
         load={async () =>
           (await api.getPlatformRestaurantPaymentSettings(

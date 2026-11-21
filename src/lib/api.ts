@@ -375,6 +375,13 @@ export const api = {
     });
   },
 
+  confirmPayment: async (paymentId: number, note?: string) => {
+    return fetchWithAuth(`/payments/${paymentId}/confirm/`, {
+      method: "POST",
+      body: JSON.stringify(note ? { note } : {}),
+    });
+  },
+
   getCustomerDirectory: async () => {
     return fetchWithAuth("/accounts/profile/directory/");
   },

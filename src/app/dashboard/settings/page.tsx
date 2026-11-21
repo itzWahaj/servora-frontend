@@ -429,6 +429,7 @@ function SettingsForm() {
 
         {restaurant.id ? (
           <PaymentSettingsCard
+            restaurantKey={restaurant.slug || restaurant.id}
             load={async () =>
               (await api.getRestaurantPaymentSettings(
                 restaurant.slug || restaurant.id

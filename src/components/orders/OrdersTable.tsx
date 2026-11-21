@@ -25,6 +25,7 @@ import {
   getStatusColor,
   getStatusLabel,
 } from "@/lib/utils";
+import { paymentMethodLabel } from "@/lib/payment-types";
 import { Order } from "@/types";
 
 const columnHelper = createColumnHelper<Order>();
@@ -130,8 +131,8 @@ export function OrdersTable() {
           const row = info.row.original;
           return (
             <div className="text-xs">
-              <span className="uppercase font-semibold text-[#2B1A15]">
-                {info.getValue() || "—"}
+              <span className="font-semibold text-[#2B1A15]">
+                {paymentMethodLabel(info.getValue())}
               </span>
               <span
                 className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${
