@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
-import { api } from "@/lib/api";
+import { api, type UploadProgress } from "@/lib/api";
 import { mediaUrl } from "@/lib/mediaUrl";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
@@ -23,6 +23,28 @@ import {
   type PlatformRestaurant,
 } from "@/lib/platform-types";
 import { useRestaurant } from "@/lib/store";
+
+function formatBytes(n: number) {
+  if (!Number.isFinite(n) || n < 0) return "0 B";
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatSpeed(bps: number) {
+  if (!Number.isFinite(bps) || bps < 200) return "—";
+  return `${formatBytes(bps)}/s`;
+}
+
+function formatEta(seconds: number | null, phase: UploadProgress["phase"]) {
+  if (phase === "processing") return "Finishing on server…";
+  if (seconds == null || !Number.isFinite(seconds)) return "Calculating ETA…";
+  if (seconds <= 1) return "Almost done";
+  if (seconds < 60) return `~${Math.ceil(seconds)}s left`;
+  const m = Math.floor(seconds / 60);
+  const s = Math.ceil(seconds % 60);
+  return `~${m}m ${String(s).padStart(2, "0")}s left`;
+}
 
 export default function PlatformRestaurantDetail({
   params,
@@ -59,6 +81,8 @@ export default function PlatformRestaurantDetail({
     android_package_name: "",
   });
   const [apkUploading, setApkUploading] = useState(false);
+  const [apkProgress, setApkProgress] = useState<UploadProgress | null>(null);
+  const [apkFileName, setApkFileName] = useState("");
   const [logoUploading, setLogoUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -168,12 +192,22 @@ export default function PlatformRestaurantDetail({
   const uploadApk = async (file: File | null) => {
     if (!file) return;
     setApkUploading(true);
+    setApkFileName(file.name);
+    setApkProgress({
+      loaded: 0,
+      total: file.size || 0,
+      percent: 0,
+      bytesPerSecond: 0,
+      etaSeconds: null,
+      phase: "uploading",
+    });
     setError(null);
     try {
       // Don't send version/package — server reads them from the APK.
       // Manual values are only for Save APK fields / URL paste.
       const updated = (await api.uploadPlatformAndroidApk(id, {
         file,
+        onProgress: setApkProgress,
       })) as PlatformRestaurant;
       setRow(updated);
       setForm((prev) => ({
@@ -188,6 +222,8 @@ export default function PlatformRestaurantDetail({
       setError(err instanceof Error ? err.message : "APK upload failed");
     } finally {
       setApkUploading(false);
+      setApkProgress(null);
+      setApkFileName("");
     }
   };
 
@@ -561,7 +597,13 @@ export default function PlatformRestaurantDetail({
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="dashboard-btn inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3 py-2 text-xs font-bold text-[#3A2018]">
+          <label
+            className={`dashboard-btn inline-flex items-center gap-2 rounded-xl border border-[#E9DED5] px-3 py-2 text-xs font-bold text-[#3A2018] ${
+              apkUploading
+                ? "cursor-not-allowed bg-[#E9DED5] opacity-70"
+                : "cursor-pointer bg-[#F5EDE4]"
+            }`}
+          >
             <input
               type="file"
               accept=".apk,application/vnd.android.package-archive"
@@ -573,11 +615,15 @@ export default function PlatformRestaurantDetail({
                 void uploadApk(file);
               }}
             />
-            {apkUploading ? "Uploading…" : "Upload APK"}
+            {apkUploading
+              ? apkProgress?.phase === "processing"
+                ? "Processing…"
+                : `Uploading ${apkProgress?.percent ?? 0}%`
+              : "Upload APK"}
           </label>
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || apkUploading}
             onClick={() => void saveApkFields()}
             className="dashboard-btn inline-flex items-center gap-2 rounded-xl bg-[#3A2018] px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
           >
@@ -596,6 +642,65 @@ export default function PlatformRestaurantDetail({
             </a>
           ) : null}
         </div>
+
+        {apkUploading && apkProgress ? (
+          <div className="rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] p-4">
+            <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[#2B1A15]">
+                  {apkFileName || "app.apk"}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#806D63]">
+                  {apkProgress.phase === "processing"
+                    ? "Upload complete — parsing APK metadata on server"
+                    : "Uploading to platform storage"}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-lg font-black tabular-nums text-[#3A2018]">
+                  {apkProgress.percent}%
+                </p>
+                <p className="text-[11px] font-semibold text-[#806D63]">
+                  {formatEta(apkProgress.etaSeconds, apkProgress.phase)}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className="h-2.5 overflow-hidden rounded-full bg-[#E9DED5]"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={apkProgress.percent}
+              aria-label="APK upload progress"
+            >
+              <div
+                className={`h-full rounded-full transition-[width] duration-200 ease-out ${
+                  apkProgress.phase === "processing"
+                    ? "animate-pulse bg-[#D9A51C]"
+                    : "bg-[#3A2018]"
+                }`}
+                style={{
+                  width: `${Math.max(apkProgress.percent, 2)}%`,
+                }}
+              />
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#806D63]">
+              <span>
+                {formatBytes(apkProgress.loaded)}
+                {apkProgress.total > 0
+                  ? ` / ${formatBytes(apkProgress.total)}`
+                  : ""}
+              </span>
+              <span>
+                {apkProgress.phase === "processing"
+                  ? "Server processing"
+                  : `Speed ${formatSpeed(apkProgress.bytesPerSecond)}`}
+              </span>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <form

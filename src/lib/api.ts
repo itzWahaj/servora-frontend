@@ -12,6 +12,90 @@ import {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api/proxy/api";
 
+export type UploadProgress = {
+  loaded: number;
+  total: number;
+  percent: number;
+  bytesPerSecond: number;
+  etaSeconds: number | null;
+  phase: "uploading" | "processing";
+};
+
+function xhrFormUpload<T = unknown>(
+  url: string,
+  form: FormData,
+  token: string,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const startedAt = performance.now();
+    let lastLoaded = 0;
+    let lastAt = startedAt;
+    let speedEma = 0;
+
+    xhr.open("POST", url);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.upload.onprogress = (event) => {
+      if (!onProgress || !event.lengthComputable || event.total <= 0) return;
+      const now = performance.now();
+      const dt = Math.max((now - lastAt) / 1000, 0.05);
+      const instant = (event.loaded - lastLoaded) / dt;
+      speedEma = speedEma <= 0 ? instant : speedEma * 0.7 + instant * 0.3;
+      lastLoaded = event.loaded;
+      lastAt = now;
+
+      const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+      const remaining = Math.max(event.total - event.loaded, 0);
+      const etaSeconds =
+        speedEma > 500 ? remaining / speedEma : percent >= 99 ? 0 : null;
+
+      onProgress({
+        loaded: event.loaded,
+        total: event.total,
+        percent,
+        bytesPerSecond: speedEma,
+        etaSeconds,
+        phase: percent >= 100 ? "processing" : "uploading",
+      });
+    };
+
+    xhr.upload.onload = () => {
+      onProgress?.({
+        loaded: lastLoaded || 1,
+        total: lastLoaded || 1,
+        percent: 100,
+        bytesPerSecond: speedEma,
+        etaSeconds: 0,
+        phase: "processing",
+      });
+    };
+
+    xhr.onload = () => {
+      const status = xhr.status;
+      let body: unknown = null;
+      try {
+        body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        body = null;
+      }
+      if (status >= 200 && status < 300) {
+        resolve(body as T);
+        return;
+      }
+      const detail =
+        (body as { detail?: string } | null)?.detail ||
+        `Upload failed (${status})`;
+      reject(new Error(detail));
+    };
+
+    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.onabort = () => reject(new Error("Upload cancelled"));
+    xhr.send(form);
+  });
+}
+
 async function tryRefreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();
   if (!refresh) return null;
@@ -262,7 +346,12 @@ export const api = {
   uploadPlatformAndroidApk: async (
     id: number | string,
     payload:
-      | { file: File; version?: string; package_name?: string }
+      | {
+          file: File;
+          version?: string;
+          package_name?: string;
+          onProgress?: (progress: UploadProgress) => void;
+        }
       | {
           apk_url?: string;
           android_app_version?: string;
@@ -270,28 +359,39 @@ export const api = {
         }
   ) => {
     if ("file" in payload && payload.file) {
-      const token = getAccessToken() || "";
-      const form = new FormData();
-      form.append("file", payload.file);
-      if (payload.version) form.append("version", payload.version);
-      if (payload.package_name) form.append("package_name", payload.package_name);
-      const headers: Record<string, string> = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch(
-        `${API_BASE_URL}/platform/restaurants/${id}/android-apk/`,
-        { method: "POST", headers, body: form }
-      );
-      if (!res.ok) {
-        let detail = `Upload failed (${res.status})`;
-        try {
-          const body = await res.json();
-          detail = body?.detail || detail;
-        } catch {
-          /* ignore */
+      const buildForm = () => {
+        const form = new FormData();
+        form.append("file", payload.file);
+        if (payload.version) form.append("version", payload.version);
+        if (payload.package_name)
+          form.append("package_name", payload.package_name);
+        return form;
+      };
+      const url = `${API_BASE_URL}/platform/restaurants/${id}/android-apk/`;
+      const onProgress =
+        "onProgress" in payload ? payload.onProgress : undefined;
+
+      try {
+        return await xhrFormUpload(
+          url,
+          buildForm(),
+          getAccessToken() || "",
+          onProgress
+        );
+      } catch (err) {
+        // One refresh + retry for expired JWT at upload start
+        if (
+          err instanceof Error &&
+          /upload failed \(401\)/i.test(err.message)
+        ) {
+          const next = await tryRefreshAccessToken();
+          if (next) {
+            return await xhrFormUpload(url, buildForm(), next, onProgress);
+          }
+          clearAuthStorage();
         }
-        throw new Error(detail);
+        throw err;
       }
-      return await res.json();
     }
     return fetchWithAuth(`/platform/restaurants/${id}/android-apk/`, {
       method: "POST",
