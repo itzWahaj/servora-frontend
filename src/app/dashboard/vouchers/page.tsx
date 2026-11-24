@@ -105,6 +105,9 @@ function formatVoucherApiError(e: unknown, fallback: string) {
   if (/no restaurant matches/i.test(msg)) {
     return "Voucher API is missing on the backend. Redeploy the API server, then refresh.";
   }
+  if (/api error:\s*500|relation .*voucher|no such table/i.test(msg)) {
+    return "Voucher tables may be missing. Run migrations on the API server, then refresh.";
+  }
   return msg || fallback;
 }
 
@@ -324,7 +327,7 @@ export default function VouchersPage() {
   }
 
   const inputClass =
-    "mt-1 w-full rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-sm text-[#2B1A15] outline-none transition focus:border-[#D9A51C] focus:ring-2 focus:ring-[#D9A51C]/20";
+    "mt-1.5 w-full min-w-0 max-w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm text-[#2B1A15] outline-none transition focus:border-[#D9A51C] focus:ring-2 focus:ring-[#D9A51C]/20";
 
   return (
     <div className="relative mx-auto max-w-5xl space-y-6 overflow-hidden p-6 md:p-8">
@@ -553,31 +556,44 @@ export default function VouchersPage() {
         )}
       </div>
 
-      <AnimatedModal open={modalOpen} onClose={closeModal} labelledBy="voucher-modal-title">
-        <form onSubmit={save} className="space-y-4 p-5 sm:p-6">
+      <AnimatedModal
+        open={modalOpen}
+        onClose={closeModal}
+        sheetOnMobile
+        labelledBy="voucher-modal-title"
+        zIndexClassName="z-[80]"
+        panelClassName="flex max-h-[min(92vh,720px)] max-w-xl flex-col rounded-t-3xl border border-[#E9DED5] bg-white sm:rounded-3xl"
+      >
+        <div className="shrink-0 border-b border-[#E9DED5] bg-white px-5 py-4">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2
                 id="voucher-modal-title"
-                className="text-lg font-black text-[#2B1A15]"
+                className="text-lg font-black tracking-tight text-[#2B1A15]"
               >
                 {editing ? "Edit voucher" : "New voucher"}
               </h2>
-              <p className="mt-0.5 text-xs text-[#806D63]">
+              <p className="mt-1 text-xs text-[#806D63]">
                 Codes are unique per restaurant and applied at checkout.
               </p>
             </div>
             <button
               type="button"
               onClick={closeModal}
-              className="rounded-lg p-1.5 text-[#806D63] hover:bg-[#F5EDE4]"
+              className="shrink-0 rounded-xl border border-[#E9DED5] p-2 text-[#806D63] transition hover:bg-[#F5EDE4] hover:text-[#3A2018]"
+              aria-label="Close"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
+        </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-[#806D63] sm:col-span-1">
+        <form
+          onSubmit={save}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               Code
               <input
                 className={cn(inputClass, "font-mono uppercase")}
@@ -590,24 +606,25 @@ export default function VouchersPage() {
                 }
                 placeholder="FOODIE20"
                 required
+                autoFocus
               />
             </label>
-            <label className="block text-xs font-semibold text-[#806D63]">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               Discount type
-              <div className="mt-1">
-                <StyledSelect
-                  value={form.discount_type}
-                  onChange={(v) =>
-                    setForm((f) => ({
-                      ...f,
-                      discount_type: v as VoucherDiscountType,
-                    }))
-                  }
-                  options={DISCOUNT_OPTIONS}
-                />
-              </div>
+              <StyledSelect
+                className="mt-1.5"
+                value={form.discount_type}
+                onChange={(v) =>
+                  setForm((f) => ({
+                    ...f,
+                    discount_type: v as VoucherDiscountType,
+                  }))
+                }
+                options={DISCOUNT_OPTIONS}
+                aria-label="Discount type"
+              />
             </label>
-            <label className="block text-xs font-semibold text-[#806D63]">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               {form.discount_type === "percent"
                 ? "Percent off"
                 : "Amount off (Rs.)"}
@@ -625,7 +642,7 @@ export default function VouchersPage() {
               />
             </label>
             {form.discount_type === "percent" ? (
-              <label className="block text-xs font-semibold text-[#806D63]">
+              <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
                 Max discount cap (Rs., optional)
                 <input
                   type="number"
@@ -639,37 +656,21 @@ export default function VouchersPage() {
                   placeholder="e.g. 500"
                 />
               </label>
-            ) : (
-              <label className="block text-xs font-semibold text-[#806D63]">
-                Min order (Rs.)
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  className={inputClass}
-                  value={form.min_subtotal}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, min_subtotal: e.target.value }))
-                  }
-                />
-              </label>
-            )}
-            {form.discount_type === "percent" ? (
-              <label className="block text-xs font-semibold text-[#806D63]">
-                Min order (Rs.)
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  className={inputClass}
-                  value={form.min_subtotal}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, min_subtotal: e.target.value }))
-                  }
-                />
-              </label>
             ) : null}
-            <label className="block text-xs font-semibold text-[#806D63]">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
+              Min order (Rs.)
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                className={inputClass}
+                value={form.min_subtotal}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, min_subtotal: e.target.value }))
+                }
+              />
+            </label>
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               Max uses (blank = unlimited)
               <input
                 type="number"
@@ -683,7 +684,7 @@ export default function VouchersPage() {
                 placeholder="Unlimited"
               />
             </label>
-            <label className="block text-xs font-semibold text-[#806D63] sm:col-span-2">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63] sm:col-span-2">
               Description
               <input
                 className={inputClass}
@@ -695,7 +696,7 @@ export default function VouchersPage() {
                 maxLength={200}
               />
             </label>
-            <label className="block text-xs font-semibold text-[#806D63]">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               Valid from
               <input
                 type="datetime-local"
@@ -706,7 +707,7 @@ export default function VouchersPage() {
                 }
               />
             </label>
-            <label className="block text-xs font-semibold text-[#806D63]">
+            <label className="block min-w-0 text-xs font-semibold text-[#806D63]">
               Valid until
               <input
                 type="datetime-local"
@@ -735,11 +736,11 @@ export default function VouchersPage() {
             <p className="text-sm font-medium text-[#D9362B]">{modalError}</p>
           ) : null}
 
-          <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-[#E9DED5] pt-4">
             <button
               type="button"
               onClick={closeModal}
-              className="rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-4 py-2.5 text-sm font-bold text-[#806D63]"
+              className="rounded-xl border border-[#E9DED5] px-4 py-2.5 text-sm font-semibold text-[#806D63]"
             >
               Cancel
             </button>
