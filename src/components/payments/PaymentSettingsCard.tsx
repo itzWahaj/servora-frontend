@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CreditCard, Save, Wallet } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
@@ -84,19 +84,16 @@ export function PaymentSettingsCard({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState<FormState>(formFromRow(empty));
-  const loadRef = useRef(load);
-  loadRef.current = load;
 
   useEffect(() => {
     let cancelled = false;
-    setInitialLoading(true);
-    setError(null);
     void (async () => {
       try {
-        const data = await loadRef.current();
+        const data = await load();
         if (cancelled) return;
         setRow(data);
         setForm(formFromRow(data));
+        setError(null);
       } catch (err) {
         if (cancelled) return;
         setError(err instanceof Error ? err.message : "Failed to load payments");
@@ -107,7 +104,7 @@ export function PaymentSettingsCard({
     return () => {
       cancelled = true;
     };
-  }, [restaurantKey]);
+  }, [restaurantKey, load]);
 
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();

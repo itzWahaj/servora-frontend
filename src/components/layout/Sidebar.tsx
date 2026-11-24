@@ -19,6 +19,10 @@ import {
   MapPin,
   Building2,
   ScrollText,
+  ClipboardList,
+  Armchair,
+  ConciergeBell,
+  ChefHat,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRestaurant } from "@/lib/store";
@@ -106,14 +110,18 @@ export function Sidebar() {
         ? "Owner"
         : user?.role === "kitchen"
           ? "Kitchen"
-          : user?.role === "staff"
-            ? "Staff"
-            : "Admin";
+          : user?.role === "waiter"
+            ? "Waiter"
+            : user?.role === "staff"
+              ? "Staff"
+              : "Admin";
 
   const isPlatform = Boolean(user?.isPlatformAdmin);
   const canManage =
     user?.role === "owner" || user?.role === "admin" || isPlatform;
   const kitchenOnly = user?.role === "kitchen" || user?.role === "staff";
+  const waiterOnly = user?.role === "waiter";
+  const restrictedStaff = kitchenOnly || waiterOnly;
 
   const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
   const cookingOrdersCount = orders.filter((o) => o.status === "preparing").length;
@@ -135,6 +143,13 @@ export function Sidebar() {
           badgeColor: "",
         },
         {
+          name: "Users",
+          href: "/platform/users",
+          icon: Users,
+          badge: null as number | null,
+          badgeColor: "",
+        },
+        {
           name: "Audit Log",
           href: "/platform/audit",
           icon: ScrollText,
@@ -143,13 +158,39 @@ export function Sidebar() {
         },
       ]
     : [
-        {
-          name: "Dashboard",
-          href: "/dashboard",
-          icon: LayoutDashboard,
-          badge: null as number | null,
-          badgeColor: "",
-        },
+        ...(!waiterOnly && !kitchenOnly
+          ? [
+              {
+                name: "Dashboard",
+                href: "/dashboard",
+                icon: LayoutDashboard,
+                badge: null as number | null,
+                badgeColor: "",
+              },
+            ]
+          : []),
+        ...(kitchenOnly || canManage
+          ? [
+              {
+                name: "Kitchen",
+                href: "/dashboard/kitchen",
+                icon: ChefHat,
+                badge: cookingOrdersCount > 0 ? cookingOrdersCount : null,
+                badgeColor: "bg-[#D9A51C] text-[#3A2018] font-bold",
+              },
+            ]
+          : []),
+        ...(waiterOnly || canManage
+          ? [
+              {
+                name: "Waiter POS",
+                href: "/dashboard/waiter",
+                icon: ConciergeBell,
+                badge: null as number | null,
+                badgeColor: "",
+              },
+            ]
+          : []),
         {
           name: "Live Orders",
           href: "/dashboard/orders",
@@ -157,7 +198,7 @@ export function Sidebar() {
           badge: pendingOrdersCount > 0 ? pendingOrdersCount : null,
           badgeColor: "bg-[#D9362B] text-white font-bold",
         },
-        ...(!kitchenOnly
+        ...(!restrictedStaff
           ? [
               {
                 name: "Menu & Items",
@@ -184,6 +225,20 @@ export function Sidebar() {
           : []),
         ...(canManage
           ? [
+              {
+                name: "Users",
+                href: "/dashboard/staff",
+                icon: ClipboardList,
+                badge: null as number | null,
+                badgeColor: "",
+              },
+              {
+                name: "Tables",
+                href: "/dashboard/tables",
+                icon: Armchair,
+                badge: null as number | null,
+                badgeColor: "",
+              },
               {
                 name: "Settings",
                 href: "/dashboard/settings",

@@ -128,7 +128,7 @@ export default function PlatformOverviewPage() {
           label: "Customers",
           value: String(data.users.customers),
           hint: `${data.users.staff_memberships} staff · ${data.users.platform_admins} platform · ${data.users.total ?? data.users.customers + data.users.staff_memberships} total`,
-          href: "/platform/restaurants",
+          href: "/platform/users",
           icon: Users,
           accent: "from-[#7C5CFF]/15 to-transparent",
         },

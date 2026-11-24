@@ -48,6 +48,7 @@ interface RestaurantContextType {
   toggleRestaurantOnline: () => void;
 
   orders: Order[];
+  refreshOrders: () => Promise<void>;
   updateOrderStatus: (orderId: number, newStatus: OrderStatus) => void;
   confirmPaymentReceived: (orderId: number) => Promise<void>;
   selectedOrderId: number | null;
@@ -138,6 +139,16 @@ function mapOrderFromApi(raw: Record<string, unknown>): Order {
     special_instructions: raw.special_instructions
       ? String(raw.special_instructions)
       : undefined,
+    table_id:
+      raw.table_id != null && raw.table_id !== ""
+        ? Number(raw.table_id)
+        : null,
+    table_label: raw.table_label ? String(raw.table_label) : "",
+    placed_by_id:
+      raw.placed_by_id != null && raw.placed_by_id !== ""
+        ? Number(raw.placed_by_id)
+        : null,
+    placed_by_name: raw.placed_by_name ? String(raw.placed_by_name) : null,
     delivery_address: addressRaw
       ? {
           id: num(addressRaw.id),
@@ -508,11 +519,24 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
       const mapped = list.map((row: Record<string, unknown>) =>
         mapOrderFromApi(row)
       );
-      setOrders(mapped);
+      setOrders((prev) => {
+        if (
+          isSoundEnabled &&
+          prev.length > 0 &&
+          mapped.some(
+            (o: Order) =>
+              !prev.some((p) => p.id === o.id) &&
+              (o.status === "pending" || o.status === "confirmed")
+          )
+        ) {
+          playRestaurantChime();
+        }
+        return mapped;
+      });
     } catch {
       setOrders([]);
     }
-  }, []);
+  }, [isSoundEnabled]);
 
   const refreshCustomers = useCallback(async () => {
     const token =
@@ -688,9 +712,13 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
           ? "owner"
           : membership.role === "kitchen"
             ? "kitchen"
-            : membership.role === "delivery"
-              ? "staff"
-              : "admin",
+            : membership.role === "waiter"
+              ? "waiter"
+              : membership.role === "delivery"
+                ? "staff"
+                : membership.role === "admin"
+                  ? "admin"
+                  : "admin",
     };
     saveUserSession(next);
     setActiveRestaurantId(restaurantId);
@@ -839,13 +867,30 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
   };
 
   const toggleItemAvailability = (id: number) => {
-    setMenuItems((prev) => {
-      const nextItems = prev.map((item) =>
+    const previous = menuItems.find((item) => item.id === id);
+    setMenuItems((prev) =>
+      prev.map((item) =>
         item.id === id ? { ...item, is_available: !item.is_available } : item
-      );
-      void persistMenu(categories, nextItems);
-      return nextItems;
-    });
+      )
+    );
+    void api
+      .toggleMenuItemAvailability(id)
+      .then((res) => {
+        setMenuItems((prev) =>
+          prev.map((item) =>
+            item.id === id
+              ? { ...item, is_available: Boolean(res.is_available) }
+              : item
+          )
+        );
+      })
+      .catch(() => {
+        if (previous) {
+          setMenuItems((prev) =>
+            prev.map((item) => (item.id === id ? previous : item))
+          );
+        }
+      });
   };
 
   const addCategory = (cat: Omit<Category, "id">) => {
@@ -869,6 +914,7 @@ export function RestaurantProvider({ children }: { children: React.ReactNode }) 
         updateRestaurantSettings,
         toggleRestaurantOnline,
         orders,
+        refreshOrders,
         updateOrderStatus,
         confirmPaymentReceived,
         selectedOrderId,

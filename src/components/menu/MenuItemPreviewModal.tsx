@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Clock, Sparkles, X } from "lucide-react";
 import { AnimatedModal } from "@/components/ui/AnimatedModal";
 import { formatCurrency } from "@/lib/utils";
@@ -33,25 +33,27 @@ export function MenuItemPreviewModal({
   onEdit,
 }: Props) {
   const [cached, setCached] = useState<MenuItem | null>(item);
-  const [selected, setSelected] = useState<Record<number, boolean>>({});
-
-  useEffect(() => {
-    if (item) setCached(item);
-  }, [item]);
-
+  if (item && item !== cached) {
+    setCached(item);
+  }
   const display = item || cached;
 
-  useEffect(() => {
+  const [selected, setSelected] = useState<Record<number, boolean>>({});
+  const [selectedForId, setSelectedForId] = useState<number | null>(
+    display?.id ?? null
+  );
+  if ((display?.id ?? null) !== selectedForId) {
+    setSelectedForId(display?.id ?? null);
     if (!display) {
       setSelected({});
-      return;
+    } else {
+      const initial: Record<number, boolean> = {};
+      for (const mod of display.modifiers || []) {
+        if (mod.is_default) initial[mod.id] = true;
+      }
+      setSelected(initial);
     }
-    const initial: Record<number, boolean> = {};
-    for (const mod of display.modifiers || []) {
-      if (mod.is_default) initial[mod.id] = true;
-    }
-    setSelected(initial);
-  }, [display]);
+  }
 
   const groups = useMemo(
     () => groupModifiers(display?.modifiers || []),

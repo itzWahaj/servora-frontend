@@ -124,10 +124,24 @@ function KanbanColumn({
                       </span>
                     )}
                     <span className="px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] text-[10px] font-medium capitalize">
-                      {order.order_type}
+                      {order.order_type === "dine_in"
+                        ? "Dine-in"
+                        : order.order_type}
                     </span>
+                    {order.order_type === "dine_in" ? (
+                      <span className="px-2 py-0.5 rounded-md bg-[#3A2018] text-white text-[10px] font-bold">
+                        {order.table_label?.trim()
+                          ? order.table_label
+                          : "No table"}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
+                {order.placed_by_name ? (
+                  <div className="mb-2 text-[10px] font-medium text-[#806D63]">
+                    Waiter · {order.placed_by_name}
+                  </div>
+                ) : null}
 
                 {isPrepaidPaymentMethod(order.payment_method) ? (
                   <div className="mb-3 flex flex-wrap items-center gap-1.5">

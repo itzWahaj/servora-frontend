@@ -313,9 +313,9 @@ export function OrderDetailsModal() {
     ? orders.find((o) => o.id === selectedOrderId) || null
     : null;
 
-  React.useEffect(() => {
-    if (liveOrder) setCachedOrder(liveOrder);
-  }, [liveOrder]);
+  if (liveOrder && liveOrder !== cachedOrder) {
+    setCachedOrder(liveOrder);
+  }
 
   const order = liveOrder || cachedOrder;
   const open = Boolean(selectedOrderId && order);
@@ -415,8 +415,13 @@ export function OrderDetailsModal() {
               {getStatusLabel(order.status)}
             </span>
             <span className="text-xs px-2 py-0.5 rounded-md bg-[#F5EDE4] text-[#806D63] font-medium capitalize">
-              {order.order_type}
+              {order.order_type === "dine_in" ? "Dine-in" : order.order_type}
             </span>
+            {order.order_type === "dine_in" ? (
+              <span className="text-xs px-2 py-0.5 rounded-md bg-[#3A2018] text-white font-bold">
+                {order.table_label?.trim() ? order.table_label : "No table"}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2">
@@ -443,7 +448,9 @@ export function OrderDetailsModal() {
           <div className="p-4 rounded-2xl bg-[#FFFCF7] border border-[#E9DED5] space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#806D63] uppercase tracking-wider">
-                Customer & Delivery
+                {order.order_type === "dine_in"
+                  ? "Guest & Table"
+                  : "Customer & Delivery"}
               </span>
               <span className="text-xs text-[#806D63] flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
@@ -473,6 +480,17 @@ export function OrderDetailsModal() {
                   <Mail className="w-3.5 h-3.5 text-[#806D63]" />
                   {order.customer?.email || "—"}
                 </p>
+                {order.order_type === "dine_in" ? (
+                  <p className="text-xs font-semibold text-[#3A2018]">
+                    Table:{" "}
+                    {order.table_label?.trim() ? order.table_label : "No table"}
+                  </p>
+                ) : null}
+                {order.placed_by_name ? (
+                  <p className="text-xs text-[#806D63]">
+                    Waiter · {order.placed_by_name}
+                  </p>
+                ) : null}
               </div>
 
               {order.delivery_address && (

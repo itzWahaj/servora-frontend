@@ -30,13 +30,28 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     const kitchenOnly = user.role === "kitchen" || user.role === "staff";
+    const waiterOnly = user.role === "waiter";
+    const opsOnlyPaths = [
+      "/dashboard/menu",
+      "/dashboard/analytics",
+      "/dashboard/customers",
+      "/dashboard/settings",
+      "/dashboard/staff",
+      "/dashboard/tables",
+    ];
     if (
-      kitchenOnly &&
-      ["/dashboard/menu", "/dashboard/analytics", "/dashboard/customers", "/dashboard/settings"].some(
-        (p) => pathname === p || pathname.startsWith(`${p}/`)
-      )
+      (kitchenOnly || waiterOnly) &&
+      opsOnlyPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`))
     ) {
-      router.replace("/dashboard/orders");
+      router.replace(waiterOnly ? "/dashboard/waiter" : "/dashboard/kitchen");
+      return;
+    }
+    if (waiterOnly && pathname === "/dashboard") {
+      router.replace("/dashboard/waiter");
+      return;
+    }
+    if (kitchenOnly && pathname === "/dashboard") {
+      router.replace("/dashboard/kitchen");
     }
   }, [authReady, user, pathname, router]);
 

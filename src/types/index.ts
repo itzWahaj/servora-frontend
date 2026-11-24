@@ -7,7 +7,7 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
-export type OrderType = "delivery" | "pickup";
+export type OrderType = "delivery" | "pickup" | "dine_in";
 
 export type PaymentMethod =
   | "cod"
@@ -109,6 +109,10 @@ export interface Order {
   total: number;
   special_instructions?: string;
   delivery_address?: OrderAddress;
+  table_id?: number | null;
+  table_label?: string;
+  placed_by_id?: number | null;
+  placed_by_name?: string | null;
   payment_id?: number | null;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
@@ -119,6 +123,23 @@ export interface Order {
   items: OrderItem[];
   loyalty_points_awarded?: number;
   rating?: OrderRating | null;
+}
+
+export interface RestaurantTable {
+  id: number;
+  label: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface StaffMembership {
+  id: number;
+  user_id: number;
+  email: string;
+  full_name: string;
+  role: string;
+  is_active: boolean;
+  created_at?: string;
 }
 
 export interface RestaurantSettings {

@@ -177,7 +177,11 @@ export default function DashboardPage() {
                         {order.order_number}
                       </span>
                       <span className="text-[11px] px-2 py-0.5 rounded bg-[#D9A51C]/15 text-[#3A2018] font-semibold">
-                        {order.order_type}
+                        {order.order_type === "dine_in"
+                          ? order.table_label?.trim()
+                            ? `Dine-in · ${order.table_label}`
+                            : "Dine-in"
+                          : order.order_type}
                       </span>
                     </div>
                     <p className="text-xs text-[#2B1A15] font-medium">

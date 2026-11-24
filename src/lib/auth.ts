@@ -2,6 +2,7 @@ export type MembershipRole =
   | "owner"
   | "admin"
   | "kitchen"
+  | "waiter"
   | "delivery"
   | "customer";
 
@@ -21,7 +22,7 @@ export type StoredUserSession = {
   email: string;
   name: string;
   /** UI role derived from active membership or platform_admin */
-  role: "platform_admin" | "owner" | "admin" | "kitchen" | "staff";
+  role: "platform_admin" | "owner" | "admin" | "kitchen" | "waiter" | "staff";
   isPlatformAdmin: boolean;
   memberships: RestaurantMembership[];
   activeRestaurantId: number | null;
@@ -116,6 +117,7 @@ const STAFF_MEMBERSHIP_ROLES = new Set([
   "owner",
   "admin",
   "kitchen",
+  "waiter",
   "delivery",
 ]);
 
@@ -141,6 +143,7 @@ function uiRoleFromMembership(
   const r = (membershipRole || fallbackStaffRole || "admin").toLowerCase();
   if (r === "owner") return "owner";
   if (r === "kitchen") return "kitchen";
+  if (r === "waiter") return "waiter";
   if (r === "delivery" || r === "staff") return "staff";
   if (r === "admin") return "admin";
   return "admin";
@@ -208,6 +211,10 @@ export function mapApiUserToSession(
 
 export function postLoginPath(session: StoredUserSession): string {
   if (session.isPlatformAdmin) return "/platform";
-  if (session.activeRestaurantId) return "/dashboard";
-  return "/login";
+  if (!session.activeRestaurantId) return "/login";
+  if (session.role === "waiter") return "/dashboard/waiter";
+  if (session.role === "kitchen" || session.role === "staff") {
+    return "/dashboard/kitchen";
+  }
+  return "/dashboard";
 }

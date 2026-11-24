@@ -329,6 +329,13 @@ export const api = {
     });
   },
 
+  toggleMenuItemAvailability: async (id: number) => {
+    return fetchWithAuth(`/menu/items/${id}/toggle_availability/`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }) as Promise<{ is_available: boolean }>;
+  },
+
   uploadImage: async (file: File, folder: "menu" | "categories" = "menu") => {
     const token = getAccessToken() || "";
     const rid = getActiveRestaurantId();
@@ -384,5 +391,135 @@ export const api = {
 
   getCustomerDirectory: async () => {
     return fetchWithAuth("/accounts/profile/directory/");
+  },
+
+  listStaff: async () => {
+    return fetchWithAuth("/restaurant/memberships/");
+  },
+
+  inviteStaff: async (data: {
+    email: string;
+    password?: string;
+    full_name?: string;
+    role: string;
+  }) => {
+    return fetchWithAuth("/restaurant/memberships/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateStaffMembership: async (
+    id: number,
+    data: { role?: string; is_active?: boolean }
+  ) => {
+    return fetchWithAuth(`/restaurant/memberships/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  deactivateStaff: async (id: number) => {
+    return fetchWithAuth(`/restaurant/memberships/${id}/`, {
+      method: "DELETE",
+    });
+  },
+
+  listTables: async () => {
+    return fetchWithAuth("/restaurant/tables/");
+  },
+
+  createTable: async (data: {
+    label: string;
+    is_active?: boolean;
+    sort_order?: number;
+  }) => {
+    return fetchWithAuth("/restaurant/tables/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateTable: async (
+    id: number,
+    data: { label?: string; is_active?: boolean; sort_order?: number }
+  ) => {
+    return fetchWithAuth(`/restaurant/tables/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteTable: async (id: number) => {
+    return fetchWithAuth(`/restaurant/tables/${id}/`, {
+      method: "DELETE",
+    });
+  },
+
+  placeWaiterOrder: async (data: {
+    table_id?: number | null;
+    guest_name?: string;
+    special_instructions?: string;
+    items: Array<{
+      menu_item_id: number;
+      quantity: number;
+      notes?: string;
+      modifiers?: Array<{ modifier_id: number }>;
+    }>;
+  }) => {
+    return fetchWithAuth("/orders/waiter/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  listPlatformUsers: async (params?: {
+    q?: string;
+    role?: string;
+    restaurant?: number | string;
+    scope?: string;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.role) qs.set("role", params.role);
+    if (params?.restaurant != null) qs.set("restaurant", String(params.restaurant));
+    if (params?.scope) qs.set("scope", params.scope);
+    if (params?.limit) qs.set("limit", String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return fetchWithAuth(`/platform/users/${suffix}`);
+  },
+
+  invitePlatformUser: async (data: {
+    email: string;
+    password?: string;
+    full_name?: string;
+    restaurant_id: number;
+    membership_role: string;
+  }) => {
+    return fetchWithAuth("/platform/users/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updatePlatformUser: async (
+    id: number,
+    data: { is_active?: boolean; password?: string; full_name?: string }
+  ) => {
+    return fetchWithAuth(`/platform/users/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updatePlatformMembership: async (
+    id: number,
+    data: { role?: string; is_active?: boolean }
+  ) => {
+    return fetchWithAuth(`/platform/memberships/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   },
 };
