@@ -20,6 +20,7 @@ import {
   Banknote,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
+import { mediaUrl } from "@/lib/mediaUrl";
 import {
   formatCurrency,
   formatDateTime,
@@ -99,7 +100,7 @@ function PrintOrderSlip({
         {restaurant.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={restaurant.logo_url}
+            src={mediaUrl(restaurant.logo_url)}
             alt=""
             className="print-slip__logo"
           />

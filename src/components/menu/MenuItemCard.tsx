@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { mediaUrl } from "@/lib/mediaUrl";
 import type { Category, MenuItem } from "@/types";
 
 type Props = {
@@ -34,7 +35,7 @@ export function MenuItemCard({
   onToggleFeatured,
   onDelete,
 }: Props) {
-  const imageSrc = item.image_url || category?.image_url || "";
+  const imageSrc = mediaUrl(item.image_url || category?.image_url || "");
 
   return (
     <article

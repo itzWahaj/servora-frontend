@@ -78,10 +78,10 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="landing-menu-title"
-            initial={{ opacity: 0, y: 40, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 32, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 320, damping: 28 }}
+            initial={{ opacity: 0, y: 56, scale: 0.97, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 28, scale: 0.98, filter: "blur(2px)" }}
+            transition={{ type: "spring", stiffness: 340, damping: 30 }}
             className="relative z-10 flex h-[92svh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-[#FFFCF7] shadow-2xl sm:h-[min(88vh,720px)] sm:rounded-3xl"
           >
             <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E9DED5] px-5 py-4 sm:px-7 sm:py-5">

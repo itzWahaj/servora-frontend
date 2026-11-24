@@ -15,6 +15,7 @@ import {
 import { PasswordInput } from "@/components/ui/password-input";
 import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
 import { api } from "@/lib/api";
+import { mediaUrl } from "@/lib/mediaUrl";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
   formatPkr,
@@ -426,7 +427,7 @@ export default function PlatformRestaurantDetail({
               <div className="overflow-hidden rounded-xl border border-[#E9DED5] bg-[#FFFCF7]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={form.logo_url}
+                  src={mediaUrl(form.logo_url)}
                   alt=""
                   className="mx-auto h-28 w-auto max-w-full object-contain p-3"
                 />

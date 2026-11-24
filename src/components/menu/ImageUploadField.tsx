@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { ImagePlus, Loader2, Link2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 type Props = {
   label: string;
@@ -51,7 +52,7 @@ export function ImageUploadField({
         <div className="relative overflow-hidden rounded-xl border border-[#E9DED5] bg-[#FFFCF7]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={value}
+            src={mediaUrl(value)}
             alt=""
             className={
               previewFit === "contain"

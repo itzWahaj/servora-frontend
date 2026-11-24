@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Category, MenuItem } from "@/types";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 type Props = {
   categories: Category[];
@@ -216,7 +217,7 @@ export function CategoryRail({
                   {cat.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={cat.image_url}
+                      src={mediaUrl(cat.image_url)}
                       alt={cat.name}
                       draggable={false}
                       className={`block h-full w-full object-cover object-center transition-transform duration-500 ease-out ${

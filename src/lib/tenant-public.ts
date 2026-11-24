@@ -5,6 +5,7 @@ import {
   RESTAURANT_MAPS_URL,
 } from "@/lib/restaurant-links";
 import { LANDING_FOOD } from "@/lib/landing-images";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 function restaurantApiBase(): string {
   if (typeof window === "undefined") {
@@ -88,7 +89,7 @@ export function tenantLinks(restaurant: PublicRestaurant) {
     /** Empty when this tenant has no published app — guest UI should hide App */
     apkPath: (restaurant.android_apk_url || "").trim(),
     apkVersion: (restaurant.android_app_version || "").trim(),
-    logoUrl: restaurant.logo_url || "/logo.jpg",
+    logoUrl: mediaUrl(restaurant.logo_url) || "/logo.jpg",
     coverUrl: restaurant.cover_image_url || LANDING_FOOD.hero,
     address: restaurant.address || fb?.address || "Address coming soon",
     description:
@@ -110,31 +111,79 @@ function formatClock(value?: string): string {
   return `${h}:${min} ${ampm}`;
 }
 
-export type HoursRow = { day: string; time: string };
+export type HoursRow = {
+  day: string;
+  time: string;
+  isClosed: boolean;
+  /** lowercase day key e.g. monday */
+  key: (typeof DAY_ORDER)[number];
+};
+
+/** Admin saves Title Case keys ("Monday"); some seeds use lowercase. */
+function dayHoursEntry(
+  hours: PublicRestaurant["operating_hours"],
+  key: (typeof DAY_ORDER)[number],
+) {
+  const label = DAY_LABEL[key];
+  return hours[label] ?? hours[key] ?? hours[key.toUpperCase()];
+}
 
 export function formatOperatingHours(
   hours: PublicRestaurant["operating_hours"] | undefined,
 ): HoursRow[] {
   if (!hours || !Object.keys(hours).length) {
     return [
-      { day: "Monday – Thursday", time: "12:00 PM – 11:30 PM" },
-      { day: "Friday – Saturday", time: "12:00 PM – 12:30 AM" },
-      { day: "Sunday", time: "1:00 PM – 11:00 PM" },
+      {
+        day: "Monday – Thursday",
+        time: "12:00 PM – 11:30 PM",
+        isClosed: false,
+        key: "monday",
+      },
+      {
+        day: "Friday – Saturday",
+        time: "12:00 PM – 12:30 AM",
+        isClosed: false,
+        key: "friday",
+      },
+      {
+        day: "Sunday",
+        time: "1:00 PM – 11:00 PM",
+        isClosed: false,
+        key: "sunday",
+      },
     ];
   }
 
   return DAY_ORDER.map((key) => {
-    const row = hours[key];
+    const row = dayHoursEntry(hours, key);
     if (!row || row.is_closed) {
-      return { day: DAY_LABEL[key], time: "Closed" };
+      return {
+        day: DAY_LABEL[key],
+        time: "Closed",
+        isClosed: true,
+        key,
+      };
     }
     const open = formatClock(row.open);
     const close = formatClock(row.close);
     return {
       day: DAY_LABEL[key],
       time: open && close ? `${open} – ${close}` : "Hours vary",
+      isClosed: false,
+      key,
     };
   });
+}
+
+/** Live kitchen blurb from today's hours. */
+export function hoursSubtitle(
+  hours: PublicRestaurant["operating_hours"] | undefined,
+): string {
+  const rows = formatOperatingHours(hours);
+  const todayKey = DAY_ORDER[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1];
+  const today = rows.find((r) => r.key === todayKey);
+  if (!today || today.isClosed) return "Closed today — see the week below";
+  return `Today ${today.time}`;
 }
 
 function mapPublicRestaurant(

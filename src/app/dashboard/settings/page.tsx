@@ -39,7 +39,18 @@ function normalizeHours(
     hours && Object.keys(hours).length > 0 ? hours : DEFAULT_OPERATING_HOURS;
   const ordered: typeof DEFAULT_OPERATING_HOURS = {};
   for (const day of DAY_ORDER) {
-    ordered[day] = source[day] ?? DEFAULT_OPERATING_HOURS[day];
+    const lower = day.toLowerCase();
+    const raw =
+      source[day] ??
+      source[lower] ??
+      (source as Record<string, (typeof DEFAULT_OPERATING_HOURS)[string]>)[
+        day.toUpperCase()
+      ];
+    ordered[day] = {
+      open: raw?.open ?? DEFAULT_OPERATING_HOURS[day].open,
+      close: raw?.close ?? DEFAULT_OPERATING_HOURS[day].close,
+      is_closed: Boolean(raw?.is_closed ?? DEFAULT_OPERATING_HOURS[day].is_closed),
+    };
   }
   return ordered;
 }

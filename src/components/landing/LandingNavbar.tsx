@@ -102,8 +102,10 @@ export function LandingNavbar({ className }: { className?: string }) {
           "pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 sm:px-4",
           className,
         )}
-        initial={false}
+        initial={{ opacity: 0, y: -16 }}
         animate={{
+          opacity: 1,
+          y: 0,
           top: scrolled ? 10 : 20,
         }}
         transition={
@@ -114,7 +116,7 @@ export function LandingNavbar({ className }: { className?: string }) {
       >
         <motion.div
           className="pointer-events-auto w-full max-w-[min(100%,48rem)]"
-          initial={false}
+          initial={{ scale: 0.96 }}
           animate={{
             scale: scrolled ? 0.97 : 1,
           }}

@@ -35,6 +35,7 @@ import {
 } from "@/lib/restaurant-links";
 import { ServoraLogo } from "@/components/servora/ServoraLogo";
 import { StyledSelect } from "@/components/ui/styled-select";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -73,7 +74,11 @@ function BrandMark({
     return (
       <div className="relative h-11 w-11 overflow-hidden rounded-xl border border-[#E9DED5] bg-[#FFFCF7] shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logoUrl} alt={name || "Restaurant"} className="h-full w-full object-contain p-0.5" />
+        <img
+          src={mediaUrl(logoUrl)}
+          alt={name || "Restaurant"}
+          className="h-full w-full object-contain p-0.5"
+        />
       </div>
     );
   }
@@ -321,7 +326,7 @@ export function Sidebar() {
       items: canManage
         ? [
             {
-              name: "Users",
+              name: "Staff",
               href: "/dashboard/staff",
               icon: ClipboardList,
               badge: null,

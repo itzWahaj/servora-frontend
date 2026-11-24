@@ -10,20 +10,37 @@ import { LandingCraftCards } from "./LandingCraftCards";
 import { LandingTeam } from "./LandingTeam";
 import { LandingVisit } from "./LandingVisit";
 import { LandingFooter } from "./LandingFooter";
+import { LandingReveal } from "./LandingReveal";
 
 export function LandingPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-[#FFFCF7] text-[#2B1A15]">
       <LandingNavbar />
       <LandingHero />
-      <LandingMarquee />
-      <LandingParallax />
-      <LandingMask />
-      <LandingCanvas />
-      <LandingCraftCards />
-      <LandingTeam />
-      <LandingVisit />
-      <LandingFooter />
+      <LandingReveal>
+        <LandingMarquee />
+      </LandingReveal>
+      <LandingReveal delay={0.05}>
+        <LandingParallax />
+      </LandingReveal>
+      <LandingReveal>
+        <LandingMask />
+      </LandingReveal>
+      <LandingReveal delay={0.04}>
+        <LandingCanvas />
+      </LandingReveal>
+      <LandingReveal>
+        <LandingCraftCards />
+      </LandingReveal>
+      <LandingReveal delay={0.05}>
+        <LandingTeam />
+      </LandingReveal>
+      <LandingReveal>
+        <LandingVisit />
+      </LandingReveal>
+      <LandingReveal delay={0.03}>
+        <LandingFooter />
+      </LandingReveal>
     </main>
   );
 }

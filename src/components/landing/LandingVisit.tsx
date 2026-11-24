@@ -1,13 +1,39 @@
 "use client";
 
-import { Clock3, MapPin, Navigation } from "lucide-react";
+import { Clock3, MapPin, Navigation, Phone } from "lucide-react";
 import { useTenantPublic } from "@/lib/tenant-public-context";
-import { formatOperatingHours } from "@/lib/tenant-public";
+import {
+  formatOperatingHours,
+  hoursSubtitle,
+} from "@/lib/tenant-public";
+
+const TODAY_KEY = (() => {
+  const d = new Date().getDay();
+  return (
+    [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ] as const
+  )[d];
+})();
 
 export function LandingVisit() {
   const { restaurant, links } = useTenantPublic();
   const hours = formatOperatingHours(restaurant.operating_hours);
-  const addressLines = links.address.split(",").map((s) => s.trim());
+  const subtitle = hoursSubtitle(restaurant.operating_hours);
+  const addressLines = links.address
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const phones = (restaurant.phone || "")
+    .split(/[/|,;]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   return (
     <section
@@ -50,24 +76,46 @@ export function LandingVisit() {
                 <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#2B1A15]">
                   Opening hours
                 </h3>
-                <p className="text-xs text-[#806D63]">Kitchen runs until late</p>
+                <p className="text-xs text-[#806D63]">{subtitle}</p>
               </div>
             </div>
 
             <ul className="mt-7 space-y-0 divide-y divide-[#E9DED5]">
-              {hours.map((row) => (
-                <li
-                  key={row.day}
-                  className="flex items-baseline justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
-                >
-                  <span className="text-sm font-medium text-[#3A2018]">
-                    {row.day}
-                  </span>
-                  <span className="shrink-0 text-sm tabular-nums text-[#806D63]">
-                    {row.time}
-                  </span>
-                </li>
-              ))}
+              {hours.map((row) => {
+                const isToday = row.key === TODAY_KEY;
+                return (
+                  <li
+                    key={row.day}
+                    className={`flex items-baseline justify-between gap-4 py-3.5 first:pt-0 last:pb-0 ${
+                      isToday ? "rounded-xl bg-[#F5EDE4]/70 px-3 -mx-1" : ""
+                    }`}
+                  >
+                    <span
+                      className={`text-sm font-medium ${
+                        isToday ? "font-bold text-[#3A2018]" : "text-[#3A2018]"
+                      }`}
+                    >
+                      {row.day}
+                      {isToday ? (
+                        <span className="ml-2 rounded-full bg-[#D9A51C]/25 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-[#3A2018] uppercase">
+                          Today
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={`shrink-0 text-sm tabular-nums ${
+                        row.isClosed
+                          ? "text-[#B5A49A]"
+                          : isToday
+                            ? "font-semibold text-[#3A2018]"
+                            : "text-[#806D63]"
+                      }`}
+                    >
+                      {row.time}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
 
             <p className="mt-6 rounded-2xl bg-[#F5EDE4]/80 px-4 py-3 text-xs leading-relaxed text-[#5C463C]">
@@ -100,8 +148,20 @@ export function LandingVisit() {
                   {addressLines.slice(1).join(", ")}
                 </p>
               ) : null}
-              {restaurant.phone ? (
-                <p className="mt-2 text-sm text-[#806D63]">{restaurant.phone}</p>
+
+              {phones.length > 0 ? (
+                <div className="mt-3 space-y-1">
+                  {phones.map((phone) => (
+                    <a
+                      key={phone}
+                      href={`tel:${phone.replace(/\s+/g, "")}`}
+                      className="inline-flex items-center gap-1.5 text-sm text-[#806D63] transition hover:text-[#3A2018]"
+                    >
+                      <Phone className="h-3.5 w-3.5 text-[#D9A51C]" />
+                      {phone}
+                    </a>
+                  ))}
+                </div>
               ) : null}
 
               <div className="mt-6 flex-1 overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F5EDE4]">
