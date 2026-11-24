@@ -179,8 +179,9 @@ async function uploadAndroidApkChunked(
   }
 ) {
   const total = file.size;
-  if (total > 150 * 1024 * 1024) {
-    throw new Error("APK must be 150 MB or smaller.");
+  const maxBytes = 512 * 1024 * 1024;
+  if (total > maxBytes) {
+    throw new Error("APK must be 512 MB or smaller.");
   }
   const totalChunks = Math.max(1, Math.ceil(total / APK_CHUNK_BYTES));
   const uploadId =

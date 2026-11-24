@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // Do not export `runtime` / `dynamic` — incompatible with nextConfig.cacheComponents
-// APK finalize (assemble + store) can take a while on large builds.
-export const maxDuration = 60;
+// APK finalize (assemble + metadata parse + store) can take a while on large builds.
+export const maxDuration = 120;
 
 const DJANGO_ORIGIN = (
   process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"

@@ -206,8 +206,8 @@ export default function PlatformRestaurantDetail({
 
   const uploadApk = async (file: File | null) => {
     if (!file) return;
-    if (file.size > 150 * 1024 * 1024) {
-      setError("APK must be 150 MB or smaller.");
+    if (file.size > 512 * 1024 * 1024) {
+      setError("APK must be 512 MB or smaller.");
       return;
     }
     setApkUploading(true);
@@ -581,9 +581,9 @@ export default function PlatformRestaurantDetail({
         </h3>
         <p className="text-xs text-[#806D63]">
           Platform admin only. White-label build for this tenant — guest site
-          App menu uses this URL; leave blank to hide the download. Large APKs
-          (up to 150 MB) upload in chunks with live progress. Version / package
-          auto-fill when the file is under ~40 MB.
+          App menu uses this URL; leave blank to hide the download. APKs up to
+          512 MB upload in chunks with live progress; version and package name
+          are read from the APK automatically when possible.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
@@ -689,7 +689,7 @@ export default function PlatformRestaurantDetail({
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-[#806D63]">
                   {apkProgress.phase === "processing"
-                    ? "Chunks uploaded — assembling APK on server"
+                    ? "Assembling APK and reading version / package…"
                     : `Uploading in chunks (${formatBytes(apkProgress.loaded)} so far)`}
                 </p>
               </div>
