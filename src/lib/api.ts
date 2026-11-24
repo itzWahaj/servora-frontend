@@ -491,10 +491,16 @@ export const api = {
     });
   },
 
+  listMyWaiterOrders: async () => {
+    return fetchWithAuth("/orders/waiter/");
+  },
+
   placeWaiterOrder: async (data: {
     table_id?: number | null;
     guest_name?: string;
     special_instructions?: string;
+    payment_method?: string;
+    settle_now?: boolean;
     items: Array<{
       menu_item_id: number;
       quantity: number;
@@ -505,6 +511,13 @@ export const api = {
     return fetchWithAuth("/orders/waiter/", {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  },
+
+  updateWaiterPayment: async (orderId: number, payment_method: string) => {
+    return fetchWithAuth(`/orders/waiter/${orderId}/payment/`, {
+      method: "PATCH",
+      body: JSON.stringify({ payment_method }),
     });
   },
 

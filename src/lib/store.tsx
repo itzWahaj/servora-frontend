@@ -112,7 +112,7 @@ function num(v: unknown, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function mapOrderFromApi(raw: Record<string, unknown>): Order {
+export function mapOrderFromApi(raw: Record<string, unknown>): Order {
   const customerRaw = (raw.customer || {}) as Record<string, unknown>;
   const addressRaw = raw.delivery_address as Record<string, unknown> | null;
   const ratingRaw = raw.rating as { score?: number; comment?: string } | null;

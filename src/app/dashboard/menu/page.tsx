@@ -32,11 +32,19 @@ export default function MenuPage() {
   const [previewItem, setPreviewItem] = useState<MenuItem | null>(null);
 
   const filteredItems = menuItems.filter((item) => {
+    const itemCat = Number(
+      item.category_id ??
+        (item as MenuItem & { category?: number }).category ??
+        0
+    );
     const matchesCategory =
-      activeCategoryId === "all" || item.category_id === activeCategoryId;
+      activeCategoryId === "all" || itemCat === Number(activeCategoryId);
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q) ||
+      (item.category_name || "").toLowerCase().includes(q);
     return matchesCategory && matchesSearch;
   });
 
@@ -132,14 +140,19 @@ export default function MenuPage() {
         onSelect={setActiveCategoryId}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filteredItems.length === 0 ? (
           <div className="col-span-full p-12 text-center rounded-3xl border border-dashed border-[#E9DED5] text-[#806D63] text-xs">
             No items found matching the selected filter.
           </div>
         ) : (
           filteredItems.map((item) => {
-            const category = categories.find((c) => c.id === item.category_id);
+            const itemCat = Number(
+              item.category_id ??
+                (item as MenuItem & { category?: number }).category ??
+                0
+            );
+            const category = categories.find((c) => Number(c.id) === itemCat);
             return (
               <MenuItemCard
                 key={item.id}

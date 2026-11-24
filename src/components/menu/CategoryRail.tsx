@@ -12,6 +12,8 @@ type Props = {
   onSelect: (id: number | "all") => void;
 };
 
+const DRAG_THRESHOLD = 10;
+
 export function CategoryRail({
   categories,
   menuItems,
@@ -20,13 +22,23 @@ export function CategoryRail({
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
-    active: boolean;
+    pointerId: number | null;
     startX: number;
     scrollLeft: number;
-    moved: boolean;
-  }>({ active: false, startX: 0, scrollLeft: 0, moved: false });
+    dragging: boolean;
+  }>({ pointerId: null, startX: 0, scrollLeft: 0, dragging: false });
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
+
+  const sameId = (a: number | "all", b: number | "all") =>
+    a === "all" || b === "all" ? a === b : Number(a) === Number(b);
+
+  const itemCategoryId = (item: MenuItem) =>
+    Number(
+      item.category_id ??
+        (item as MenuItem & { category?: number }).category ??
+        0
+    );
 
   const updateArrows = useCallback(() => {
     const el = scrollerRef.current;
@@ -52,7 +64,10 @@ export function CategoryRail({
   const scrollByAmount = (dir: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.55), behavior: "smooth" });
+    el.scrollBy({
+      left: dir * Math.max(220, el.clientWidth * 0.55),
+      behavior: "smooth",
+    });
   };
 
   useEffect(() => {
@@ -71,41 +86,51 @@ export function CategoryRail({
   const onPointerDown = (e: React.PointerEvent) => {
     const el = scrollerRef.current;
     if (!el || e.button !== 0) return;
+    // Don't start drag from interactive controls — let buttons receive the click.
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button")) return;
     dragRef.current = {
-      active: true,
+      pointerId: e.pointerId,
       startX: e.clientX,
       scrollLeft: el.scrollLeft,
-      moved: false,
+      dragging: false,
     };
-    el.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const el = scrollerRef.current;
     const drag = dragRef.current;
-    if (!el || !drag.active) return;
+    if (!el || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
-    if (Math.abs(dx) > 6) drag.moved = true;
+    if (!drag.dragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD) return;
+      drag.dragging = true;
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
     el.scrollLeft = drag.scrollLeft - dx;
   };
 
   const endDrag = (e: React.PointerEvent) => {
     const el = scrollerRef.current;
     const drag = dragRef.current;
-    if (!el || !drag.active) return;
-    drag.active = false;
-    try {
-      el.releasePointerCapture(e.pointerId);
-    } catch {
-      /* ignore */
+    if (drag.pointerId !== e.pointerId) return;
+    if (drag.dragging && el) {
+      try {
+        el.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
     }
+    drag.pointerId = null;
+    drag.dragging = false;
   };
 
-  const select = (id: number | "all") => {
-    if (dragRef.current.moved) {
-      dragRef.current.moved = false;
-      return;
-    }
+  const pick = (id: number | "all") => {
+    if (dragRef.current.dragging) return;
     onSelect(id);
   };
 
@@ -116,8 +141,7 @@ export function CategoryRail({
           type="button"
           aria-label="Scroll categories left"
           onClick={() => scrollByAmount(-1)}
-          className="absolute left-0 top-6 z-10 flex h-9 w-9 -translate-x-1 items-center justify-center rounded-full border border-[#E9DED5] bg-white/95 text-[#3A2018] shadow-md transition hover:scale-105 hover:border-[#D9A51C]/50 active:scale-95"
-          data-interactive
+          className="absolute top-6 left-0 z-10 flex h-9 w-9 -translate-x-1 items-center justify-center rounded-full border border-[#E9DED5] bg-white/95 text-[#3A2018] shadow-md transition hover:scale-105 hover:border-[#D9A51C]/50 active:scale-95"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -127,8 +151,7 @@ export function CategoryRail({
           type="button"
           aria-label="Scroll categories right"
           onClick={() => scrollByAmount(1)}
-          className="absolute right-0 top-6 z-10 flex h-9 w-9 translate-x-1 items-center justify-center rounded-full border border-[#E9DED5] bg-white/95 text-[#3A2018] shadow-md transition hover:scale-105 hover:border-[#D9A51C]/50 active:scale-95"
-          data-interactive
+          className="absolute top-6 right-0 z-10 flex h-9 w-9 translate-x-1 items-center justify-center rounded-full border border-[#E9DED5] bg-white/95 text-[#3A2018] shadow-md transition hover:scale-105 hover:border-[#D9A51C]/50 active:scale-95"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -151,25 +174,23 @@ export function CategoryRail({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="lounge-scroll flex cursor-none items-start gap-4 overflow-x-auto px-1 pb-3 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        data-interactive
+        className="lounge-scroll flex cursor-grab items-start gap-4 overflow-x-auto px-1 pt-1 pb-3 active:cursor-grabbing [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"
-          onClick={() => select("all")}
+          onClick={() => pick("all")}
           className="group flex w-[88px] shrink-0 flex-col items-center gap-2 transition active:scale-95"
-          data-interactive
         >
           <span
             className={`rounded-[18px] p-0.5 transition-all duration-300 ${
-              activeCategoryId === "all"
+              sameId(activeCategoryId, "all")
                 ? "scale-105 ring-2 ring-[#3A2018] ring-offset-2 ring-offset-[#FFFCF7]"
                 : "group-hover:scale-105"
             }`}
           >
             <span
               className={`flex h-16 w-16 items-center justify-center rounded-2xl text-xs font-black transition-colors duration-300 ${
-                activeCategoryId === "all"
+                sameId(activeCategoryId, "all")
                   ? "bg-[#3A2018] text-white"
                   : "border border-[#E9DED5] bg-[#F5EDE4] text-[#3A2018] group-hover:border-[#D9A51C]/60 group-hover:bg-white"
               }`}
@@ -179,7 +200,7 @@ export function CategoryRail({
           </span>
           <span
             className={`px-0.5 text-center text-[11px] leading-snug transition-colors ${
-              activeCategoryId === "all"
+              sameId(activeCategoryId, "all")
                 ? "font-extrabold text-[#3A2018]"
                 : "font-semibold text-[#806D63] group-hover:text-[#3A2018]"
             }`}
@@ -189,16 +210,17 @@ export function CategoryRail({
         </button>
 
         {categories.map((cat) => {
-          const count = menuItems.filter((i) => i.category_id === cat.id).length;
-          const isSelected = activeCategoryId === cat.id;
+          const count = menuItems.filter(
+            (i) => itemCategoryId(i) === Number(cat.id)
+          ).length;
+          const isSelected = sameId(activeCategoryId, cat.id);
           return (
             <button
               key={cat.id}
               type="button"
-              onClick={() => select(cat.id)}
+              onClick={() => pick(Number(cat.id))}
               className="group flex w-[88px] shrink-0 flex-col items-center gap-2 transition active:scale-95"
               title={`${cat.name} (${count})`}
-              data-interactive
             >
               <span
                 className={`rounded-[18px] p-0.5 transition-all duration-300 ${
@@ -221,7 +243,9 @@ export function CategoryRail({
                       alt={cat.name}
                       draggable={false}
                       className={`block h-full w-full object-cover object-center transition-transform duration-500 ease-out ${
-                        isSelected ? "scale-110" : "scale-100 group-hover:scale-110"
+                        isSelected
+                          ? "scale-110"
+                          : "scale-100 group-hover:scale-110"
                       }`}
                     />
                   ) : (

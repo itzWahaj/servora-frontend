@@ -40,7 +40,7 @@ export function MenuItemCard({
   return (
     <article
       data-interactive
-      className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-all duration-300 ease-out will-change-transform ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-all duration-300 ease-out will-change-transform ${
         selected
           ? "border-[#3A2018] ring-2 ring-[#3A2018]/25 shadow-lg -translate-y-1"
           : "border-[#E9DED5] hover:border-[#D9A51C]/55 hover:shadow-md hover:-translate-y-1"
@@ -49,7 +49,7 @@ export function MenuItemCard({
       <button
         type="button"
         onClick={() => onPreview(item)}
-        className="relative block h-44 w-full overflow-hidden bg-[#F5EDE4] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D9A51C]"
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#F5EDE4] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D9A51C]"
         aria-label={`Preview ${item.name}`}
       >
         {imageSrc ? (
