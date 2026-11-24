@@ -227,6 +227,38 @@ export const api = {
   },
 
   /** Upload APK file or set URL/version/package for a platform-managed tenant */
+  uploadPlatformRestaurantLogo: async (
+    id: number | string,
+    payload: { file: File } | { logo_url: string }
+  ) => {
+    if ("file" in payload && payload.file) {
+      const token = getAccessToken() || "";
+      const form = new FormData();
+      form.append("file", payload.file);
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(
+        `${API_BASE_URL}/platform/restaurants/${id}/logo/`,
+        { method: "POST", headers, body: form }
+      );
+      if (!res.ok) {
+        let detail = `Upload failed (${res.status})`;
+        try {
+          const body = await res.json();
+          detail = body?.detail || detail;
+        } catch {
+          /* ignore */
+        }
+        throw new Error(detail);
+      }
+      return await res.json();
+    }
+    return fetchWithAuth(`/platform/restaurants/${id}/logo/`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   uploadPlatformAndroidApk: async (
     id: number | string,
     payload:
@@ -336,7 +368,10 @@ export const api = {
     }) as Promise<{ is_available: boolean }>;
   },
 
-  uploadImage: async (file: File, folder: "menu" | "categories" = "menu") => {
+  uploadImage: async (
+    file: File,
+    folder: "menu" | "categories" | "logos" = "menu"
+  ) => {
     const token = getAccessToken() || "";
     const rid = getActiveRestaurantId();
     const form = new FormData();

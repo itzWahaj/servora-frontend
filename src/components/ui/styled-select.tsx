@@ -16,6 +16,7 @@ type StyledSelectProps = {
   placeholder?: string;
   className?: string;
   buttonClassName?: string;
+  disabled?: boolean;
   "aria-label"?: string;
 };
 
@@ -26,6 +27,7 @@ export function StyledSelect({
   placeholder = "Select…",
   className,
   buttonClassName,
+  disabled = false,
   "aria-label": ariaLabel,
 }: StyledSelectProps) {
   const [open, setOpen] = useState(false);
@@ -53,13 +55,16 @@ export function StyledSelect({
     <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
         aria-label={ariaLabel}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!disabled) setOpen((v) => !v);
+        }}
         className={cn(
-          "flex w-full min-w-[11rem] items-center justify-between gap-2 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-left text-sm font-semibold text-[#2B1A15] transition hover:border-[#D9A51C]/50 focus:border-[#D9A51C] focus:outline-none",
+          "flex w-full min-w-[11rem] items-center justify-between gap-2 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-left text-sm font-semibold text-[#2B1A15] transition hover:border-[#D9A51C]/50 focus:border-[#D9A51C] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
           open && "border-[#D9A51C] ring-2 ring-[#D9A51C]/20",
           buttonClassName
         )}

@@ -5,6 +5,7 @@ import { KeyRound, RefreshCw, Search, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import type { StaffMembership } from "@/types";
 import { useRestaurant } from "@/lib/store";
+import { StyledSelect } from "@/components/ui/styled-select";
 
 const ROLE_OPTIONS = [
   { value: "admin", label: "Admin" },
@@ -12,6 +13,14 @@ const ROLE_OPTIONS = [
   { value: "waiter", label: "Waiter" },
   { value: "delivery", label: "Delivery" },
 ] as const;
+
+const TEAM_ROLE_OPTIONS = [
+  { value: "owner", label: "Owner" },
+  { value: "admin", label: "Admin" },
+  { value: "kitchen", label: "Kitchen" },
+  { value: "waiter", label: "Waiter" },
+  { value: "delivery", label: "Delivery" },
+];
 
 const ROLE_HINT: Record<string, string> = {
   owner: "Full control of this restaurant",
@@ -229,20 +238,17 @@ export default function StaffPage() {
           </label>
           <label className="block text-xs font-semibold text-[#806D63]">
             Role
-            <select
-              className="mt-1 w-full rounded-xl border border-[#E9DED5] px-3 py-2 text-sm text-[#2B1A15]"
+            <StyledSelect
+              className="mt-1"
               value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              {ROLE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-              {user?.role === "owner" ? (
-                <option value="owner">Owner</option>
-              ) : null}
-            </select>
+              onChange={setRole}
+              options={
+                user?.role === "owner"
+                  ? [...ROLE_OPTIONS, { value: "owner", label: "Owner" }]
+                  : [...ROLE_OPTIONS]
+              }
+              aria-label="Invite role"
+            />
             <span className="mt-1 block text-[11px] font-medium text-[#806D63]">
               {ROLE_HINT[role] || ""}
             </span>
@@ -292,7 +298,7 @@ export default function StaffPage() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E9DED5] bg-white shadow-sm">
+      <div className="rounded-2xl border border-[#E9DED5] bg-white shadow-sm">
         <div className="border-b border-[#E9DED5] px-5 py-3 text-xs font-bold tracking-wider text-[#806D63] uppercase">
           Team ({filtered.length}
           {roleFilter !== "all" ? ` · ${roleFilter}` : ""})
@@ -306,7 +312,7 @@ export default function StaffPage() {
             {filtered.map((m) => (
               <li
                 key={m.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                className="relative z-0 flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:z-20"
               >
                 <div>
                   <div className="font-semibold text-[#2B1A15]">
@@ -318,20 +324,15 @@ export default function StaffPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    className="rounded-lg border border-[#E9DED5] px-2 py-1.5 text-xs font-semibold capitalize"
+                  <StyledSelect
+                    className="w-[8.5rem]"
+                    buttonClassName="min-w-0 px-2.5 py-1.5 text-xs capitalize"
                     value={m.role}
-                    onChange={(e) => void changeRole(m.id, e.target.value)}
+                    onChange={(next) => void changeRole(m.id, next)}
                     disabled={m.role === "owner" && user?.role !== "owner"}
-                  >
-                    {["owner", "admin", "kitchen", "waiter", "delivery"].map(
-                      (r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      )
-                    )}
-                  </select>
+                    options={TEAM_ROLE_OPTIONS}
+                    aria-label={`Role for ${m.email}`}
+                  />
                   <span
                     className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
                       m.is_active

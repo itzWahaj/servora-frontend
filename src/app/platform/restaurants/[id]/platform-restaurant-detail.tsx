@@ -58,6 +58,7 @@ export default function PlatformRestaurantDetail({
     android_package_name: "",
   });
   const [apkUploading, setApkUploading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -402,7 +403,6 @@ export default function PlatformRestaurantDetail({
               ["facebook_url", "Facebook URL"],
               ["instagram_url", "Instagram URL"],
               ["maps_url", "Maps URL"],
-              ["logo_url", "Logo URL"],
               ["delivery_fee", "Delivery fee"],
               ["min_order_amount", "Min order amount"],
             ] as const
@@ -418,6 +418,71 @@ export default function PlatformRestaurantDetail({
               />
             </label>
           ))}
+          <div className="space-y-2 md:col-span-2">
+            <span className="block text-xs font-semibold text-[#806D63]">
+              Restaurant logo
+            </span>
+            {form.logo_url ? (
+              <div className="overflow-hidden rounded-xl border border-[#E9DED5] bg-[#FFFCF7]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={form.logo_url}
+                  alt=""
+                  className="mx-auto h-28 w-auto max-w-full object-contain p-3"
+                />
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3.5 py-2 text-xs font-semibold text-[#3A2018]">
+                {logoUploading ? "Uploading…" : "Upload logo"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  disabled={logoUploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setLogoUploading(true);
+                    setError(null);
+                    void api
+                      .uploadPlatformRestaurantLogo(id, { file })
+                      .then((data) => {
+                        const logo =
+                          (data as { logo_url?: string })?.logo_url || "";
+                        if (logo) {
+                          setForm((prev) => ({ ...prev, logo_url: logo }));
+                          setRow((prev) =>
+                            prev ? { ...prev, logo_url: logo } : prev
+                          );
+                        }
+                      })
+                      .catch((err) =>
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : "Logo upload failed"
+                        )
+                      )
+                      .finally(() => setLogoUploading(false));
+                  }}
+                />
+              </label>
+            </div>
+            <input
+              value={form.logo_url}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, logo_url: e.target.value }))
+              }
+              placeholder="Or paste logo URL…"
+              className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+            />
+            <p className="text-[10px] text-[#806D63]">
+              Used in ops dashboard and the guest mobile app. Rebuild the tenant
+              APK to refresh the Android home-screen icon.
+            </p>
+          </div>
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
             Description
             <textarea

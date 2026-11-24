@@ -14,6 +14,7 @@ import { useRestaurant } from "@/lib/store";
 import { DEFAULT_OPERATING_HOURS } from "@/lib/defaults";
 import { api } from "@/lib/api";
 import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
+import { ImageUploadField } from "@/components/menu/ImageUploadField";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
   RESTAURANT_FACEBOOK_URL,
@@ -72,6 +73,7 @@ function SettingsForm() {
   const [mapsUrl, setMapsUrl] = useState(
     restaurant.maps_url || RESTAURANT_MAPS_URL
   );
+  const [logoUrl, setLogoUrl] = useState(restaurant.logo_url || "");
   const [deliveryFee, setDeliveryFee] = useState(restaurant.delivery_fee);
   const [minOrder, setMinOrder] = useState(restaurant.min_order_amount);
   const [radiusKm, setRadiusKm] = useState(restaurant.delivery_radius_km);
@@ -120,6 +122,7 @@ function SettingsForm() {
       facebook_url: facebookUrl,
       instagram_url: instagramUrl,
       maps_url: mapsUrl,
+      logo_url: logoUrl,
       delivery_fee: Number(deliveryFee),
       min_order_amount: Number(minOrder),
       delivery_radius_km: Number(radiusKm),
@@ -195,6 +198,16 @@ function SettingsForm() {
             <Store className="w-4 h-4 text-[#D9A51C]" />
             General Restaurant Information
           </h3>
+
+          <ImageUploadField
+            label="Restaurant logo"
+            value={logoUrl}
+            onChange={setLogoUrl}
+            folder="logos"
+            previewFit="contain"
+            inputClass={inputClass}
+            hint="Used in this dashboard and the guest mobile app. Rebuild the APK to refresh the Android launcher icon."
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

@@ -41,12 +41,48 @@ const KITCHEN_COLUMNS: {
   },
 ];
 
-const NEXT: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: "confirmed",
-  confirmed: "preparing",
-  preparing: "ready",
-  ready: "delivered",
-};
+function nextKitchenStatus(order: Order): OrderStatus | null {
+  if (order.status === "pending") return "confirmed";
+  if (order.status === "confirmed") return "preparing";
+  if (order.status === "preparing") return "ready";
+  if (order.status === "ready") {
+    // Delivery leaves the kitchen for courier; pickup / dine-in are done.
+    return order.order_type === "delivery" ? "out_for_delivery" : "delivered";
+  }
+  return null;
+}
+
+function orderTypeMeta(order: Order): {
+  label: string;
+  className: string;
+  detail?: string;
+} {
+  if (order.order_type === "dine_in") {
+    const table = order.table_label?.trim() || "No table";
+    const waiter = order.placed_by_name?.trim();
+    return {
+      label: "Dine-in",
+      className: "bg-[#3A2018] text-white",
+      detail: waiter ? `${table} · Staff: ${waiter}` : `${table} · Staff`,
+    };
+  }
+  if (order.order_type === "pickup") {
+    return {
+      label: "Pickup",
+      className: "bg-[#4D8A35] text-white",
+      detail: order.customer?.name
+        ? `Guest: ${order.customer.name}`
+        : "Customer pickup",
+    };
+  }
+  return {
+    label: "Delivery",
+    className: "bg-[#D9362B] text-white",
+    detail: order.customer?.name
+      ? `Guest: ${order.customer.name}`
+      : "Customer delivery",
+  };
+}
 
 function elapsed(iso: string, now: number): string {
   const ms = now - Date.parse(iso);
@@ -78,7 +114,8 @@ function KitchenTicket({
   onOpen: () => void;
   onAdvance: () => void;
 }) {
-  const next = NEXT[order.status];
+  const next = nextKitchenStatus(order);
+  const typeMeta = orderTypeMeta(order);
   const urgent =
     now - Date.parse(order.placed_at) > 15 * 60 * 1000 &&
     order.status !== "ready";
@@ -105,16 +142,32 @@ function KitchenTicket({
             {elapsed(order.placed_at, now)}
           </span>
         </div>
-        <div className="mt-1 flex flex-wrap gap-1.5">
-          <span className="rounded-md bg-[#F5EDE4] px-2 py-0.5 text-[10px] font-bold capitalize text-[#3A2018]">
-            {order.order_type === "dine_in" ? "Dine-in" : order.order_type}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span
+            className={cn(
+              "rounded-md px-2 py-0.5 text-[10px] font-black tracking-wide uppercase",
+              typeMeta.className
+            )}
+          >
+            {typeMeta.label}
           </span>
+          {order.order_type === "dine_in" && order.table_label?.trim() ? (
+            <span className="rounded-md bg-[#F5EDE4] px-2 py-0.5 text-[10px] font-bold text-[#3A2018]">
+              Table {order.table_label}
+            </span>
+          ) : null}
           {order.order_type === "dine_in" ? (
-            <span className="rounded-md bg-[#3A2018] px-2 py-0.5 text-[10px] font-bold text-white">
-              {order.table_label?.trim() || "No table"}
+            <span className="rounded-md border border-[#E9DED5] bg-white px-2 py-0.5 text-[10px] font-bold text-[#806D63]">
+              By staff
+              {order.placed_by_name ? ` · ${order.placed_by_name}` : ""}
             </span>
           ) : null}
         </div>
+        {typeMeta.detail ? (
+          <p className="mt-1.5 text-[11px] font-semibold text-[#806D63]">
+            {typeMeta.detail}
+          </p>
+        ) : null}
         <ul className="mt-3 space-y-1.5">
           {order.items.map((item) => (
             <li key={item.id} className="text-sm font-semibold text-[#2B1A15]">
@@ -153,6 +206,8 @@ function KitchenTicket({
             <>
               <CheckCircle2 className="h-4 w-4" /> Mark ready
             </>
+          ) : next === "out_for_delivery" ? (
+            <>Ready for courier</>
           ) : (
             <>Hand off / done</>
           )}
@@ -228,7 +283,7 @@ export default function KitchenPortalPage() {
               Kitchen
             </h1>
             <p className="text-sm text-[#806D63]">
-              Cook queue · advance tickets · 86 items when out
+              All orders to prepare — delivery, pickup, and staff dine-in
             </p>
           </div>
         </div>
@@ -311,7 +366,7 @@ export default function KitchenPortalPage() {
                     now={now}
                     onOpen={() => setSelectedOrderId(order.id)}
                     onAdvance={() => {
-                      const next = NEXT[order.status];
+                      const next = nextKitchenStatus(order);
                       if (next) updateOrderStatus(order.id, next);
                     }}
                   />

@@ -8,8 +8,11 @@ type Props = {
   label: string;
   value: string;
   onChange: (url: string) => void;
-  folder?: "menu" | "categories";
+  folder?: "menu" | "categories" | "logos";
   inputClass?: string;
+  /** object-contain for logos; cover for menu photos */
+  previewFit?: "cover" | "contain";
+  hint?: string;
 };
 
 export function ImageUploadField({
@@ -18,6 +21,8 @@ export function ImageUploadField({
   onChange,
   folder = "menu",
   inputClass = "",
+  previewFit = "cover",
+  hint,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -48,7 +53,11 @@ export function ImageUploadField({
           <img
             src={value}
             alt=""
-            className="h-28 w-full object-cover"
+            className={
+              previewFit === "contain"
+                ? "mx-auto h-28 w-auto max-w-full object-contain p-3"
+                : "h-28 w-full object-cover"
+            }
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = "none";
             }}
@@ -94,7 +103,7 @@ export function ImageUploadField({
         <p className="text-[11px] font-medium text-[#D9362B]">{error}</p>
       ) : (
         <p className="text-[10px] text-[#806D63]">
-          JPEG, PNG, WebP or GIF · max 8 MB
+          {hint || "JPEG, PNG, WebP or GIF · max 8 MB"}
         </p>
       )}
     </div>

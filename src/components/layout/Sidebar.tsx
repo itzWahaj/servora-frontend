@@ -23,6 +23,7 @@ import {
   Armchair,
   ConciergeBell,
   ChefHat,
+  type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRestaurant } from "@/lib/store";
@@ -33,6 +34,7 @@ import {
   RESTAURANT_MAPS_URL,
 } from "@/lib/restaurant-links";
 import { ServoraLogo } from "@/components/servora/ServoraLogo";
+import { StyledSelect } from "@/components/ui/styled-select";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -82,6 +84,79 @@ function BrandMark({
   );
 }
 
+type NavItem = {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  badge: number | null;
+  badgeColor: string;
+};
+
+type NavSection = {
+  label: string;
+  items: NavItem[];
+};
+
+function NavLinkItem({
+  item,
+  pathname,
+}: {
+  item: NavItem;
+  pathname: string;
+}) {
+  const isActive =
+    pathname === item.href ||
+    (item.href !== "/dashboard" &&
+      item.href !== "/platform" &&
+      pathname.startsWith(item.href)) ||
+    (item.href === "/platform" && pathname === "/platform");
+  const Icon = item.icon;
+
+  return (
+    <Link
+      href={item.href}
+      data-interactive
+      className={cn(
+        "group relative flex items-center justify-between rounded-xl border border-transparent border-l-4 px-3 py-2 text-sm font-medium transition-all duration-300 ease-out",
+        isActive
+          ? "border-[#E9DED5] border-l-[#D9A51C] bg-[#3A2018]/[0.08] text-[#3A2018] shadow-sm"
+          : "border-l-transparent text-[#806D63] hover:translate-x-0.5 hover:bg-[#F5EDE4] hover:text-[#3A2018] hover:shadow-sm"
+      )}
+    >
+      {isActive && (
+        <motion.span
+          layoutId="sidebar-active-glow"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-[#D9A51C]/10"
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        />
+      )}
+      <div className="relative z-10 flex items-center gap-3">
+        <Icon
+          className={cn(
+            "h-4 w-4 transition-transform duration-300 ease-out group-hover:scale-125 group-hover:rotate-[-4deg]",
+            isActive
+              ? "text-[#3A2018]"
+              : "text-[#806D63] group-hover:text-[#3A2018]"
+          )}
+        />
+        <span className="transition-transform duration-300 group-hover:translate-x-0.5">
+          {item.name}
+        </span>
+      </div>
+      {item.badge ? (
+        <span
+          className={cn(
+            "relative z-10 animate-pulse rounded-full px-2 py-0.5 text-xs",
+            item.badgeColor
+          )}
+        >
+          {item.badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -126,38 +201,46 @@ export function Sidebar() {
   const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
   const cookingOrdersCount = orders.filter((o) => o.status === "preparing").length;
 
-  const navLinks = isPlatform
-    ? [
+  const platformSections: NavSection[] = [
+    {
+      label: "Control",
+      items: [
         {
           name: "Ops Overview",
           href: "/platform",
           icon: LayoutDashboard,
-          badge: null as number | null,
+          badge: null,
           badgeColor: "",
         },
         {
           name: "Restaurants",
           href: "/platform/restaurants",
           icon: Building2,
-          badge: null as number | null,
+          badge: null,
           badgeColor: "",
         },
         {
           name: "Users",
           href: "/platform/users",
           icon: Users,
-          badge: null as number | null,
+          badge: null,
           badgeColor: "",
         },
         {
           name: "Audit Log",
           href: "/platform/audit",
           icon: ScrollText,
-          badge: null as number | null,
+          badge: null,
           badgeColor: "",
         },
-      ]
-    : [
+      ],
+    },
+  ];
+
+  const restaurantSections: NavSection[] = [
+    {
+      label: "Overview",
+      items: [
         ...(!waiterOnly && !kitchenOnly
           ? [
               {
@@ -169,6 +252,11 @@ export function Sidebar() {
               },
             ]
           : []),
+      ],
+    },
+    {
+      label: "Service floor",
+      items: [
         ...(kitchenOnly || canManage
           ? [
               {
@@ -198,57 +286,67 @@ export function Sidebar() {
           badge: pendingOrdersCount > 0 ? pendingOrdersCount : null,
           badgeColor: "bg-[#D9362B] text-white font-bold",
         },
-        ...(!restrictedStaff
-          ? [
-              {
-                name: "Menu & Items",
-                href: "/dashboard/menu",
-                icon: UtensilsCrossed,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-              {
-                name: "Analytics",
-                href: "/dashboard/analytics",
-                icon: BarChart3,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-              {
-                name: "Customers",
-                href: "/dashboard/customers",
-                icon: Users,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-            ]
-          : []),
-        ...(canManage
-          ? [
-              {
-                name: "Users",
-                href: "/dashboard/staff",
-                icon: ClipboardList,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-              {
-                name: "Tables",
-                href: "/dashboard/tables",
-                icon: Armchair,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-              {
-                name: "Settings",
-                href: "/dashboard/settings",
-                icon: Settings,
-                badge: null as number | null,
-                badgeColor: "",
-              },
-            ]
-          : []),
-      ];
+      ],
+    },
+    {
+      label: "Catalog & guests",
+      items: !restrictedStaff
+        ? [
+            {
+              name: "Menu & Items",
+              href: "/dashboard/menu",
+              icon: UtensilsCrossed,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Customers",
+              href: "/dashboard/customers",
+              icon: Users,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Analytics",
+              href: "/dashboard/analytics",
+              icon: BarChart3,
+              badge: null,
+              badgeColor: "",
+            },
+          ]
+        : [],
+    },
+    {
+      label: "Manage",
+      items: canManage
+        ? [
+            {
+              name: "Users",
+              href: "/dashboard/staff",
+              icon: ClipboardList,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Tables",
+              href: "/dashboard/tables",
+              icon: Armchair,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Settings",
+              href: "/dashboard/settings",
+              icon: Settings,
+              badge: null,
+              badgeColor: "",
+            },
+          ]
+        : [],
+    },
+  ].filter((section) => section.items.length > 0);
+
+  const sections = isPlatform ? platformSections : restaurantSections;
 
   const brandTitle = isPlatform
     ? "Servora"
@@ -257,7 +355,7 @@ export function Sidebar() {
 
   return (
     <aside className="sticky top-0 z-40 flex h-screen w-64 select-none flex-col border-r border-[#E9DED5] bg-white shadow-[4px_0_24px_rgba(58,32,24,0.04)]">
-      <div className="flex items-center justify-between border-b border-[#E9DED5] p-5">
+      <div className="shrink-0 border-b border-[#E9DED5] p-5">
         <Link
           href={isPlatform ? "/platform" : "/dashboard"}
           className="group flex items-center gap-3"
@@ -277,24 +375,24 @@ export function Sidebar() {
       </div>
 
       {!isPlatform ? (
-        <div className="border-b border-[#E9DED5] px-4 py-3">
+        <div className="shrink-0 border-b border-[#E9DED5] px-4 py-3">
           {(user?.memberships?.length || 0) > 1 ? (
             <label className="mb-2 block text-[10px] font-semibold tracking-wider text-[#806D63] uppercase">
               Active restaurant
-              <select
-                className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-white px-2.5 py-2 text-xs font-semibold text-[#2B1A15]"
-                value={user?.activeRestaurantId ?? ""}
-                onChange={(e) => {
-                  const id = Number(e.target.value);
+              <StyledSelect
+                className="mt-1"
+                buttonClassName="min-w-0 px-2.5 py-2 text-xs"
+                value={String(user?.activeRestaurantId ?? "")}
+                onChange={(v) => {
+                  const id = Number(v);
                   if (id) void setActiveRestaurant(id);
                 }}
-              >
-                {(user?.memberships || []).map((m) => (
-                  <option key={m.restaurant_id} value={m.restaurant_id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+                options={(user?.memberships || []).map((m) => ({
+                  value: String(m.restaurant_id),
+                  label: m.name,
+                }))}
+                aria-label="Active restaurant"
+              />
             </label>
           ) : null}
           <div className="flex items-center justify-between rounded-xl border border-[#E9DED5] bg-[#F5EDE4] p-2.5">
@@ -348,69 +446,29 @@ export function Sidebar() {
         </div>
       ) : null}
 
-      <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-3">
-        <div className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#806D63] uppercase">
-          {isPlatform ? "Platform" : "Operations"}
-        </div>
-        <div className="space-y-1">
-          {navLinks.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" &&
-                item.href !== "/platform" &&
-                pathname.startsWith(item.href)) ||
-              (item.href === "/platform" && pathname === "/platform");
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                data-interactive
-                className={cn(
-                  "group relative flex items-center justify-between rounded-xl border border-transparent border-l-4 px-3 py-2 text-sm font-medium transition-all duration-300 ease-out",
-                  isActive
-                    ? "border-[#E9DED5] border-l-[#D9A51C] bg-[#3A2018]/[0.08] text-[#3A2018] shadow-sm"
-                    : "border-l-transparent text-[#806D63] hover:translate-x-0.5 hover:bg-[#F5EDE4] hover:text-[#3A2018] hover:shadow-sm"
-                )}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="sidebar-active-glow"
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-[#D9A51C]/10"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+      {/* Scrollable nav — brand/footer stay pinned */}
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+        <div className="space-y-4">
+          {sections.map((section) => (
+            <div key={section.label}>
+              <div className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#806D63] uppercase">
+                {section.label}
+              </div>
+              <div className="space-y-1">
+                {section.items.map((item) => (
+                  <NavLinkItem
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
                   />
-                )}
-                <div className="relative z-10 flex items-center gap-3">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 transition-transform duration-300 ease-out group-hover:scale-125 group-hover:rotate-[-4deg]",
-                      isActive
-                        ? "text-[#3A2018]"
-                        : "text-[#806D63] group-hover:text-[#3A2018]"
-                    )}
-                  />
-                  <span className="transition-transform duration-300 group-hover:translate-x-0.5">
-                    {item.name}
-                  </span>
-                </div>
-                {item.badge ? (
-                  <span
-                    className={cn(
-                      "relative z-10 animate-pulse rounded-full px-2 py-0.5 text-xs",
-                      item.badgeColor
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                ) : null}
-              </Link>
-            );
-          })}
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         {!isPlatform ? (
-          <div className="mt-auto space-y-1.5 pt-4">
+          <div className="mt-5 space-y-1.5 border-t border-[#E9DED5] pt-4">
             <div className="mb-1 px-3 text-[10px] font-semibold tracking-wider text-[#806D63] uppercase">
               Brand
             </div>
@@ -453,12 +511,10 @@ export function Sidebar() {
               </a>
             </div>
           </div>
-        ) : (
-          <div className="mt-auto" />
-        )}
+        ) : null}
       </nav>
 
-      <div className="space-y-2 border-t border-[#E9DED5] p-3">
+      <div className="shrink-0 space-y-2 border-t border-[#E9DED5] p-3">
         {!isPlatform ? (
           <div className="flex items-center justify-between px-2 py-1">
             <span className="flex items-center gap-1.5 text-xs text-[#806D63]">
