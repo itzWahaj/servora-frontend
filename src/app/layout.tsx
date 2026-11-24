@@ -19,11 +19,11 @@ const syne = Syne({
 
 export const metadata: Metadata = {
   title: {
-    default: "Servora",
-    template: "%s · Servora",
+    default: "Restaurant operations",
+    template: "%s",
   },
   description:
-    "Servora — multi-tenant restaurant operations: live kitchen board, menus, guest sites, and analytics.",
+    "Live kitchen board, menus, guest sites, and analytics for your restaurant.",
   icons: {
     icon: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
     apple: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
