@@ -132,6 +132,39 @@ export interface RestaurantTable {
   sort_order: number;
 }
 
+export type VoucherDiscountType = "fixed" | "percent";
+
+export interface Voucher {
+  id: number;
+  restaurant_id: number;
+  code: string;
+  description: string;
+  discount_type: VoucherDiscountType;
+  discount_value: number | string;
+  max_discount: number | string | null;
+  min_subtotal: number | string;
+  max_uses: number | null;
+  uses_count: number;
+  is_active: boolean;
+  valid_from: string | null;
+  valid_until: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VoucherWritePayload {
+  code?: string;
+  description?: string;
+  discount_type?: VoucherDiscountType;
+  discount_value?: number;
+  max_discount?: number | null;
+  min_subtotal?: number;
+  max_uses?: number | null;
+  is_active?: boolean;
+  valid_from?: string | null;
+  valid_until?: string | null;
+}
+
 export interface StaffMembership {
   id: number;
   user_id: number;

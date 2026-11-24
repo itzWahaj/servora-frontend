@@ -491,6 +491,55 @@ export const api = {
     });
   },
 
+  listVouchers: async () => {
+    return fetchWithAuth("/restaurant/vouchers/");
+  },
+
+  createVoucher: async (data: {
+    code: string;
+    description?: string;
+    discount_type: "fixed" | "percent";
+    discount_value: number;
+    max_discount?: number | null;
+    min_subtotal?: number;
+    max_uses?: number | null;
+    is_active?: boolean;
+    valid_from?: string | null;
+    valid_until?: string | null;
+  }) => {
+    return fetchWithAuth("/restaurant/vouchers/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateVoucher: async (
+    id: number,
+    data: {
+      code?: string;
+      description?: string;
+      discount_type?: "fixed" | "percent";
+      discount_value?: number;
+      max_discount?: number | null;
+      min_subtotal?: number;
+      max_uses?: number | null;
+      is_active?: boolean;
+      valid_from?: string | null;
+      valid_until?: string | null;
+    }
+  ) => {
+    return fetchWithAuth(`/restaurant/vouchers/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteVoucher: async (id: number) => {
+    return fetchWithAuth(`/restaurant/vouchers/${id}/`, {
+      method: "DELETE",
+    });
+  },
+
   listMyWaiterOrders: async () => {
     return fetchWithAuth("/orders/waiter/");
   },

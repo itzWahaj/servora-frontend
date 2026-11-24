@@ -23,6 +23,7 @@ import {
   Armchair,
   ConciergeBell,
   ChefHat,
+  TicketPercent,
   type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -342,6 +343,13 @@ export function Sidebar() {
               name: "Tables",
               href: "/dashboard/tables",
               icon: Armchair,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Vouchers",
+              href: "/dashboard/vouchers",
+              icon: TicketPercent,
               badge: null,
               badgeColor: "",
             },
