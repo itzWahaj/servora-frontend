@@ -100,6 +100,14 @@ function formatRange(from: string | null, until: string | null) {
   return `Until ${b}`;
 }
 
+function formatVoucherApiError(e: unknown, fallback: string) {
+  const msg = e instanceof Error ? e.message : fallback;
+  if (/no restaurant matches/i.test(msg)) {
+    return "Voucher API is missing on the backend. Redeploy the API server, then refresh.";
+  }
+  return msg || fallback;
+}
+
 function formFromVoucher(v: Voucher): FormState {
   return {
     code: v.code,
@@ -164,7 +172,7 @@ export default function VouchersPage() {
       const data = (await api.listVouchers()) as Voucher[];
       setVouchers(Array.isArray(data) ? data : []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load vouchers");
+      setError(formatVoucherApiError(e, "Failed to load vouchers"));
     } finally {
       setLoading(false);
     }
@@ -181,7 +189,7 @@ export default function VouchersPage() {
         setError("");
       } catch (e) {
         if (!cancelled)
-          setError(e instanceof Error ? e.message : "Failed to load vouchers");
+          setError(formatVoucherApiError(e, "Failed to load vouchers"));
       } finally {
         if (!cancelled) setLoading(false);
       }
