@@ -23,7 +23,11 @@ import type { MenuItem, Order, PaymentMethod, RestaurantTable } from "@/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { CategoryRail } from "@/components/menu/CategoryRail";
-import { paymentMethodLabel } from "@/lib/payment-types";
+import {
+  paymentMethodLabel,
+  tillEligibleMethods,
+  type RestaurantPaymentSettings,
+} from "@/lib/payment-types";
 import {
   OrderPrintSlip,
   printOrderSlip,
@@ -223,6 +227,17 @@ export default function WaiterPosPage() {
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [myOrdersLoading, setMyOrdersLoading] = useState(false);
   const [posTab, setPosTab] = useState<"new" | "mine">("new");
+  const [paySettings, setPaySettings] =
+    useState<RestaurantPaymentSettings | null>(null);
+
+  const eligibleMethods = useMemo(
+    () => tillEligibleMethods(paySettings),
+    [paySettings]
+  );
+  const tillMethods = useMemo(
+    () => TILL_METHODS.filter((m) => eligibleMethods.includes(m.id)),
+    [eligibleMethods]
+  );
 
   const allowed =
     user?.role === "waiter" ||
@@ -255,6 +270,22 @@ export default function WaiterPosPage() {
       .catch(() => setTables([]));
     void loadMyOrders();
   }, [allowed, loadMyOrders]);
+
+  useEffect(() => {
+    if (!allowed || !restaurant.id) return;
+    void api
+      .getRestaurantPaymentSettings(restaurant.slug || restaurant.id)
+      .then((data) =>
+        setPaySettings(data as RestaurantPaymentSettings)
+      )
+      .catch(() => setPaySettings(null));
+  }, [allowed, restaurant.id, restaurant.slug]);
+
+  useEffect(() => {
+    if (!eligibleMethods.includes(paymentMethod)) {
+      setPaymentMethod((eligibleMethods[0] as TillMethod) || "cod");
+    }
+  }, [eligibleMethods, paymentMethod]);
 
   const categoryById = useMemo(() => {
     const map = new Map<number, (typeof categories)[number]>();
@@ -872,7 +903,7 @@ export default function WaiterPosPage() {
                     Payment method
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {TILL_METHODS.map((m) => {
+                    {tillMethods.map((m) => {
                       const active = paymentMethod === m.id;
                       const rate =
                         m.id === "cod"
@@ -906,6 +937,12 @@ export default function WaiterPosPage() {
                       );
                     })}
                   </div>
+                  {tillMethods.length <= 1 ? (
+                    <p className="text-[10px] text-[#806D63]">
+                      Only Cash is on. Enable JazzCash / EasyPaisa in Settings
+                      to offer them at the till.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1045,7 +1082,7 @@ export default function WaiterPosPage() {
                 How are they paying?
               </p>
               <div className="grid grid-cols-2 gap-1.5">
-                {TILL_METHODS.map((m) => {
+                {tillMethods.map((m) => {
                   const active =
                     (placedOrder?.payment_method || paymentMethod) === m.id;
                   const rateHint =
@@ -1081,6 +1118,11 @@ export default function WaiterPosPage() {
                   );
                 })}
               </div>
+              {tillMethods.length <= 1 ? (
+                <p className="text-center text-[10px] text-[#806D63]">
+                  Enable more methods in Settings to settle with digital pay.
+                </p>
+              ) : null}
               {updatingPay ? (
                 <p className="text-center text-xs text-[#806D63]">
                   Updating tax & printing new slip…

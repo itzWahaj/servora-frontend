@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Store,
   Clock,
@@ -9,6 +9,8 @@ import {
   Volume2,
   Globe,
   ExternalLink,
+  RotateCcw,
+  Save,
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { DEFAULT_OPERATING_HOURS } from "@/lib/defaults";
@@ -21,6 +23,8 @@ import {
   RESTAURANT_INSTAGRAM_URL,
   RESTAURANT_MAPS_URL,
 } from "@/lib/restaurant-links";
+import { useUnsavedChanges } from "@/lib/unsaved-changes";
+import type { RestaurantSettings } from "@/types";
 
 const DAY_ORDER = [
   "Monday",
@@ -55,6 +59,29 @@ function normalizeHours(
   return ordered;
 }
 
+function snapshotFromRestaurant(restaurant: RestaurantSettings) {
+  return JSON.stringify({
+    name: restaurant.name || "",
+    phone: restaurant.phone || "",
+    email: restaurant.email || "",
+    address: restaurant.address || "",
+    website: restaurant.website || "",
+    facebook_url: restaurant.facebook_url || RESTAURANT_FACEBOOK_URL,
+    instagram_url: restaurant.instagram_url || RESTAURANT_INSTAGRAM_URL,
+    maps_url: restaurant.maps_url || RESTAURANT_MAPS_URL,
+    logo_url: restaurant.logo_url || "",
+    delivery_fee: Number(restaurant.delivery_fee),
+    min_order_amount: Number(restaurant.min_order_amount),
+    delivery_radius_km: Number(restaurant.delivery_radius_km),
+    tax_rate: Number(restaurant.tax_rate),
+    digital_tax_rate: Number(restaurant.digital_tax_rate),
+    estimated_prep_time_minutes: Number(
+      restaurant.estimated_prep_time_minutes
+    ),
+    operating_hours: normalizeHours(restaurant.operating_hours),
+  });
+}
+
 export default function SettingsPage() {
   const { restaurant } = useRestaurant();
   return <SettingsForm key={restaurant.id || "pending"} />;
@@ -69,6 +96,7 @@ function SettingsForm() {
     toggleSound,
     playOrderBell,
   } = useRestaurant();
+  const { setDirty, registerSaveHandler } = useUnsavedChanges();
 
   const [name, setName] = useState(restaurant.name);
   const [phone, setPhone] = useState(restaurant.phone);
@@ -97,6 +125,81 @@ function SettingsForm() {
     normalizeHours(restaurant.operating_hours)
   );
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [baseline, setBaseline] = useState(() =>
+    snapshotFromRestaurant(restaurant)
+  );
+
+  const draft = useMemo(
+    () =>
+      JSON.stringify({
+        name,
+        phone,
+        email,
+        address,
+        website,
+        facebook_url: facebookUrl,
+        instagram_url: instagramUrl,
+        maps_url: mapsUrl,
+        logo_url: logoUrl,
+        delivery_fee: Number(deliveryFee),
+        min_order_amount: Number(minOrder),
+        delivery_radius_km: Number(radiusKm),
+        tax_rate: Number(taxRate),
+        digital_tax_rate: Number(digitalTaxRate),
+        estimated_prep_time_minutes: Number(prepTime),
+        operating_hours: hours,
+      }),
+    [
+      name,
+      phone,
+      email,
+      address,
+      website,
+      facebookUrl,
+      instagramUrl,
+      mapsUrl,
+      logoUrl,
+      deliveryFee,
+      minOrder,
+      radiusKm,
+      taxRate,
+      digitalTaxRate,
+      prepTime,
+      hours,
+    ]
+  );
+
+  const isDirty = draft !== baseline;
+
+  useEffect(() => {
+    setDirty(isDirty);
+    return () => setDirty(false);
+  }, [isDirty, setDirty]);
+
+  const applyRestaurantToForm = (r: RestaurantSettings) => {
+    setName(r.name);
+    setPhone(r.phone);
+    setEmail(r.email);
+    setAddress(r.address);
+    setWebsite(r.website);
+    setFacebookUrl(r.facebook_url || RESTAURANT_FACEBOOK_URL);
+    setInstagramUrl(r.instagram_url || RESTAURANT_INSTAGRAM_URL);
+    setMapsUrl(r.maps_url || RESTAURANT_MAPS_URL);
+    setLogoUrl(r.logo_url || "");
+    setDeliveryFee(r.delivery_fee);
+    setMinOrder(r.min_order_amount);
+    setRadiusKm(r.delivery_radius_km);
+    setTaxRate(r.tax_rate);
+    setDigitalTaxRate(r.digital_tax_rate);
+    setPrepTime(r.estimated_prep_time_minutes);
+    setHours(normalizeHours(r.operating_hours));
+    setBaseline(snapshotFromRestaurant(r));
+  };
+
+  const discardChanges = () => {
+    applyRestaurantToForm(restaurant);
+    setSavedSuccess(false);
+  };
 
   const handleHourToggle = (day: string) => {
     setHours((prev) => ({
@@ -122,9 +225,10 @@ function SettingsForm() {
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateRestaurantSettings({
+  const handleSave = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!isDirty) return;
+    const next = {
       name,
       phone,
       email,
@@ -141,17 +245,32 @@ function SettingsForm() {
       digital_tax_rate: Number(digitalTaxRate),
       estimated_prep_time_minutes: Number(prepTime),
       operating_hours: hours,
-    });
-
+    };
+    updateRestaurantSettings(next);
+    setBaseline(
+      JSON.stringify({
+        ...next,
+        operating_hours: hours,
+      })
+    );
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
+
+  useEffect(() => {
+    registerSaveHandler(() => {
+      handleSave();
+    });
+    return () => registerSaveHandler(null);
+    // Keep handler bound to latest form draft
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registerSaveHandler, draft, isDirty]);
 
   const inputClass =
     "w-full px-3.5 py-2 rounded-xl bg-white border border-[#E9DED5] text-sm text-[#2B1A15] focus:outline-none focus:border-[#D9A51C] focus:ring-1 focus:ring-[#D9A51C]";
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="relative mx-auto max-w-4xl space-y-6 pb-28">
       {/* Top Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -171,7 +290,10 @@ function SettingsForm() {
         )}
       </div>
 
-      <form onSubmit={handleSave} className="dashboard-stagger space-y-6">
+      <form
+        onSubmit={(e) => handleSave(e)}
+        className="dashboard-stagger space-y-6"
+      >
         {/* Store Active Toggle Box */}
         <div className="dashboard-card flex items-center justify-between p-5 transition hover:border-[#D9A51C]/35">
           <div className="space-y-1">
@@ -554,16 +676,35 @@ function SettingsForm() {
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            className="px-6 py-2.5 rounded-2xl bg-[#3A2018] hover:bg-[#4A2A20] text-white font-bold text-sm active:scale-95 transition-all"
-          >
-            Save Restaurant Changes
-          </button>
-        </div>
       </form>
+
+      {isDirty ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 left-64 z-50 flex justify-center px-4 pb-4">
+          <div className="pointer-events-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9DED5] bg-white/95 px-4 py-3 shadow-[0_-8px_40px_rgba(58,32,24,0.12)] backdrop-blur-md">
+            <p className="text-xs font-semibold text-[#806D63]">
+              You have unsaved changes
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={discardChanges}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-4 py-2.5 text-sm font-bold text-[#806D63] transition hover:bg-[#E9DED5] hover:text-[#3A2018]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Discard
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSave()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3A2018] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#4A2A20] active:scale-95"
+              >
+                <Save className="h-3.5 w-3.5" />
+                Save changes
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

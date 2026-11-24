@@ -36,6 +36,7 @@ import {
 import { ServoraLogo } from "@/components/servora/ServoraLogo";
 import { StyledSelect } from "@/components/ui/styled-select";
 import { mediaUrl } from "@/lib/mediaUrl";
+import { useUnsavedChanges } from "@/lib/unsaved-changes";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -109,6 +110,7 @@ function NavLinkItem({
   item: NavItem;
   pathname: string;
 }) {
+  const { requestNavigate } = useUnsavedChanges();
   const isActive =
     pathname === item.href ||
     (item.href !== "/dashboard" &&
@@ -121,6 +123,9 @@ function NavLinkItem({
     <Link
       href={item.href}
       data-interactive
+      onClick={(e) => {
+        if (!requestNavigate(item.href)) e.preventDefault();
+      }}
       className={cn(
         "group relative flex items-center justify-between rounded-xl border border-transparent border-l-4 px-3 py-2 text-sm font-medium transition-all duration-300 ease-out",
         isActive
@@ -164,6 +169,7 @@ function NavLinkItem({
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { requestNavigate } = useUnsavedChanges();
   const router = useRouter();
   const {
     restaurant,
@@ -364,6 +370,10 @@ export function Sidebar() {
         <Link
           href={isPlatform ? "/platform" : "/dashboard"}
           className="group flex items-center gap-3"
+          onClick={(e) => {
+            const href = isPlatform ? "/platform" : "/dashboard";
+            if (!requestNavigate(href)) e.preventDefault();
+          }}
         >
           {isPlatform ? (
             <ServoraLogo size={40} />

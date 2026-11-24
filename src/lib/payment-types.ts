@@ -57,3 +57,16 @@ export function paymentMethodLabel(method?: string | null): string {
       return method || "—";
   }
 }
+
+/** Till / waiter methods admin has switched on (Cash always allowed). */
+export function tillEligibleMethods(
+  settings?: Partial<RestaurantPaymentSettings> | null
+): string[] {
+  if (!settings) return ["cod"];
+  const methods = ["cod"];
+  if (settings.jazzcash_enabled) methods.push("jazzcash");
+  if (settings.easypaisa_enabled) methods.push("easypaisa");
+  if (settings.jazzcash_transfer_enabled) methods.push("jazzcash_transfer");
+  if (settings.easypaisa_transfer_enabled) methods.push("easypaisa_transfer");
+  return methods;
+}
