@@ -81,7 +81,23 @@ function xhrFormUpload<T = unknown>(
         body = null;
       }
       if (status >= 200 && status < 300) {
+        if (!body || typeof body !== "object") {
+          reject(
+            new Error(
+              "Upload finished but the server returned an empty response. Refresh the page — if the APK URL is still blank, the file may be too large for the admin proxy."
+            )
+          );
+          return;
+        }
         resolve(body as T);
+        return;
+      }
+      if (status === 413) {
+        reject(
+          new Error(
+            "APK is too large for the admin upload proxy. Use a smaller build or host the file and paste the URL."
+          )
+        );
         return;
       }
       const detail =
@@ -128,6 +144,100 @@ function authHeaders(
     ...(rid ? { "X-Restaurant-Id": String(rid) } : {}),
     ...extra,
   };
+}
+
+/** ~3MB chunks stay under the Vercel serverless body limit. */
+const APK_CHUNK_BYTES = 3 * 1024 * 1024;
+
+async function xhrFormUploadAuth(
+  url: string,
+  form: FormData,
+  onProgress?: (progress: UploadProgress) => void
+) {
+  let token = getAccessToken() || "";
+  try {
+    return await xhrFormUpload(url, form, token, onProgress);
+  } catch (err) {
+    if (err instanceof Error && /upload failed \(401\)/i.test(err.message)) {
+      const next = await tryRefreshAccessToken();
+      if (next) {
+        return await xhrFormUpload(url, form, next, onProgress);
+      }
+      clearAuthStorage();
+    }
+    throw err;
+  }
+}
+
+async function uploadAndroidApkChunked(
+  id: number | string,
+  file: File,
+  opts: {
+    version?: string;
+    package_name?: string;
+    onProgress?: (progress: UploadProgress) => void;
+  }
+) {
+  const total = file.size;
+  if (total > 150 * 1024 * 1024) {
+    throw new Error("APK must be 150 MB or smaller.");
+  }
+  const totalChunks = Math.max(1, Math.ceil(total / APK_CHUNK_BYTES));
+  const uploadId =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `apk-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+  let uploadedBytes = 0;
+  const startedAt = performance.now();
+
+  for (let i = 0; i < totalChunks; i++) {
+    const start = i * APK_CHUNK_BYTES;
+    const end = Math.min(start + APK_CHUNK_BYTES, total);
+    const blob = file.slice(start, end);
+    const form = new FormData();
+    form.append("upload_id", uploadId);
+    form.append("chunk_index", String(i));
+    form.append("total_chunks", String(totalChunks));
+    form.append("total_size", String(total));
+    form.append("filename", file.name || "app.apk");
+    form.append("chunk", blob, `part-${i}.bin`);
+
+    const chunkUrl = `${API_BASE_URL}/platform/restaurants/${id}/android-apk-chunk/`;
+    await xhrFormUploadAuth(chunkUrl, form, (p) => {
+      const loaded = uploadedBytes + p.loaded;
+      const elapsed = Math.max((performance.now() - startedAt) / 1000, 0.05);
+      const bps = loaded / elapsed;
+      const remaining = Math.max(total - loaded, 0);
+      opts.onProgress?.({
+        loaded: Math.min(loaded, total),
+        total,
+        percent: Math.min(99, Math.round((loaded / total) * 100)),
+        bytesPerSecond: bps,
+        etaSeconds: bps > 500 ? remaining / bps : null,
+        phase: "uploading",
+      });
+    });
+    uploadedBytes = end;
+  }
+
+  opts.onProgress?.({
+    loaded: total,
+    total,
+    percent: 100,
+    bytesPerSecond: total / Math.max((performance.now() - startedAt) / 1000, 0.05),
+    etaSeconds: 0,
+    phase: "processing",
+  });
+
+  const completeBody: Record<string, string> = { upload_id: uploadId };
+  if (opts.version) completeBody.version = opts.version;
+  if (opts.package_name) completeBody.package_name = opts.package_name;
+
+  return fetchWithAuth(`/platform/restaurants/${id}/android-apk-complete/`, {
+    method: "POST",
+    body: JSON.stringify(completeBody),
+  });
 }
 
 export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
@@ -359,39 +469,14 @@ export const api = {
         }
   ) => {
     if ("file" in payload && payload.file) {
-      const buildForm = () => {
-        const form = new FormData();
-        form.append("file", payload.file);
-        if (payload.version) form.append("version", payload.version);
-        if (payload.package_name)
-          form.append("package_name", payload.package_name);
-        return form;
-      };
-      const url = `${API_BASE_URL}/platform/restaurants/${id}/android-apk/`;
       const onProgress =
         "onProgress" in payload ? payload.onProgress : undefined;
-
-      try {
-        return await xhrFormUpload(
-          url,
-          buildForm(),
-          getAccessToken() || "",
-          onProgress
-        );
-      } catch (err) {
-        // One refresh + retry for expired JWT at upload start
-        if (
-          err instanceof Error &&
-          /upload failed \(401\)/i.test(err.message)
-        ) {
-          const next = await tryRefreshAccessToken();
-          if (next) {
-            return await xhrFormUpload(url, buildForm(), next, onProgress);
-          }
-          clearAuthStorage();
-        }
-        throw err;
-      }
+      // Always chunk — Vercel proxy rejects ~4.5MB+ single bodies (100MB APKs).
+      return uploadAndroidApkChunked(id, payload.file, {
+        version: payload.version,
+        package_name: payload.package_name,
+        onProgress,
+      });
     }
     return fetchWithAuth(`/platform/restaurants/${id}/android-apk/`, {
       method: "POST",

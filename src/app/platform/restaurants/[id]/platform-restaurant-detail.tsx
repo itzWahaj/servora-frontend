@@ -128,11 +128,33 @@ export default function PlatformRestaurantDetail({
     return () => window.clearTimeout(timer);
   }, [user?.isPlatformAdmin, id, load]);
 
+  const applyApkFields = useCallback(
+    (data: Partial<PlatformRestaurant>) => {
+      setForm((prev) => ({
+        ...prev,
+        android_apk_url:
+          data.android_apk_url != null
+            ? String(data.android_apk_url)
+            : prev.android_apk_url,
+        android_app_version:
+          data.android_app_version != null && data.android_app_version !== ""
+            ? String(data.android_app_version)
+            : prev.android_app_version,
+        android_package_name:
+          data.android_package_name != null && data.android_package_name !== ""
+            ? String(data.android_package_name)
+            : prev.android_package_name,
+      }));
+    },
+    []
+  );
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
+      // Never send APK fields here — empty URL would wipe a successful upload.
       const updated = (await api.updatePlatformRestaurant(id, {
         name: form.name.trim(),
         phone: form.phone.trim(),
@@ -148,17 +170,9 @@ export default function PlatformRestaurantDetail({
         min_order_amount: form.min_order_amount
           ? Number(form.min_order_amount)
           : undefined,
-        android_apk_url: form.android_apk_url.trim(),
-        android_app_version: form.android_app_version.trim(),
-        android_package_name: form.android_package_name.trim(),
       })) as PlatformRestaurant;
       setRow(updated);
-      setForm((prev) => ({
-        ...prev,
-        android_apk_url: updated.android_apk_url || "",
-        android_app_version: updated.android_app_version || "",
-        android_package_name: updated.android_package_name || "",
-      }));
+      applyApkFields(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -170,18 +184,19 @@ export default function PlatformRestaurantDetail({
     setSaving(true);
     setError(null);
     try {
-      const updated = (await api.updatePlatformRestaurant(id, {
-        android_apk_url: form.android_apk_url.trim(),
+      const url = form.android_apk_url.trim();
+      const payload: Record<string, string> = {
         android_app_version: form.android_app_version.trim(),
         android_package_name: form.android_package_name.trim(),
-      })) as PlatformRestaurant;
+      };
+      // Only send URL when set — blank would erase the uploaded file URL.
+      if (url) payload.android_apk_url = url;
+      const updated = (await api.updatePlatformRestaurant(
+        id,
+        payload
+      )) as PlatformRestaurant;
       setRow(updated);
-      setForm((prev) => ({
-        ...prev,
-        android_apk_url: updated.android_apk_url || "",
-        android_app_version: updated.android_app_version || "",
-        android_package_name: updated.android_package_name || "",
-      }));
+      applyApkFields(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -191,6 +206,10 @@ export default function PlatformRestaurantDetail({
 
   const uploadApk = async (file: File | null) => {
     if (!file) return;
+    if (file.size > 150 * 1024 * 1024) {
+      setError("APK must be 150 MB or smaller.");
+      return;
+    }
     setApkUploading(true);
     setApkFileName(file.name);
     setApkProgress({
@@ -204,22 +223,35 @@ export default function PlatformRestaurantDetail({
     setError(null);
     try {
       // Don't send version/package — server reads them from the APK.
-      // Manual values are only for Save APK fields / URL paste.
       const updated = (await api.uploadPlatformAndroidApk(id, {
         file,
         onProgress: setApkProgress,
       })) as PlatformRestaurant;
-      setRow(updated);
-      setForm((prev) => ({
-        ...prev,
-        android_apk_url: updated.android_apk_url || "",
-        android_app_version:
-          updated.android_app_version || prev.android_app_version,
-        android_package_name:
-          updated.android_package_name || prev.android_package_name,
-      }));
+
+      let next = updated;
+      if (!next?.android_apk_url) {
+        // Response may omit URL after proxy quirks — reload from API.
+        next = (await api.getPlatformRestaurant(id)) as PlatformRestaurant;
+      }
+      if (!next?.android_apk_url) {
+        throw new Error(
+          "Upload finished but no APK URL was saved. Try pasting a hosted URL, or re-upload a smaller APK."
+        );
+      }
+      setRow(next);
+      applyApkFields(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "APK upload failed");
+      // Still refresh — file may have landed even if the proxy response was empty.
+      try {
+        const refreshed = (await api.getPlatformRestaurant(
+          id
+        )) as PlatformRestaurant;
+        setRow(refreshed);
+        applyApkFields(refreshed);
+      } catch {
+        /* ignore */
+      }
     } finally {
       setApkUploading(false);
       setApkProgress(null);
@@ -549,8 +581,9 @@ export default function PlatformRestaurantDetail({
         </h3>
         <p className="text-xs text-[#806D63]">
           Platform admin only. White-label build for this tenant — guest site
-          App menu uses this URL; leave blank to hide the download. Uploading an
-          APK auto-fills version and package name from the file when possible.
+          App menu uses this URL; leave blank to hide the download. Large APKs
+          (up to 150 MB) upload in chunks with live progress. Version / package
+          auto-fill when the file is under ~40 MB.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
@@ -632,7 +665,7 @@ export default function PlatformRestaurantDetail({
           </button>
           {form.android_apk_url ? (
             <a
-              href={form.android_apk_url}
+              href={mediaUrl(form.android_apk_url) || form.android_apk_url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A2018] underline-offset-2 hover:underline"
@@ -640,7 +673,11 @@ export default function PlatformRestaurantDetail({
               <ExternalLink className="h-3.5 w-3.5" />
               Open public download
             </a>
-          ) : null}
+          ) : (
+            <span className="text-[11px] font-medium text-[#806D63]">
+              No APK URL saved yet
+            </span>
+          )}
         </div>
 
         {apkUploading && apkProgress ? (
@@ -652,8 +689,8 @@ export default function PlatformRestaurantDetail({
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-[#806D63]">
                   {apkProgress.phase === "processing"
-                    ? "Upload complete — parsing APK metadata on server"
-                    : "Uploading to platform storage"}
+                    ? "Chunks uploaded — assembling APK on server"
+                    : `Uploading in chunks (${formatBytes(apkProgress.loaded)} so far)`}
                 </p>
               </div>
               <div className="text-right">
