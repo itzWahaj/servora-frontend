@@ -34,8 +34,14 @@ import {
 import { isCustomerSignedIn } from "@/lib/customer-session";
 import {
   getFulfillmentPrefs,
+  saveFulfillmentPrefs,
   type FulfillmentPrefs,
 } from "@/lib/fulfillment-prefs";
+import {
+  cityFromAddress,
+  isPostcode,
+  sanitizeCity,
+} from "@/lib/reverse-geocode";
 import { formatCurrency, cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { paymentMethodLabel } from "@/lib/payment-types";
@@ -142,13 +148,22 @@ export function OrderOnlineClient() {
     queueMicrotask(() => {
       const prefs = getFulfillmentPrefs(restaurant.id);
       if (prefs) {
-        setFulfillment(prefs);
-        setOrderType(prefs.orderType);
-        if (prefs.orderType === "delivery") {
+        const cityFallback =
+          cityFromAddress(links.address) || "Faisalabad";
+        const cleaned: FulfillmentPrefs = {
+          ...prefs,
+          city: sanitizeCity(prefs.city || cityFallback, cityFallback),
+        };
+        if (cleaned.city !== prefs.city) {
+          saveFulfillmentPrefs(restaurant.id, cleaned);
+        }
+        setFulfillment(cleaned);
+        setOrderType(cleaned.orderType);
+        if (cleaned.orderType === "delivery") {
           setNewAddress({
-            line1: prefs.address_line_1 || "",
-            line2: prefs.address_line_2 || "",
-            city: prefs.city || "Faisalabad",
+            line1: cleaned.address_line_1 || "",
+            line2: cleaned.address_line_2 || "",
+            city: cleaned.city || cityFallback,
           });
         }
         setFulfillOpen(false);
@@ -156,7 +171,7 @@ export function OrderOnlineClient() {
         setFulfillOpen(true);
       }
     });
-  }, [restaurant.id, restaurant.is_accepting_orders]);
+  }, [restaurant.id, restaurant.is_accepting_orders, links.address]);
 
   useEffect(() => {
     if (!isCustomerSignedIn()) return;
@@ -190,12 +205,17 @@ export function OrderOnlineClient() {
     restaurant.min_order_amount > 0 &&
     subtotal < restaurant.min_order_amount;
   const selectedAddress = addresses.find((a) => a.id === addressId);
+  const restaurantCity = cityFromAddress(links.address) || "Faisalabad";
+  const deliveryCity = sanitizeCity(
+    fulfillment?.city || newAddress.city || restaurantCity,
+    restaurantCity
+  );
   const fulfillmentSummary =
     orderType === "delivery"
       ? [
           fulfillment?.address_line_1 || newAddress.line1,
           fulfillment?.address_line_2 || newAddress.line2,
-          fulfillment?.city || newAddress.city,
+          isPostcode(deliveryCity) ? restaurantCity : deliveryCity,
         ]
           .filter(Boolean)
           .join(", ") || "Set delivery address"
@@ -309,9 +329,14 @@ export function OrderOnlineClient() {
           const created = await createCustomerAddress({
             address_line_1: newAddress.line1,
             address_line_2: newAddress.line2 || undefined,
-            city: newAddress.city || "City",
+            city: sanitizeCity(
+              newAddress.city || restaurantCity,
+              restaurantCity
+            ),
             label: "home",
             is_default: true,
+            latitude: fulfillment?.latitude ?? null,
+            longitude: fulfillment?.longitude ?? null,
           });
           deliveryAddressId = created.id;
           setAddresses((prev) => [...prev, created]);

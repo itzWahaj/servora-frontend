@@ -2,10 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 15;
 
+type PlaceLike = {
+  formattedAddress?: string;
+  street?: string;
+  streetNumber?: string;
+  name?: string;
+  district?: string;
+  subregion?: string;
+  city?: string;
+  region?: string;
+  country?: string;
+  postalCode?: string;
+};
+
 type Normalized = {
   city: string;
   address_line_1: string;
   address_line_2: string;
+  place: PlaceLike;
 };
 
 function first(...vals: (string | undefined | null)[]) {
@@ -23,13 +37,13 @@ function looksLikePostcode(value: string) {
 function cleanCity(value: string, preferred: string) {
   const v = value.trim();
   if (!v || looksLikePostcode(v)) return preferred || "Faisalabad";
-  // Never treat province/district-only labels as the delivery city when we have a preferred city
   const lower = v.toLowerCase();
   if (
     preferred &&
     (lower === "punjab" ||
       lower === "pakistan" ||
-      lower.includes("district"))
+      lower.includes("district") ||
+      lower.includes("jhang"))
   ) {
     return preferred;
   }
@@ -53,9 +67,10 @@ async function fromBigDataCloud(
     city?: string;
     locality?: string;
     principalSubdivision?: string;
+    countryName?: string;
     postcode?: string;
     localityInfo?: {
-      administrative?: { name?: string; order?: number; description?: string }[];
+      administrative?: { name?: string; description?: string }[];
       informative?: { name?: string; description?: string }[];
     };
   };
@@ -74,23 +89,33 @@ async function fromBigDataCloud(
       .filter((a) => /suburb|neighbourhood|quarter/i.test(a.description || ""))
       .map((a) => a.name)
   );
-
-  const roadish = first(
+  const road = first(
     ...infos
       .filter((i) => /road|street|path/i.test(i.description || ""))
       .map((i) => i.name)
   );
-
   const locality = first(data.city, data.locality);
-  const street = roadish || suburb || first(data.locality);
-  const area = roadish ? suburb : "";
+  const region = first(data.principalSubdivision);
 
-  if (!street && !locality) return null;
+  const place: PlaceLike = {
+    formattedAddress: [road || suburb, suburb, locality, region, data.countryName]
+      .filter(Boolean)
+      .join(", "),
+    street: road || undefined,
+    name: suburb || undefined,
+    district: suburb || undefined,
+    subregion: suburb || undefined,
+    city: locality || undefined,
+    region: region || undefined,
+    country: data.countryName,
+    postalCode: data.postcode,
+  };
 
   return {
     city: locality,
-    address_line_1: street || "Near current location",
-    address_line_2: area && area !== street ? area : "",
+    address_line_1: road || suburb || locality || "Near current location",
+    address_line_2: road && suburb ? suburb : "",
+    place,
   };
 }
 
@@ -117,13 +142,13 @@ async function fromNominatim(
 
   const data = (await res.json()) as {
     display_name?: string;
+    name?: string;
     address?: Record<string, string>;
   };
   const a = data.address || {};
   const road = first(a.road, a.pedestrian);
   const house = first(a.house_number);
-  const street = house && road ? `${house} ${road}` : road;
-  const area = first(
+  const suburb = first(
     a.suburb,
     a.neighbourhood,
     a.neighborhood,
@@ -131,31 +156,33 @@ async function fromNominatim(
     a.quarter,
     a.city_district
   );
-  // Never use postcode / county / state as city
   const locality = first(a.city, a.town, a.village, a.municipality);
 
-  let address_line_1 = street;
-  let address_line_2 = area;
-  if (!address_line_1 && area) {
-    address_line_1 = area;
-    address_line_2 = "";
-  }
-  if (!address_line_1 && data.display_name) {
-    const head = data.display_name.split(",")[0]?.trim() || "";
-    if (head && !looksLikePostcode(head)) address_line_1 = head;
-  }
+  const place: PlaceLike = {
+    formattedAddress: data.display_name,
+    street: road || undefined,
+    streetNumber: house || undefined,
+    name: first(data.name, suburb) || undefined,
+    district: suburb || undefined,
+    subregion: suburb || undefined,
+    city: locality || undefined,
+    region: first(a.state, a.county) || undefined,
+    country: a.country,
+    postalCode: a.postcode,
+  };
 
   return {
     city: locality,
-    address_line_1: address_line_1 || "Near current location",
-    address_line_2:
-      address_line_2 && address_line_2 !== address_line_1
-        ? address_line_2
-        : "",
+    address_line_1:
+      (house && road ? `${house} ${road}` : road) ||
+      suburb ||
+      "Near current location",
+    address_line_2: road && suburb ? suburb : "",
+    place,
   };
 }
 
-/** Same-origin proxy + normalized English address fields. */
+/** Same-origin proxy — returns normalized fields + mobile-shaped `place`. */
 export async function GET(req: NextRequest) {
   const lat = req.nextUrl.searchParams.get("lat");
   const lon = req.nextUrl.searchParams.get("lon");
@@ -183,6 +210,16 @@ export async function GET(req: NextRequest) {
       city,
       address_line_1: primary.address_line_1,
       address_line_2: primary.address_line_2,
+      place: {
+        ...primary.place,
+        city: cleanCity(primary.place.city || "", preferred || "Faisalabad"),
+        // Keep postcode off city labels
+        postalCode: looksLikePostcode(primary.place.postalCode || "")
+          ? primary.place.postalCode
+          : primary.place.postalCode,
+      },
+      latitude: Number(lat),
+      longitude: Number(lon),
     });
   } catch {
     return NextResponse.json(

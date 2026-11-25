@@ -9,7 +9,13 @@ import {
   saveFulfillmentPrefs,
   type FulfillmentPrefs,
 } from "@/lib/fulfillment-prefs";
-import { cityFromAddress, reverseGeocode } from "@/lib/reverse-geocode";
+import {
+  cityFromAddress,
+  isPostcode,
+  reverseGeocode,
+  roundCoord,
+  sanitizeCity,
+} from "@/lib/reverse-geocode";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -34,8 +40,7 @@ export function FulfillmentGateModal({
   required = false,
 }: Props) {
   const { restaurant, links } = useTenantPublic();
-  const defaultCity =
-    cityFromAddress(links.address) || "Faisalabad";
+  const defaultCity = cityFromAddress(links.address) || "Faisalabad";
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("delivery");
   const [city, setCity] = useState(defaultCity);
   const [line1, setLine1] = useState("");
@@ -44,6 +49,7 @@ export function FulfillmentGateModal({
     latitude: number | null;
     longitude: number | null;
   }>({ latitude: null, longitude: null });
+  const [approximate, setApproximate] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -67,8 +73,14 @@ export function FulfillmentGateModal({
     setError("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const latitude = pos.coords.latitude;
-        const longitude = pos.coords.longitude;
+        // Same as mobile: Decimal(9,6) for the backend
+        const latitude = roundCoord(pos.coords.latitude);
+        const longitude = roundCoord(pos.coords.longitude);
+        if (latitude == null || longitude == null) {
+          setGeoBusy(false);
+          setError("Could not read GPS coordinates");
+          return;
+        }
         setCoords({ latitude, longitude });
         void (async () => {
           try {
@@ -77,14 +89,25 @@ export function FulfillmentGateModal({
               longitude,
               defaultCity
             );
-            // City always follows the restaurant delivery city — GPS/OSM often mislabels PK districts/postcodes
-            setCity(defaultCity);
+            setCoords({
+              latitude: place.latitude,
+              longitude: place.longitude,
+            });
+            setCity(sanitizeCity(place.city, defaultCity));
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
+            setApproximate(place.approximate);
+            if (place.approximate) {
+              setError(
+                "Approximate address from your pin — edit street if needed"
+              );
+            }
           } catch {
             setCity(defaultCity);
-            setLine1("Near current location");
-            setError("Got your pin — enter street / area if needed");
+            setLine1(`Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+            setLine2("");
+            setApproximate(true);
+            setError("Pinned your GPS — enter street / area if needed");
           } finally {
             setGeoBusy(false);
           }
@@ -92,7 +115,9 @@ export function FulfillmentGateModal({
       },
       () => {
         setGeoBusy(false);
-        setError("Could not read your location — allow location access and try again");
+        setError(
+          "Could not read your location — allow location access and try again"
+        );
       },
       {
         enableHighAccuracy: true,
@@ -109,14 +134,22 @@ export function FulfillmentGateModal({
         setError("Enter a street address for delivery");
         return;
       }
-      if (!city.trim()) {
+      const safeCity = sanitizeCity(city, defaultCity);
+      if (!safeCity.trim()) {
         setError("Enter your city");
+        return;
+      }
+      if (isPostcode(safeCity)) {
+        setError("City cannot be a postal code");
         return;
       }
     }
     const prefs: FulfillmentPrefs = {
       orderType,
-      city: city.trim() || "Faisalabad",
+      city:
+        orderType === "delivery"
+          ? sanitizeCity(city, defaultCity)
+          : defaultCity,
       address_line_1:
         orderType === "delivery"
           ? line1.trim()
@@ -216,6 +249,12 @@ export function FulfillmentGateModal({
               <Crosshair className="h-3.5 w-3.5" />
               {geoBusy ? "Finding you…" : "Use current location"}
             </button>
+            {coords.latitude != null && coords.longitude != null ? (
+              <p className="text-center text-[10px] font-medium text-[#806D63]">
+                Pin {coords.latitude.toFixed(6)}, {coords.longitude.toFixed(6)}
+                {approximate ? " · approximate" : ""}
+              </p>
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-[11px] font-semibold text-[#3A2018]">
                 City
