@@ -26,11 +26,16 @@ import {
   type PaymentMethodsPayload,
 } from "@/lib/customer-order-api";
 import { isCustomerSignedIn } from "@/lib/customer-session";
+import {
+  getFulfillmentPrefs,
+  type FulfillmentPrefs,
+} from "@/lib/fulfillment-prefs";
 import { formatCurrency, cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { paymentMethodLabel } from "@/lib/payment-types";
 import type { MenuItem, OrderAddress, PaymentMethod } from "@/types";
 import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
+import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
 type Step = "menu" | "checkout" | "done";
@@ -55,6 +60,10 @@ export function OrderOnlineClient() {
   const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const [step, setStep] = useState<Step>("menu");
   const [authOpen, setAuthOpen] = useState(false);
+  const [fulfillOpen, setFulfillOpen] = useState(false);
+  const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
+    null
+  );
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
   const [addresses, setAddresses] = useState<OrderAddress[]>([]);
@@ -117,6 +126,26 @@ export function OrderOnlineClient() {
       if (p.methods[0]) setPaymentMethod(p.methods[0]);
     });
   }, [restaurant.slug]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      const prefs = getFulfillmentPrefs(restaurant.id);
+      if (prefs) {
+        setFulfillment(prefs);
+        setOrderType(prefs.orderType);
+        if (prefs.orderType === "delivery") {
+          setNewAddress({
+            line1: prefs.address_line_1 || "",
+            line2: prefs.address_line_2 || "",
+            city: prefs.city || "Faisalabad",
+          });
+        }
+        setFulfillOpen(false);
+      } else if (restaurant.is_accepting_orders) {
+        setFulfillOpen(true);
+      }
+    });
+  }, [restaurant.id, restaurant.is_accepting_orders]);
 
   useEffect(() => {
     if (!isCustomerSignedIn()) return;
@@ -454,28 +483,49 @@ export function OrderOnlineClient() {
     </div>
   );
 
+  const applyFulfillment = (prefs: FulfillmentPrefs) => {
+    setFulfillment(prefs);
+    setOrderType(prefs.orderType);
+    if (prefs.orderType === "delivery") {
+      setNewAddress({
+        line1: prefs.address_line_1 || "",
+        line2: prefs.address_line_2 || "",
+        city: prefs.city || "Faisalabad",
+      });
+      setAddressId(null);
+    }
+    setFulfillOpen(false);
+  };
+
   return (
-    <div className="min-h-screen bg-[#FFFCF7] text-[#2B1A15]">
+    <div className="min-h-screen overflow-x-hidden bg-[#FFFCF7] text-[#2B1A15]">
       <header className="sticky top-0 z-40 border-b border-[#E9DED5] bg-[#FFFCF7]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href={basePath}
-              className="rounded-full border border-[#E9DED5] bg-white p-2"
+              className="shrink-0 rounded-full border border-[#E9DED5] bg-white p-2"
               aria-label="Back"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
-                Order online
-              </p>
-              <h1 className="font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
+            <div className="min-w-0">
+              <h1 className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
                 {restaurant.name}
               </h1>
+              <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
+                Get food
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFulfillOpen(true)}
+              className="hidden rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold capitalize sm:inline-flex"
+            >
+              {orderType}
+            </button>
             {customer ? (
               <button
                 type="button"
@@ -484,10 +534,12 @@ export function OrderOnlineClient() {
                   setCustomer(null);
                   setAddresses([]);
                 }}
-                className="hidden items-center gap-1 rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold sm:inline-flex"
+                className="hidden max-w-[9rem] items-center gap-1 truncate rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold sm:inline-flex"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                {customer.full_name || customer.email}
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {customer.full_name || customer.email}
+                </span>
               </button>
             ) : (
               <button
@@ -495,7 +547,7 @@ export function OrderOnlineClient() {
                 onClick={() => setAuthOpen(true)}
                 className="rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold"
               >
-                Sign in
+                Account
               </button>
             )}
             <button
@@ -510,18 +562,18 @@ export function OrderOnlineClient() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]">
-        <div>
+      <div className="mx-auto grid max-w-6xl gap-6 overflow-x-hidden px-4 py-6 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0">
           {step === "menu" ? (
             <>
-              <div className="lounge-scroll -mx-4 flex gap-2 overflow-x-auto px-4 pb-3">
+              <div className="mb-4 flex flex-wrap gap-2">
                 {activeCategories.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setCategoryId(c.id)}
                     className={cn(
-                      "shrink-0 rounded-full px-4 py-2 text-xs font-bold transition",
+                      "rounded-full px-3.5 py-2 text-xs font-bold transition",
                       effectiveCategory === c.id
                         ? "bg-[#3A2018] text-white"
                         : "border border-[#E9DED5] bg-white text-[#3A2018]"
@@ -890,6 +942,17 @@ export function OrderOnlineClient() {
         onAuthenticated={(p) => void afterAuth(p)}
         restaurantName={restaurant.name}
         restaurantId={restaurant.id}
+        fulfillment={fulfillment}
+        pickupAddressFallback={
+          links.address || `Pickup at ${restaurant.name}`
+        }
+      />
+
+      <FulfillmentGateModal
+        open={fulfillOpen}
+        required={!fulfillment}
+        onClose={() => setFulfillOpen(false)}
+        onComplete={applyFulfillment}
       />
     </div>
   );

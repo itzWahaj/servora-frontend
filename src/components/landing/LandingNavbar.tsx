@@ -168,23 +168,6 @@ export function LandingNavbar({ className }: { className?: string }) {
                 >
                   Menu
                 </NavTextButton>
-                {canOrder ? (
-                  <Link
-                    href={`${basePath}/order`}
-                    onMouseEnter={() => setActive(null)}
-                    className="group relative inline-flex items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-sm font-medium leading-none text-[#2B1A15]/80 outline-none transition-colors hover:text-[#2B1A15]"
-                  >
-                    Order
-                    {itemCount > 0 ? (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D9A51C] px-1 text-[10px] font-bold text-[#1A100C]">
-                        {itemCount > 99 ? "99+" : itemCount}
-                      </span>
-                    ) : (
-                      <ShoppingBag className="h-3.5 w-3.5 opacity-50 transition group-hover:opacity-100" />
-                    )}
-                    <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-[#D9A51C] transition-transform duration-300 ease-out group-hover:scale-x-100" />
-                  </Link>
-                ) : null}
               </div>
 
               <Link
@@ -225,7 +208,7 @@ export function LandingNavbar({ className }: { className?: string }) {
                 </motion.span>
               </Link>
 
-              <div className="flex items-center justify-start gap-2 sm:gap-4">
+              <div className="flex items-center justify-start gap-2 sm:gap-3">
                 <MenuItem setActive={setActive} active={active} item="Visit">
                   <DropdownItem
                     href="#hours"
@@ -283,6 +266,22 @@ export function LandingNavbar({ className }: { className?: string }) {
                       }
                     />
                   </MenuItem>
+                ) : null}
+
+                {canOrder ? (
+                  <Link
+                    href={`${basePath}/order`}
+                    onMouseEnter={() => setActive(null)}
+                    className="relative inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-3 py-1.5 text-xs font-bold text-[#1A100C] shadow-sm transition hover:brightness-105 sm:px-3.5 sm:text-sm"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Get food
+                    {itemCount > 0 ? (
+                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A100C] px-1 text-[10px] font-bold text-[#D9A51C]">
+                        {itemCount > 99 ? "99+" : itemCount}
+                      </span>
+                    ) : null}
+                  </Link>
                 ) : null}
               </div>
             </div>

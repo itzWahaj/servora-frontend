@@ -122,7 +122,7 @@ export function LandingFooter() {
                 href={`${basePath}/order`}
                 className="transition hover:text-[#D9A51C]"
               >
-                Order online
+                Get food
               </Link>
             ) : null}
             {links.map((link) => (

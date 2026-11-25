@@ -245,6 +245,45 @@ export async function customerLoginWithGoogle(input: {
   saveCustomerTokens(data.access, data.refresh);
 }
 
+export async function customerGuestCheckout(input: {
+  restaurantId: number;
+  full_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2?: string;
+  city: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}): Promise<OrderAddress> {
+  const body: Record<string, unknown> = {
+    restaurant_id: input.restaurantId,
+    full_name: input.full_name.trim(),
+    phone: input.phone.trim(),
+    address_line_1: input.address_line_1.trim(),
+    city: input.city.trim() || "City",
+    label: "other",
+  };
+  if (input.address_line_2?.trim()) {
+    body.address_line_2 = input.address_line_2.trim();
+  }
+  if (input.latitude != null && Number.isFinite(input.latitude)) {
+    body.latitude = Number(input.latitude.toFixed(6));
+  }
+  if (input.longitude != null && Number.isFinite(input.longitude)) {
+    body.longitude = Number(input.longitude.toFixed(6));
+  }
+  const data = await customerFetch<{
+    access: string;
+    refresh: string;
+    address: Record<string, unknown>;
+  }>("/accounts/guest-checkout/", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  saveCustomerTokens(data.access, data.refresh);
+  return mapAddress(data.address);
+}
+
 export async function customerLogout(): Promise<void> {
   clearCustomerTokens();
 }

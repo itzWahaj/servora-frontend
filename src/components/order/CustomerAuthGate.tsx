@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
 import {
+  customerGuestCheckout,
   customerLogin,
   customerLoginWithGoogle,
   customerRegister,
@@ -14,10 +15,11 @@ import {
   isGoogleSignInConfigured,
   mountGoogleSignInButton,
 } from "@/lib/google-sign-in";
+import type { FulfillmentPrefs } from "@/lib/fulfillment-prefs";
 import { PasswordInput } from "@/components/ui/password-input";
 import { cn } from "@/lib/utils";
 
-type Mode = "login" | "register";
+type Mode = "guest" | "login" | "register";
 
 type Props = {
   open: boolean;
@@ -25,6 +27,8 @@ type Props = {
   onAuthenticated: (profile: CustomerProfile) => void;
   restaurantName: string;
   restaurantId: number;
+  fulfillment: FulfillmentPrefs | null;
+  pickupAddressFallback: string;
 };
 
 const field =
@@ -36,8 +40,10 @@ export function CustomerAuthGate({
   onAuthenticated,
   restaurantName,
   restaurantId,
+  fulfillment,
+  pickupAddressFallback,
 }: Props) {
-  const [mode, setMode] = useState<Mode>("register");
+  const [mode, setMode] = useState<Mode>("guest");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -55,7 +61,7 @@ export function CustomerAuthGate({
   }, [onAuthenticated, onClose]);
 
   useEffect(() => {
-    if (!open || !googleConfigured) return;
+    if (!open || !googleConfigured || mode === "guest") return;
     const el = googleBtnRef.current;
     if (!el) return;
     let cancelled = false;
@@ -87,7 +93,7 @@ export function CustomerAuthGate({
     return () => {
       cancelled = true;
     };
-  }, [open, googleConfigured, restaurantId]);
+  }, [open, googleConfigured, restaurantId, mode]);
 
   if (!open) return null;
 
@@ -96,7 +102,30 @@ export function CustomerAuthGate({
     setError("");
     setBusy(true);
     try {
-      if (mode === "register") {
+      if (mode === "guest") {
+        if (!fullName.trim()) throw new Error("Enter your name");
+        if (!phone.trim()) throw new Error("Enter your phone");
+        const isDelivery = fulfillment?.orderType === "delivery";
+        const addressLine =
+          (isDelivery
+            ? fulfillment?.address_line_1
+            : pickupAddressFallback) || pickupAddressFallback;
+        if (addressLine.trim().length < 5) {
+          throw new Error("Add a delivery address first");
+        }
+        await customerGuestCheckout({
+          restaurantId,
+          full_name: fullName,
+          phone,
+          address_line_1: addressLine,
+          address_line_2: isDelivery
+            ? fulfillment?.address_line_2
+            : undefined,
+          city: fulfillment?.city || "Faisalabad",
+          latitude: isDelivery ? fulfillment?.latitude : null,
+          longitude: isDelivery ? fulfillment?.longitude : null,
+        });
+      } else if (mode === "register") {
         if (!fullName.trim()) throw new Error("Enter your name");
         await customerRegister({
           email,
@@ -119,7 +148,7 @@ export function CustomerAuthGate({
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[90] flex items-end justify-center overflow-x-hidden sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Close"
@@ -132,7 +161,7 @@ export function CustomerAuthGate({
         aria-labelledby="customer-auth-title"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[#E9DED5] bg-[#FFFCF7] shadow-2xl sm:rounded-3xl"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden overflow-x-hidden rounded-t-3xl border border-[#E9DED5] bg-[#FFFCF7] shadow-2xl sm:rounded-3xl"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[#E9DED5] px-5 py-4">
           <div>
@@ -143,10 +172,16 @@ export function CustomerAuthGate({
               id="customer-auth-title"
               className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold text-[#2B1A15]"
             >
-              {mode === "login" ? "Sign in" : "Create account"}
+              {mode === "guest"
+                ? "Continue as guest"
+                : mode === "login"
+                  ? "Sign in"
+                  : "Create account"}
             </h2>
             <p className="mt-1 text-xs text-[#806D63]">
-              Required before placing an order — same as the app.
+              {mode === "guest"
+                ? "Name and phone only — no password needed."
+                : "Same account as the app."}
             </p>
           </div>
           <button
@@ -158,8 +193,8 @@ export function CustomerAuthGate({
           </button>
         </header>
 
-        <div className="flex gap-1 border-b border-[#E9DED5] px-5 pt-3">
-          {(["register", "login"] as const).map((m) => (
+        <div className="flex flex-wrap gap-1 border-b border-[#E9DED5] px-3 pt-3 sm:px-5">
+          {(["guest", "register", "login"] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -168,19 +203,23 @@ export function CustomerAuthGate({
                 setError("");
               }}
               className={cn(
-                "flex-1 rounded-t-xl px-3 py-2.5 text-sm font-semibold transition",
+                "rounded-t-xl px-3 py-2.5 text-sm font-semibold transition",
                 mode === m
                   ? "bg-white text-[#2B1A15] shadow-[0_-1px_0_#E9DED5]"
                   : "text-[#806D63] hover:text-[#2B1A15]"
               )}
             >
-              {m === "register" ? "Register" : "Sign in"}
+              {m === "guest"
+                ? "Guest"
+                : m === "register"
+                  ? "Register"
+                  : "Sign in"}
             </button>
           ))}
         </div>
 
         <form onSubmit={submit} className="space-y-3 overflow-y-auto px-5 py-5">
-          {googleConfigured ? (
+          {mode !== "guest" && googleConfigured ? (
             <>
               <div
                 ref={googleBtnRef}
@@ -199,7 +238,7 @@ export function CustomerAuthGate({
             </>
           ) : null}
 
-          {mode === "register" ? (
+          {mode === "guest" || mode === "register" ? (
             <>
               <label className="block text-xs font-semibold text-[#3A2018]">
                 Full name
@@ -219,32 +258,38 @@ export function CustomerAuthGate({
                   onChange={(e) => setPhone(e.target.value)}
                   autoComplete="tel"
                   placeholder="03xxxxxxxxx"
+                  required={mode === "guest"}
                 />
               </label>
             </>
           ) : null}
-          <label className="block text-xs font-semibold text-[#3A2018]">
-            Email
-            <input
-              type="email"
-              className={field}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </label>
-          <PasswordInput
-            label="Password"
-            className={field}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
-            required
-            minLength={8}
-          />
+
+          {mode !== "guest" ? (
+            <>
+              <label className="block text-xs font-semibold text-[#3A2018]">
+                Email
+                <input
+                  type="email"
+                  className={field}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </label>
+              <PasswordInput
+                label="Password"
+                className={field}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                required
+                minLength={8}
+              />
+            </>
+          ) : null}
 
           {error ? (
             <p className="rounded-xl bg-[#D9362B]/10 px-3 py-2 text-xs font-medium text-[#D9362B]">
@@ -259,9 +304,11 @@ export function CustomerAuthGate({
           >
             {busy
               ? "Please wait…"
-              : mode === "login"
-                ? "Sign in"
-                : "Create account"}
+              : mode === "guest"
+                ? "Continue as guest"
+                : mode === "login"
+                  ? "Sign in"
+                  : "Create account"}
           </button>
         </form>
       </motion.div>
