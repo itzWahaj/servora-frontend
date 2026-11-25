@@ -209,6 +209,22 @@ export function LandingNavbar({ className }: { className?: string }) {
               </Link>
 
               <div className="flex items-center justify-start gap-2 sm:gap-3">
+                {canOrder ? (
+                  <Link
+                    href={`${basePath}/order`}
+                    onMouseEnter={() => setActive(null)}
+                    className="relative inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[#1A100C] shadow-sm transition hover:brightness-105 sm:px-3.5 sm:text-sm"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Get food
+                    {itemCount > 0 ? (
+                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A100C] px-1 text-[10px] font-bold text-[#D9A51C]">
+                        {itemCount > 99 ? "99+" : itemCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                ) : null}
+
                 <MenuItem setActive={setActive} active={active} item="Visit">
                   <DropdownItem
                     href="#hours"
@@ -266,22 +282,6 @@ export function LandingNavbar({ className }: { className?: string }) {
                       }
                     />
                   </MenuItem>
-                ) : null}
-
-                {canOrder ? (
-                  <Link
-                    href={`${basePath}/order`}
-                    onMouseEnter={() => setActive(null)}
-                    className="relative inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-3 py-1.5 text-xs font-bold text-[#1A100C] shadow-sm transition hover:brightness-105 sm:px-3.5 sm:text-sm"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    Get food
-                    {itemCount > 0 ? (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A100C] px-1 text-[10px] font-bold text-[#D9A51C]">
-                        {itemCount > 99 ? "99+" : itemCount}
-                      </span>
-                    ) : null}
-                  </Link>
                 ) : null}
               </div>
             </div>
