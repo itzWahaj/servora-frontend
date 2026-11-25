@@ -77,15 +77,14 @@ export function FulfillmentGateModal({
               longitude,
               defaultCity
             );
-            setCity(place.city);
+            // City always follows the restaurant delivery city — GPS/OSM often mislabels PK districts/postcodes
+            setCity(defaultCity);
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
           } catch {
             setCity(defaultCity);
-            setLine1(
-              `Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
-            );
-            setError("Got your pin — enter street details if needed");
+            setLine1("Near current location");
+            setError("Got your pin — enter street / area if needed");
           } finally {
             setGeoBusy(false);
           }
@@ -93,9 +92,13 @@ export function FulfillmentGateModal({
       },
       () => {
         setGeoBusy(false);
-        setError("Could not read your location");
+        setError("Could not read your location — allow location access and try again");
       },
-      { enableHighAccuracy: true, timeout: 12000 }
+      {
+        enableHighAccuracy: true,
+        timeout: 20000,
+        maximumAge: 0,
+      }
     );
   };
 
