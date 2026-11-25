@@ -9,7 +9,7 @@ import {
   saveFulfillmentPrefs,
   type FulfillmentPrefs,
 } from "@/lib/fulfillment-prefs";
-import { reverseGeocode } from "@/lib/reverse-geocode";
+import { cityFromAddress, reverseGeocode } from "@/lib/reverse-geocode";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -34,8 +34,10 @@ export function FulfillmentGateModal({
   required = false,
 }: Props) {
   const { restaurant, links } = useTenantPublic();
+  const defaultCity =
+    cityFromAddress(links.address) || "Faisalabad";
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("delivery");
-  const [city, setCity] = useState("Faisalabad");
+  const [city, setCity] = useState(defaultCity);
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
   const [coords, setCoords] = useState<{
@@ -70,11 +72,16 @@ export function FulfillmentGateModal({
         setCoords({ latitude, longitude });
         void (async () => {
           try {
-            const place = await reverseGeocode(latitude, longitude);
+            const place = await reverseGeocode(
+              latitude,
+              longitude,
+              defaultCity
+            );
             setCity(place.city);
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
           } catch {
+            setCity(defaultCity);
             setLine1(
               `Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
             );

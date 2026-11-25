@@ -514,7 +514,7 @@ export function OrderOnlineClient() {
                 {restaurant.name}
               </h1>
               <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
-                Get food
+                Order now
               </p>
             </div>
           </div>

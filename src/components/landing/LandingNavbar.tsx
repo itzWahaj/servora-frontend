@@ -9,14 +9,12 @@ import {
   Download,
   MapPin,
   Clock3,
-  ShoppingBag,
   Sparkles,
   Users,
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
 import { cn } from "@/lib/utils";
 import { useTenantPublic } from "@/lib/tenant-public-context";
-import { useCustomerCart } from "@/lib/customer-cart";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -77,12 +75,10 @@ function isRemoteLogo(url: string) {
 
 export function LandingNavbar({ className }: { className?: string }) {
   const { restaurant, links, basePath } = useTenantPublic();
-  const { itemCount } = useCustomerCart();
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
-  const canOrder = restaurant.is_accepting_orders;
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 40);
@@ -208,23 +204,7 @@ export function LandingNavbar({ className }: { className?: string }) {
                 </motion.span>
               </Link>
 
-              <div className="flex items-center justify-start gap-2 sm:gap-3">
-                {canOrder ? (
-                  <Link
-                    href={`${basePath}/order`}
-                    onMouseEnter={() => setActive(null)}
-                    className="relative inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[#1A100C] shadow-sm transition hover:brightness-105 sm:px-3.5 sm:text-sm"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    Get food
-                    {itemCount > 0 ? (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A100C] px-1 text-[10px] font-bold text-[#D9A51C]">
-                        {itemCount > 99 ? "99+" : itemCount}
-                      </span>
-                    ) : null}
-                  </Link>
-                ) : null}
-
+              <div className="flex items-center justify-start gap-2 sm:gap-4">
                 <MenuItem setActive={setActive} active={active} item="Visit">
                   <DropdownItem
                     href="#hours"

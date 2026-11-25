@@ -13,6 +13,7 @@ type NominatimAddress = {
   suburb?: string;
   neighbourhood?: string;
   residential?: string;
+  quarter?: string;
   city_district?: string;
   city?: string;
   town?: string;
@@ -35,9 +36,24 @@ function first(...vals: (string | undefined)[]) {
   return "";
 }
 
+/** Pull city from a freeform restaurant address like "…, Faisalabad". */
+export function cityFromAddress(address?: string | null): string {
+  if (!address?.trim()) return "";
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts[parts.length - 1] || "";
+}
+
+function samePlace(a: string, b: string) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 export async function reverseGeocode(
   latitude: number,
-  longitude: number
+  longitude: number,
+  preferredCity?: string
 ): Promise<ReverseGeocodeResult> {
   const url = `/api/geocode/reverse?lat=${encodeURIComponent(String(latitude))}&lon=${encodeURIComponent(String(longitude))}`;
   const res = await fetch(url, { cache: "no-store" });
@@ -45,30 +61,49 @@ export async function reverseGeocode(
 
   const data = (await res.json()) as NominatimResponse;
   const a = data.address || {};
+
+  // Never use county/state as city — in Pakistan that is often the wrong district (e.g. Jhang).
+  const locality = first(a.city, a.town, a.village, a.municipality);
+  const preferred = preferredCity?.trim() || "";
+  const city = preferred || locality || "Faisalabad";
+
   const road = first(a.road, a.pedestrian);
   const house = first(a.house_number);
-  const street = house && road ? `${house} ${road}` : road || house;
+  const street = house && road ? `${house} ${road}` : road;
+
   const area = first(
     a.suburb,
     a.neighbourhood,
     a.residential,
+    a.quarter,
     a.city_district
   );
-  const city = first(
-    a.city,
-    a.town,
-    a.village,
-    a.municipality,
-    a.county,
-    a.state
-  );
+
+  let address_line_1 = street;
+  let address_line_2 = area;
+
+  // If OSM has no road, use area for street once — don't duplicate into both fields
+  if (!address_line_1 && area) {
+    address_line_1 = area;
+    address_line_2 = "";
+  }
+
+  if (!address_line_1 && data.display_name) {
+    const head = data.display_name.split(",")[0]?.trim() || "";
+    if (head && !samePlace(head, city)) address_line_1 = head;
+  }
+
+  if (!address_line_1) {
+    address_line_1 = "Near current location";
+  }
+
+  if (address_line_2 && samePlace(address_line_1, address_line_2)) {
+    address_line_2 = "";
+  }
 
   return {
-    city: city || "Faisalabad",
-    address_line_1:
-      street ||
-      (data.display_name ? data.display_name.split(",")[0]?.trim() : "") ||
-      "Current location",
-    address_line_2: area,
+    city,
+    address_line_1,
+    address_line_2,
   };
 }

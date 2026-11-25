@@ -17,13 +17,15 @@ export async function GET(req: NextRequest) {
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("lat", lat);
   url.searchParams.set("lon", lon);
-  url.searchParams.set("zoom", "18");
+  // City / suburb level — house-level zoom often mis-tags PK districts
+  url.searchParams.set("zoom", "16");
   url.searchParams.set("addressdetails", "1");
 
   try {
     const upstream = await fetch(url.toString(), {
       headers: {
         Accept: "application/json",
+        "Accept-Language": "en",
         "User-Agent": "FoodiesLoungeAdmin/1.0 (order-fulfillment)",
       },
       cache: "no-store",

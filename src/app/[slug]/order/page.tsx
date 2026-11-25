@@ -21,11 +21,11 @@ export async function generateMetadata({
   try {
     const restaurant = await fetchPublicRestaurant(slug);
     return {
-      title: `Get food — ${restaurant.name}`,
+      title: `Order now — ${restaurant.name}`,
       description: `Pickup & delivery from ${restaurant.name}`,
     };
   } catch {
-    return { title: "Get food" };
+    return { title: "Order now" };
   }
 }
 

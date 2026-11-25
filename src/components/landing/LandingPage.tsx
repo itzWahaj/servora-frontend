@@ -13,7 +13,6 @@ import { LandingTeam } from "./LandingTeam";
 import { LandingVisit } from "./LandingVisit";
 import { LandingFooter } from "./LandingFooter";
 import { LandingReveal } from "./LandingReveal";
-import { CustomerCartProvider } from "@/lib/customer-cart";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import { hasFulfillmentPrefs } from "@/lib/fulfillment-prefs";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
@@ -30,7 +29,7 @@ export function LandingPage() {
   }, [restaurant.id, restaurant.is_accepting_orders]);
 
   return (
-    <CustomerCartProvider restaurantId={restaurant.id}>
+    <>
       <main className="min-h-screen overflow-x-clip bg-[#FFFCF7] text-[#2B1A15]">
         <LandingNavbar />
         <LandingHero />
@@ -65,6 +64,6 @@ export function LandingPage() {
           router.push(`${basePath}/order`);
         }}
       />
-    </CustomerCartProvider>
+    </>
   );
 }

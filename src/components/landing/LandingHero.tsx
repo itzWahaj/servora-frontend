@@ -209,7 +209,7 @@ export function LandingHero() {
           >
             {canOrder ? (
               <HeroCta href={`${basePath}/order`} primary>
-                Get food
+                Order now
               </HeroCta>
             ) : null}
             <HeroCta
