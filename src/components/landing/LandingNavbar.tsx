@@ -251,8 +251,8 @@ export function LandingNavbar({ className }: { className?: string }) {
                       title="Download Android APK"
                       description={
                         links.apkVersion
-                          ? `Version ${links.apkVersion}`
-                          : "Install the guest app"
+                          ? `v${links.apkVersion} · If Play Protect blocks it, tap Install anyway`
+                          : "If Play Protect blocks it, tap Install anyway"
                       }
                       icon={<Download className="h-4 w-4" />}
                       download={

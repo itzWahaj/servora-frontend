@@ -583,7 +583,9 @@ export default function PlatformRestaurantDetail({
           Platform admin only. White-label build for this tenant — guest site
           App menu uses this URL; leave blank to hide the download. APKs up to
           512 MB upload in chunks with live progress; version and package name
-          are read from the APK automatically when possible.
+          are read from the APK automatically when possible. Sideloaded APKs
+          often trigger Google Play Protect — guests must tap “Install anyway”
+          (Play Store listing removes that warning).
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
