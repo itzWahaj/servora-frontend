@@ -68,23 +68,23 @@ export const MaskContainer = ({
         {revealText}
       </div>
 
-      {/* Circular spotlight — Webkit* props required or text leaks outside the mask */}
+      {/* Circular spotlight — Webkit* needed at runtime; cast because Motion types omit them */}
       <motion.div
         className="pointer-events-none absolute inset-0 z-10 flex h-full w-full items-center justify-center bg-[#1A100C] [mask-image:url(/mask.svg)] [mask-repeat:no-repeat] [mask-size:40px] [-webkit-mask-image:url(/mask.svg)] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:40px]"
-        animate={{
-          WebkitMaskPosition: `${mousePosition.x - maskSize / 2}px ${
-            mousePosition.y - maskSize / 2
-          }px`,
-          WebkitMaskSize: `${maskSize}px`,
-          maskPosition: `${mousePosition.x - maskSize / 2}px ${
-            mousePosition.y - maskSize / 2
-          }px`,
-          maskSize: `${maskSize}px`,
-        }}
+        animate={
+          {
+            maskPosition: `${mousePosition.x - maskSize / 2}px ${
+              mousePosition.y - maskSize / 2
+            }px`,
+            maskSize: `${maskSize}px`,
+            WebkitMaskPosition: `${mousePosition.x - maskSize / 2}px ${
+              mousePosition.y - maskSize / 2
+            }px`,
+            WebkitMaskSize: `${maskSize}px`,
+          } as never
+        }
         transition={{
-          WebkitMaskSize: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
           maskSize: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
-          WebkitMaskPosition: { duration: 0.12, ease: "linear" },
           maskPosition: { duration: 0.12, ease: "linear" },
         }}
       >
