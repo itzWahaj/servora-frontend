@@ -1,14 +1,13 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 export const MaskContainer = ({
   children,
   revealText,
-  revealSize = 600,
+  size = 40,
+  revealSize = 500,
   className,
 }: {
   children?: string | React.ReactNode;
@@ -17,7 +16,7 @@ export const MaskContainer = ({
   revealSize?: number;
   className?: string;
 }) => {
-  const reduce = useReducedMotion();
+  const [isHovered, setIsHovered] = useState(false);
   const [isInside, setIsInside] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,6 +37,7 @@ export const MaskContainer = ({
 
     const onLeave = () => {
       setIsInside(false);
+      setIsHovered(false);
     };
 
     el.addEventListener("mousemove", updateMousePosition);
@@ -51,7 +51,8 @@ export const MaskContainer = ({
     };
   }, []);
 
-  const maskSize = reduce ? revealSize : isInside ? revealSize : 0;
+  // Tiny circle while moving in the section; expands with ease when over the copy
+  const maskSize = !isInside ? 0 : isHovered ? revealSize : size;
 
   return (
     <div
@@ -62,27 +63,37 @@ export const MaskContainer = ({
         className
       )}
     >
-      {/* Base quote stays visible outside the spotlight */}
+      {/* Quote underneath — visible outside the circle only */}
       <div className="relative z-0 flex h-full w-full items-center justify-center">
         {revealText}
       </div>
 
-      {/* Dark layer only shows inside the circular mask — not the whole section */}
+      {/* Circular spotlight — Webkit* props required or text leaks outside the mask */}
       <motion.div
-        className="pointer-events-none absolute inset-0 z-10 flex h-full w-full items-center justify-center bg-[#1A100C] text-6xl [mask-image:url(/mask.svg)] [mask-repeat:no-repeat] [mask-size:40px]"
+        className="pointer-events-none absolute inset-0 z-10 flex h-full w-full items-center justify-center bg-[#1A100C] [mask-image:url(/mask.svg)] [mask-repeat:no-repeat] [mask-size:40px] [-webkit-mask-image:url(/mask.svg)] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:40px]"
         animate={{
+          WebkitMaskPosition: `${mousePosition.x - maskSize / 2}px ${
+            mousePosition.y - maskSize / 2
+          }px`,
+          WebkitMaskSize: `${maskSize}px`,
           maskPosition: `${mousePosition.x - maskSize / 2}px ${
             mousePosition.y - maskSize / 2
           }px`,
           maskSize: `${maskSize}px`,
         }}
         transition={{
-          maskSize: { duration: 0.35, ease: EASE },
+          WebkitMaskSize: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+          maskSize: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+          WebkitMaskPosition: { duration: 0.12, ease: "linear" },
           maskPosition: { duration: 0.12, ease: "linear" },
         }}
       >
         <div className="absolute inset-0 z-0 h-full w-full bg-[#1A100C] opacity-50" />
-        <div className="relative z-20 mx-auto max-w-4xl px-6 text-center text-3xl font-bold text-white sm:text-4xl">
+        <div
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          className="pointer-events-auto relative z-20 mx-auto max-w-4xl px-6 text-center text-3xl font-bold text-white sm:text-4xl"
+        >
           {children}
         </div>
       </motion.div>
