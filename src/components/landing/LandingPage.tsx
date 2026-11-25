@@ -20,7 +20,10 @@ import {
 } from "@/lib/fulfillment-prefs";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
-import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
+import {
+  CustomerProfileModal,
+  type ProfileTab,
+} from "@/components/order/CustomerProfileModal";
 import {
   customerLogout,
   fetchCustomerMe,
@@ -35,6 +38,7 @@ export function LandingPage() {
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTab>("profile");
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
 
   useEffect(() => {
@@ -70,7 +74,10 @@ export function LandingPage() {
           customer={customer}
           onEditFulfillment={() => setFulfillOpen(true)}
           onOpenAuth={() => setAuthOpen(true)}
-          onOpenProfile={() => setProfileOpen(true)}
+          onOpenAccount={(tab) => {
+            setProfileTab(tab);
+            setProfileOpen(true);
+          }}
         />
         <LandingHero />
         <LandingReveal>
@@ -128,6 +135,7 @@ export function LandingPage() {
         open={profileOpen}
         customer={customer}
         restaurantName={restaurant.name}
+        initialTab={profileTab}
         onClose={() => setProfileOpen(false)}
         onSignOut={() => {
           void customerLogout();

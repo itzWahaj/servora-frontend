@@ -10,6 +10,8 @@ import {
   Download,
   MapPin,
   Clock3,
+  Gift,
+  ShoppingBag,
   Sparkles,
   User,
   Users,
@@ -19,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import type { FulfillmentPrefs } from "@/lib/fulfillment-prefs";
 import type { CustomerProfile } from "@/lib/customer-order-api";
+import type { ProfileTab } from "@/components/order/CustomerProfileModal";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -94,7 +97,7 @@ type LandingNavbarProps = {
   customer?: CustomerProfile | null;
   onEditFulfillment?: () => void;
   onOpenAuth?: () => void;
-  onOpenProfile?: () => void;
+  onOpenAccount?: (tab: ProfileTab) => void;
 };
 
 export function LandingNavbar({
@@ -103,7 +106,7 @@ export function LandingNavbar({
   customer = null,
   onEditFulfillment,
   onOpenAuth,
-  onOpenProfile,
+  onOpenAccount,
 }: LandingNavbarProps) {
   const { restaurant, links, basePath } = useTenantPublic();
   const [active, setActive] = useState<string | null>(null);
@@ -339,26 +342,44 @@ export function LandingNavbar({
                 </button>
 
                 {customer ? (
-                  <button
-                    type="button"
-                    title="View profile"
-                    onClick={() => {
-                      setActive(null);
-                      onOpenProfile?.();
-                    }}
+                  <nav
+                    aria-label="Account"
                     onMouseEnter={() => setActive(null)}
-                    className="flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2.5 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[10rem] sm:px-3"
+                    className="flex items-center gap-0.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] p-0.5 sm:p-1"
                   >
-                    <User className="h-3.5 w-3.5 shrink-0 text-[#806D63]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[10px] font-semibold leading-none tracking-wide text-[#806D63] uppercase">
-                        Profile
+                    <button
+                      type="button"
+                      onClick={() => onOpenAccount?.("rewards")}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                    >
+                      <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
+                      <span className="hidden md:inline">Rewards</span>
+                      {(customer.loyalty_points ?? 0) > 0 ? (
+                        <span className="rounded-full bg-[#D9A51C]/25 px-1.5 py-0.5 text-[10px] font-bold">
+                          {customer.loyalty_points}
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenAccount?.("orders")}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      <span className="hidden md:inline">Orders</span>
+                    </button>
+                    <button
+                      type="button"
+                      title={customer.full_name || customer.email}
+                      onClick={() => onOpenAccount?.("profile")}
+                      className="inline-flex max-w-[7rem] items-center gap-1 rounded-full bg-[#2B1A15] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#3A2018] sm:max-w-[9rem] sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                    >
+                      <User className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {customer.full_name?.split(" ")[0] || "Profile"}
                       </span>
-                      <span className="mt-0.5 block truncate text-[11px] leading-tight font-semibold text-[#2B1A15] sm:text-xs">
-                        {customer.full_name || customer.email}
-                      </span>
-                    </span>
-                  </button>
+                    </button>
+                  </nav>
                 ) : (
                   <button
                     type="button"

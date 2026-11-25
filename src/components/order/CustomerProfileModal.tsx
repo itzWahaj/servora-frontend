@@ -27,7 +27,7 @@ import { formatCurrency, cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import type { MenuItem } from "@/types";
 
-type Tab = "profile" | "rewards" | "orders";
+export type ProfileTab = "profile" | "rewards" | "orders";
 
 type Props = {
   open: boolean;
@@ -35,6 +35,8 @@ type Props = {
   restaurantName: string;
   onClose: () => void;
   onSignOut: () => void;
+  /** Which section to open from the navbar. */
+  initialTab?: ProfileTab;
   /** When set, menu-linked rewards can be added to the cart (order page). */
   onAddRewardToCart?: (
     item: MenuItem,
@@ -77,12 +79,13 @@ export function CustomerProfileModal({
   restaurantName,
   onClose,
   onSignOut,
+  initialTab = "profile",
   onAddRewardToCart,
   onGoToOrder,
   reservedPoints = 0,
   onAfterAddReward,
 }: Props) {
-  const [tab, setTab] = useState<Tab>("profile");
+  const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [loyalty, setLoyalty] = useState<LoyaltySummary | null>(null);
   const [rewards, setRewards] = useState<CustomerLoyaltyReward[]>([]);
   const [activeOrders, setActiveOrders] = useState<CustomerOrderSummary[]>([]);
@@ -92,14 +95,19 @@ export function CustomerProfileModal({
   const [busyRewardId, setBusyRewardId] = useState<number | null>(null);
   const [toast, setToast] = useState("");
   const [wasOpen, setWasOpen] = useState(open);
+  const [tabFromNav, setTabFromNav] = useState(initialTab);
 
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setTab("profile");
+      setTab(initialTab);
+      setTabFromNav(initialTab);
       setError("");
       setToast("");
     }
+  } else if (open && initialTab !== tabFromNav) {
+    setTabFromNav(initialTab);
+    setTab(initialTab);
   }
 
   useEffect(() => {

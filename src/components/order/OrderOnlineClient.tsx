@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ChevronDown,
+  Gift,
   Minus,
   Plus,
   ShoppingBag,
   Tag,
   Trash2,
   User,
+  X,
 } from "lucide-react";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import { useCustomerCart } from "@/lib/customer-cart";
@@ -50,11 +52,23 @@ import {
   CustomerAuthGate,
   type AuthIntent,
 } from "@/components/order/CustomerAuthGate";
-import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
+import {
+  CustomerProfileModal,
+  type ProfileTab,
+} from "@/components/order/CustomerProfileModal";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
 type Step = "menu" | "checkout" | "done";
+
+type FlyParticle = {
+  id: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  image: string;
+};
 
 function asTaxRate(raw: number): number {
   if (!Number.isFinite(raw) || raw <= 0) return 0;
@@ -87,6 +101,7 @@ export function OrderOnlineClient() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authIntent, setAuthIntent] = useState<AuthIntent>("checkout");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTab>("profile");
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
     null
@@ -122,8 +137,12 @@ export function OrderOnlineClient() {
     total: number;
     redirectUrl: string | null;
   } | null>(null);
-  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [liveVouchers, setLiveVouchers] = useState<LiveVoucher[]>([]);
+  const [flies, setFlies] = useState<FlyParticle[]>([]);
+  const [cartBump, setCartBump] = useState(0);
+  const cartFabRef = useRef<HTMLButtonElement>(null);
+  const flyIdRef = useRef(0);
 
   const activeCategories = useMemo(
     () =>
@@ -158,6 +177,20 @@ export function OrderOnlineClient() {
   useEffect(() => {
     void fetchLiveVouchers(restaurant.id).then(setLiveVouchers);
   }, [restaurant.id]);
+
+  useEffect(() => {
+    if (!cartOpen) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prevHtml;
+      body.style.overflow = prevBody;
+    };
+  }, [cartOpen]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -237,6 +270,31 @@ export function OrderOnlineClient() {
       : links.address || "Pickup at the restaurant";
   const featuredVoucher = liveVouchers[0] ?? null;
 
+  const launchFlyToCart = (
+    fromEl: HTMLElement,
+    imageUrl: string
+  ) => {
+    const cart = cartFabRef.current?.getBoundingClientRect();
+    if (!cart) return;
+    const from = fromEl.getBoundingClientRect();
+    const id = ++flyIdRef.current;
+    setFlies((prev) => [
+      ...prev,
+      {
+        id,
+        fromX: from.left + from.width / 2,
+        fromY: from.top + from.height / 2,
+        toX: cart.left + cart.width / 2,
+        toY: cart.top + cart.height / 2,
+        image: imageUrl,
+      },
+    ]);
+    window.setTimeout(() => {
+      setFlies((prev) => prev.filter((f) => f.id !== id));
+      setCartBump((n) => n + 1);
+    }, 620);
+  };
+
   const quickAdd = (item: MenuItem, e: React.MouseEvent) => {
     e.stopPropagation();
     const mods = item.modifiers || [];
@@ -244,6 +302,9 @@ export function OrderOnlineClient() {
       setSheetItem(item);
       return;
     }
+    const target = e.currentTarget as HTMLElement;
+    const img = mediaUrl(item.image_url) || links.coverUrl || "";
+    launchFlyToCart(target, img);
     addItem(item, [], 1);
   };
 
@@ -259,7 +320,7 @@ export function OrderOnlineClient() {
       return;
     }
     setStep("checkout");
-    setMobileCartOpen(false);
+    setCartOpen(false);
   };
 
   const afterAuth = async (profile: CustomerProfile) => {
@@ -273,7 +334,7 @@ export function OrderOnlineClient() {
     }
     if (authIntent === "checkout") {
       setStep("checkout");
-      setMobileCartOpen(false);
+      setCartOpen(false);
     }
   };
 
@@ -473,8 +534,18 @@ export function OrderOnlineClient() {
   const cartPanel = (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-[#E9DED5] px-4 py-3">
-        <h2 className="text-sm font-bold text-[#2B1A15]">Your cart</h2>
-        <span className="text-xs text-[#806D63]">{itemCount} items</span>
+        <div>
+          <h2 className="text-sm font-bold text-[#2B1A15]">Your cart</h2>
+          <p className="text-xs text-[#806D63]">{itemCount} items</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close cart"
+          onClick={() => setCartOpen(false)}
+          className="rounded-full border border-[#E9DED5] bg-white p-2 text-[#2B1A15] transition hover:border-[#D9A51C]/50"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {lines.length === 0 ? (
@@ -629,20 +700,52 @@ export function OrderOnlineClient() {
               </span>
             </button>
             {customer ? (
-              <button
-                type="button"
-                title="View profile"
-                onClick={() => setProfileOpen(true)}
-                className="flex max-w-[10rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-white px-3 py-1.5 text-left sm:max-w-[12rem]"
+              <nav
+                aria-label="Account"
+                className="flex items-center gap-1 rounded-full border border-[#E9DED5] bg-white p-1"
               >
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#806D63] uppercase">
-                  <User className="h-3 w-3" />
-                  Profile
-                </span>
-                <span className="mt-0.5 line-clamp-1 w-full text-xs font-bold text-[#2B1A15]">
-                  {customer.full_name || customer.email}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileTab("rewards");
+                    setProfileOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
+                >
+                  <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
+                  <span className="hidden sm:inline">Rewards</span>
+                  {(customer.loyalty_points ?? 0) > 0 ? (
+                    <span className="rounded-full bg-[#D9A51C]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#3A2018]">
+                      {customer.loyalty_points}
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileTab("orders");
+                    setProfileOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Orders</span>
+                </button>
+                <button
+                  type="button"
+                  title={customer.full_name || customer.email}
+                  onClick={() => {
+                    setProfileTab("profile");
+                    setProfileOpen(true);
+                  }}
+                  className="inline-flex max-w-[9rem] items-center gap-1.5 rounded-full bg-[#3A2018] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2B1A15]"
+                >
+                  <User className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {customer.full_name?.split(" ")[0] || "Profile"}
+                  </span>
+                </button>
+              </nav>
             ) : (
               <button
                 type="button"
@@ -653,19 +756,11 @@ export function OrderOnlineClient() {
                 <span className="hidden sm:inline">Sign in / Create account</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setMobileCartOpen(true)}
-              className="relative inline-flex items-center gap-1.5 rounded-full bg-[#3A2018] px-3 py-2 text-xs font-bold text-white lg:hidden"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              {itemCount}
-            </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 overflow-x-hidden px-4 py-6 lg:grid-cols-[1fr_320px]">
+      <div className="mx-auto max-w-6xl overflow-x-hidden px-4 py-6 pb-28">
         <div className="min-w-0">
           {step === "menu" ? (
             <>
@@ -741,7 +836,7 @@ export function OrderOnlineClient() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.28 }}
-                    className="grid gap-3 sm:grid-cols-2"
+                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                   >
                     {visibleItems.map((item, i) => {
                       const img = mediaUrl(item.image_url) || links.coverUrl;
@@ -1082,30 +1177,109 @@ export function OrderOnlineClient() {
             </div>
           )}
         </div>
-
-        <aside className="hidden h-[calc(100vh-6rem)] sticky top-20 overflow-hidden rounded-3xl border border-[#E9DED5] bg-white shadow-sm lg:block">
-          {cartPanel}
-        </aside>
       </div>
 
-      {mobileCartOpen ? (
-        <div className="fixed inset-0 z-[70] lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 bg-[#1A100C]/50"
-            onClick={() => setMobileCartOpen(false)}
+      {/* Floating cart FAB */}
+      {step !== "done" ? (
+        <button
+          ref={cartFabRef}
+          type="button"
+          aria-label={`Open cart, ${itemCount} items`}
+          onClick={() => setCartOpen(true)}
+          className="fixed right-4 bottom-5 z-[65] flex h-14 w-14 items-center justify-center rounded-full bg-[#3A2018] text-white shadow-[0_12px_28px_rgba(26,16,12,0.35)] sm:right-6 sm:bottom-6"
+        >
+          <motion.span
+            key={cartBump}
+            className="absolute inset-0 rounded-full bg-[#3A2018]"
+            initial={{ scale: 1 }}
+            animate={{ scale: cartBump === 0 ? 1 : [1, 1.2, 1] }}
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
           />
-          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-hidden rounded-t-3xl border border-[#E9DED5] bg-white">
-            {cartPanel}
-          </div>
-        </div>
+          <ShoppingBag className="relative z-10 h-5 w-5" />
+          <AnimatePresence>
+            {itemCount > 0 ? (
+              <motion.span
+                key={itemCount}
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.6, opacity: 0 }}
+                className="absolute -top-1 -right-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D9A51C] px-1 text-[10px] font-bold text-[#1A100C]"
+              >
+                {itemCount > 99 ? "99+" : itemCount}
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+        </button>
       ) : null}
+
+      {/* Fly-to-cart particles */}
+      <AnimatePresence>
+        {flies.map((fly) => (
+          <motion.div
+            key={fly.id}
+            initial={{
+              opacity: 1,
+              scale: 1,
+              x: fly.fromX - 22,
+              y: fly.fromY - 22,
+            }}
+            animate={{
+              opacity: 0.15,
+              scale: 0.35,
+              x: fly.toX - 14,
+              y: fly.toY - 14,
+            }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none fixed top-0 left-0 z-[80] h-11 w-11 overflow-hidden rounded-full border-2 border-white shadow-lg"
+            style={{ willChange: "transform, opacity" }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fly.image} alt="" className="h-full w-full object-cover" />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
+      {/* Cart drawer */}
+      <AnimatePresence>
+        {cartOpen ? (
+          <motion.div
+            key="cart-drawer"
+            className="fixed inset-0 z-[70] flex justify-end"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              aria-label="Close cart"
+              className="absolute inset-0 bg-[#1A100C]/55 backdrop-blur-[2px]"
+              onClick={() => setCartOpen(false)}
+            />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Your cart"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              className="relative z-10 flex h-full w-full max-w-md flex-col overflow-hidden border-l border-[#E9DED5] bg-white shadow-2xl"
+            >
+              {cartPanel}
+            </motion.aside>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <OrderItemSheet
         item={sheetItem}
         open={Boolean(sheetItem)}
         onClose={() => setSheetItem(null)}
-        onAdd={(item, mods, qty, notes) => addItem(item, mods, qty, notes)}
+        onAdd={(item, mods, qty, notes) => {
+          addItem(item, mods, qty, notes);
+          setCartBump((n) => n + 1);
+        }}
       />
 
       <CustomerAuthGate
@@ -1125,6 +1299,7 @@ export function OrderOnlineClient() {
         open={profileOpen}
         customer={customer}
         restaurantName={restaurant.name}
+        initialTab={profileTab}
         onClose={() => setProfileOpen(false)}
         onSignOut={() => {
           void customerLogout();
@@ -1137,7 +1312,8 @@ export function OrderOnlineClient() {
         }}
         onAfterAddReward={() => {
           setProfileOpen(false);
-          setMobileCartOpen(true);
+          setCartBump((n) => n + 1);
+          setCartOpen(true);
         }}
       />
 
