@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ChevronDown,
   Gift,
+  MapPin,
   Minus,
   Plus,
   ShoppingBag,
@@ -319,8 +320,11 @@ export function OrderOnlineClient() {
       openAuth("checkout");
       return;
     }
-    setStep("checkout");
     setCartOpen(false);
+    window.setTimeout(() => {
+      setStep("checkout");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 240);
   };
 
   const afterAuth = async (profile: CustomerProfile) => {
@@ -333,8 +337,11 @@ export function OrderOnlineClient() {
       /* empty */
     }
     if (authIntent === "checkout") {
-      setStep("checkout");
       setCartOpen(false);
+      window.setTimeout(() => {
+        setStep("checkout");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 240);
     }
   };
 
@@ -536,7 +543,9 @@ export function OrderOnlineClient() {
       <div className="flex items-center justify-between border-b border-[#E9DED5] px-4 py-3">
         <div>
           <h2 className="text-sm font-bold text-[#2B1A15]">Your cart</h2>
-          <p className="text-xs text-[#806D63]">{itemCount} items</p>
+          <p className="text-xs text-[#806D63]">
+            {itemCount} {itemCount === 1 ? "item" : "items"}
+          </p>
         </div>
         <button
           type="button"
@@ -547,6 +556,29 @@ export function OrderOnlineClient() {
           <X className="h-4 w-4" />
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          setCartOpen(false);
+          setFulfillOpen(true);
+        }}
+        className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-left transition hover:border-[#D9A51C]/50"
+      >
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D9A51C]/20 text-[#3A2018]">
+          <MapPin className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1 text-xs font-bold capitalize text-[#2B1A15]">
+            {orderType === "delivery" ? "Delivery" : "Pickup"}
+            <ChevronDown className="h-3.5 w-3.5 text-[#806D63]" />
+          </span>
+          <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-[#806D63]">
+            {fulfillmentSummary}
+          </span>
+        </span>
+      </button>
+
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {lines.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#806D63]">
@@ -555,65 +587,105 @@ export function OrderOnlineClient() {
         ) : (
           lines.map((line) => {
             const isReward = line.loyalty_reward_id != null;
+            const img =
+              mediaUrl(line.menu_item.image_url) || links.coverUrl || "";
+            const extras = [
+              ...(line.selected_modifiers.map((m) => m.name) || []),
+              line.notes?.trim() ? `Note: ${line.notes.trim()}` : "",
+            ].filter(Boolean);
+
             return (
               <div
                 key={line.key}
                 className="rounded-2xl border border-[#E9DED5] bg-white p-3"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-[#2B1A15]">
-                      {line.menu_item.name}
-                    </p>
-                    {isReward ? (
-                      <p className="mt-0.5 text-[11px] font-semibold text-[#D9A51C]">
-                        Reward · {line.loyalty_points_cost ?? 0} pts
-                      </p>
-                    ) : line.selected_modifiers.length ? (
-                      <p className="mt-0.5 text-[11px] text-[#806D63]">
-                        {line.selected_modifiers.map((m) => m.name).join(", ")}
-                      </p>
+                <div className="flex gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4]">
+                    {img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={img}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     ) : null}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeLine(line.key)}
-                    className="text-[#806D63] hover:text-[#D9362B]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="mt-2 flex items-center justify-between">
-                  {isReward ? (
-                    <span className="text-xs font-semibold text-[#806D63]">
-                      Qty 1
-                    </span>
-                  ) : (
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[#2B1A15]">
+                          {line.menu_item.name}
+                        </p>
+                        {isReward ? (
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#D9A51C]">
+                            Reward · {line.loyalty_points_cost ?? 0} pts
+                          </p>
+                        ) : line.menu_item.description?.trim() ? (
+                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#806D63]">
+                            {line.menu_item.description.trim()}
+                          </p>
+                        ) : null}
+                        {extras.length ? (
+                          <p className="mt-1 line-clamp-2 text-[11px] text-[#806D63]">
+                            {extras.join(" · ")}
+                          </p>
+                        ) : null}
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setQuantity(line.key, line.quantity - 1)}
-                        className="rounded-full border border-[#E9DED5] p-1"
+                        onClick={() => removeLine(line.key)}
+                        className="shrink-0 text-[#806D63] hover:text-[#D9362B]"
+                        aria-label={`Remove ${line.menu_item.name}`}
                       >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-5 text-center text-sm font-bold">
-                        {line.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setQuantity(line.key, line.quantity + 1)}
-                        className="rounded-full border border-[#E9DED5] p-1"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                  )}
-                  <span className="text-sm font-semibold text-[#3A2018]">
-                    {isReward
-                      ? "FREE"
-                      : formatCurrency(line.unit_price * line.quantity)}
-                  </span>
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      {isReward ? (
+                        <span className="text-xs font-semibold text-[#806D63]">
+                          Qty 1
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity(line.key, line.quantity - 1)
+                            }
+                            className="rounded-full border border-[#E9DED5] p-1"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-5 text-center text-sm font-bold">
+                            {line.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity(line.key, line.quantity + 1)
+                            }
+                            className="rounded-full border border-[#E9DED5] p-1"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      <div className="text-right">
+                        <p className="text-sm font-semibold text-[#3A2018]">
+                          {isReward
+                            ? "FREE"
+                            : formatCurrency(line.unit_price * line.quantity)}
+                        </p>
+                        {!isReward && line.quantity > 1 ? (
+                          <p className="text-[10px] text-[#806D63]">
+                            {formatCurrency(line.unit_price)} each
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             );
@@ -762,8 +834,15 @@ export function OrderOnlineClient() {
 
       <div className="mx-auto max-w-6xl overflow-x-hidden px-4 py-6 pb-28">
         <div className="min-w-0">
+          <AnimatePresence mode="wait">
           {step === "menu" ? (
-            <>
+            <motion.div
+              key="menu"
+              initial={{ opacity: 0, x: -18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24, filter: "blur(4px)" }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            >
               {featuredVoucher ? (
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
@@ -890,9 +969,16 @@ export function OrderOnlineClient() {
                   </motion.div>
                 </AnimatePresence>
               )}
-            </>
+            </motion.div>
           ) : (
-            <div className="mx-auto max-w-xl space-y-5 rounded-3xl border border-[#E9DED5] bg-white p-5 shadow-sm sm:p-6">
+            <motion.div
+              key="checkout"
+              initial={{ opacity: 0, x: 28, filter: "blur(6px)" }}
+              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, x: 20, filter: "blur(4px)" }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto max-w-xl space-y-5 rounded-3xl border border-[#E9DED5] bg-white p-5 shadow-sm sm:p-6"
+            >
               <button
                 type="button"
                 onClick={() => setStep("menu")}
@@ -904,26 +990,43 @@ export function OrderOnlineClient() {
                 Checkout
               </h2>
 
-              <div className="flex gap-2 rounded-2xl bg-[#F5EDE4] p-1">
+              <div className="relative flex gap-1 rounded-2xl bg-[#F5EDE4] p-1">
                 {(["pickup", "delivery"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setOrderType(t)}
                     className={cn(
-                      "flex-1 rounded-xl py-2.5 text-sm font-bold capitalize",
-                      orderType === t
-                        ? "bg-[#3A2018] text-white"
-                        : "text-[#3A2018]"
+                      "relative z-10 flex-1 rounded-xl py-2.5 text-sm font-bold capitalize transition-colors",
+                      orderType === t ? "text-white" : "text-[#3A2018]"
                     )}
                   >
-                    {t}
+                    {orderType === t ? (
+                      <motion.span
+                        layoutId="checkout-order-type-pill"
+                        className="absolute inset-0 rounded-xl bg-[#3A2018]"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 32,
+                        }}
+                      />
+                    ) : null}
+                    <span className="relative z-10">{t}</span>
                   </button>
                 ))}
               </div>
 
+              <AnimatePresence mode="wait" initial={false}>
               {orderType === "delivery" ? (
-                <div className="space-y-3">
+                <motion.div
+                  key="delivery-fields"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-3"
+                >
                   <p className="text-xs font-semibold text-[#806D63]">
                     Delivery · fee {formatCurrency(deliveryFee)}
                     {restaurant.estimated_delivery_minutes
@@ -1008,12 +1111,20 @@ export function OrderOnlineClient() {
                       className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
                     />
                   </label>
-                </div>
+                </motion.div>
               ) : (
-                <p className="rounded-2xl bg-[#F5EDE4] px-4 py-3 text-sm text-[#3A2018]">
+                <motion.p
+                  key="pickup-fields"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="rounded-2xl bg-[#F5EDE4] px-4 py-3 text-sm text-[#3A2018]"
+                >
                   Pickup at {links.address}
-                </p>
+                </motion.p>
               )}
+              </AnimatePresence>
 
               <label className="block text-xs font-semibold text-[#3A2018]">
                 Kitchen notes
@@ -1137,7 +1248,7 @@ export function OrderOnlineClient() {
                 {taxAmount > 0 ? (
                   <div className="flex justify-between">
                     <span className="text-[#806D63]">
-                      Tax ({Number((taxRate * 100).toFixed(2))}%)
+                      Tax ({Number((taxRate * 100).toFixed(2))}% on food)
                     </span>
                     <span>{formatCurrency(taxAmount)}</span>
                   </div>
@@ -1174,8 +1285,9 @@ export function OrderOnlineClient() {
               >
                 {placing ? "Placing order…" : "Place order"}
               </button>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
 
