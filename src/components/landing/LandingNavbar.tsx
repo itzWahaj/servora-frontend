@@ -171,81 +171,90 @@ export function LandingNavbar({
             className={cn(
               "transition-[padding,box-shadow,background-color,min-height] duration-300 ease-out",
               scrolled
-                ? "min-h-12 bg-white/98 px-3 py-1.5 shadow-[0_14px_40px_rgba(26,16,12,0.28)] sm:min-h-14 sm:px-5 sm:py-2"
-                : "min-h-14 bg-white/95 px-3 py-2 shadow-[0_10px_36px_rgba(26,16,12,0.2)] sm:min-h-[3.75rem] sm:px-6 sm:py-2.5",
+                ? "min-h-12 bg-white/98 px-3 py-1.5 shadow-[0_14px_40px_rgba(26,16,12,0.28)] sm:min-h-[3.25rem] sm:px-4 sm:py-1.5"
+                : "min-h-14 bg-white/95 px-3 py-2 shadow-[0_10px_36px_rgba(26,16,12,0.2)] sm:min-h-14 sm:px-5 sm:py-2",
             )}
           >
-            <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3 md:grid-cols-[1fr_auto_1fr]">
-              <div className="hidden items-center justify-end gap-2 sm:gap-4 md:flex">
-                <MenuItem setActive={setActive} active={active} item="Explore">
-                  <DropdownItem
-                    href="#story"
-                    title="Our Story"
-                    description="Why we built this place"
-                    icon={<BookOpen className="h-4 w-4" />}
-                  />
-                  <DropdownItem
-                    href="#kitchen"
-                    title="Kitchen Crew"
-                    description="Faces behind the pass"
-                    icon={<Users className="h-4 w-4" />}
-                  />
-                  <DropdownItem
-                    href="#experience"
-                    title="The Experience"
-                    description="Fire, pour, and late service"
-                    icon={<Sparkles className="h-4 w-4" />}
-                  />
-                </MenuItem>
-
-                <NavTextButton
-                  onClick={openMenu}
+            <div className="flex w-full items-center gap-2 sm:gap-3">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-4">
+                <Link
+                  href={basePath}
+                  aria-label={`${restaurant.name} home`}
+                  className="group relative z-10 shrink-0"
                   onMouseEnter={() => setActive(null)}
                 >
-                  Menu
-                </NavTextButton>
-              </div>
+                  <motion.span
+                    whileHover={{ scale: 1.06, rotate: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 22 }}
+                    className={cn(
+                      "relative box-border flex items-center justify-center overflow-hidden rounded-full border-2 border-[#D9A51C] bg-white p-0.5 shadow-[0_4px_12px_rgba(26,16,12,0.12)] transition-[height,width] duration-300 ease-out",
+                      scrolled
+                        ? "h-8 w-8 sm:h-9 sm:w-9"
+                        : "h-9 w-9 sm:h-10 sm:w-10",
+                    )}
+                  >
+                    <span className="pointer-events-none absolute inset-0 rounded-full transition duration-300 group-hover:bg-[#D9A51C]/10" />
+                    {isRemoteLogo(links.logoUrl) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={links.logoUrl}
+                        alt={restaurant.name}
+                        className="relative h-full w-full object-contain"
+                      />
+                    ) : (
+                      <Image
+                        src={links.logoUrl}
+                        alt={restaurant.name}
+                        width={44}
+                        height={44}
+                        priority
+                        className="relative h-full w-full object-contain"
+                      />
+                    )}
+                  </motion.span>
+                </Link>
 
-              <Link
-                href={basePath}
-                aria-label={`${restaurant.name} home`}
-                className="group relative z-10 shrink-0 justify-self-start md:justify-self-center"
-                onMouseEnter={() => setActive(null)}
-              >
-                <motion.span
-                  whileHover={{ scale: 1.06, rotate: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 380, damping: 22 }}
-                  className={cn(
-                    "relative box-border flex items-center justify-center overflow-hidden rounded-full border-2 border-[#D9A51C] bg-white p-0.5 shadow-[0_4px_12px_rgba(26,16,12,0.12)] transition-[height,width] duration-300 ease-out",
-                    scrolled
-                      ? "h-8 w-8 sm:h-9 sm:w-9"
-                      : "h-9 w-9 sm:h-10 sm:w-10",
-                  )}
-                >
-                  <span className="pointer-events-none absolute inset-0 rounded-full transition duration-300 group-hover:bg-[#D9A51C]/10" />
-                  {isRemoteLogo(links.logoUrl) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={links.logoUrl}
-                      alt={restaurant.name}
-                      className="relative h-full w-full object-contain"
-                    />
-                  ) : (
-                    <Image
-                      src={links.logoUrl}
-                      alt={restaurant.name}
-                      width={44}
-                      height={44}
-                      priority
-                      className="relative h-full w-full object-contain"
-                    />
-                  )}
-                </motion.span>
-              </Link>
+                <div className="hidden h-5 w-px shrink-0 bg-[#E9DED5] md:block" />
 
-              <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
-                <div className="hidden items-center gap-2 lg:flex">
+                <div className="md:hidden">
+                  <NavTextButton
+                    onClick={openMenu}
+                    onMouseEnter={() => setActive(null)}
+                  >
+                    Menu
+                  </NavTextButton>
+                </div>
+
+                <div className="hidden items-center gap-3 md:flex md:gap-4">
+                  <MenuItem setActive={setActive} active={active} item="Explore">
+                    <DropdownItem
+                      href="#story"
+                      title="Our Story"
+                      description="Why we built this place"
+                      icon={<BookOpen className="h-4 w-4" />}
+                    />
+                    <DropdownItem
+                      href="#kitchen"
+                      title="Kitchen Crew"
+                      description="Faces behind the pass"
+                      icon={<Users className="h-4 w-4" />}
+                    />
+                    <DropdownItem
+                      href="#experience"
+                      title="The Experience"
+                      description="Fire, pour, and late service"
+                      icon={<Sparkles className="h-4 w-4" />}
+                    />
+                  </MenuItem>
+
+                  <NavTextButton
+                    onClick={openMenu}
+                    onMouseEnter={() => setActive(null)}
+                  >
+                    Menu
+                  </NavTextButton>
+
                   <MenuItem setActive={setActive} active={active} item="Visit">
                     <DropdownItem
                       href="#hours"
@@ -305,7 +314,9 @@ export function LandingNavbar({
                     </MenuItem>
                   ) : null}
                 </div>
+              </div>
 
+              <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -313,15 +324,17 @@ export function LandingNavbar({
                     onEditFulfillment?.();
                   }}
                   onMouseEnter={() => setActive(null)}
-                  className="flex max-w-[7.5rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-2 py-1 text-left transition hover:border-[#D9A51C]/60 sm:max-w-[12rem] sm:px-2.5 sm:py-1.5 md:max-w-[14rem]"
+                  className="flex h-9 max-w-[9rem] items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2.5 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[13rem] sm:px-3 md:max-w-[15rem]"
                 >
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold tracking-wide text-[#2B1A15] uppercase sm:text-xs sm:normal-case sm:tracking-normal">
-                    <MapPin className="hidden h-3 w-3 text-[#D9A51C] sm:inline" />
-                    {addressLabel}
-                    <ChevronDown className="h-3 w-3 text-[#806D63]" />
-                  </span>
-                  <span className="mt-0.5 line-clamp-1 w-full text-[10px] leading-tight text-[#806D63]">
-                    {addressDetail}
+                  <MapPin className="hidden h-3.5 w-3.5 shrink-0 text-[#D9A51C] sm:block" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-0.5 text-[10px] font-semibold leading-none text-[#806D63]">
+                      {addressLabel}
+                      <ChevronDown className="h-3 w-3 shrink-0" />
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] leading-tight font-semibold text-[#2B1A15] sm:text-xs">
+                      {addressDetail}
+                    </span>
                   </span>
                 </button>
 
@@ -334,14 +347,16 @@ export function LandingNavbar({
                       onSignOut?.();
                     }}
                     onMouseEnter={() => setActive(null)}
-                    className="flex max-w-[6.5rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-2 py-1 text-left transition hover:border-[#D9A51C]/60 sm:max-w-[10rem] sm:px-2.5 sm:py-1.5"
+                    className="flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2.5 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[10rem] sm:px-3"
                   >
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#806D63] uppercase">
-                      <LogOut className="h-3 w-3" />
-                      Profile
-                    </span>
-                    <span className="mt-0.5 line-clamp-1 w-full text-[11px] font-bold text-[#2B1A15] sm:text-xs">
-                      {customer.full_name || customer.email}
+                    <LogOut className="h-3.5 w-3.5 shrink-0 text-[#806D63]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] font-semibold leading-none tracking-wide text-[#806D63] uppercase">
+                        Profile
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] leading-tight font-semibold text-[#2B1A15] sm:text-xs">
+                        {customer.full_name || customer.email}
+                      </span>
                     </span>
                   </button>
                 ) : (
@@ -352,7 +367,7 @@ export function LandingNavbar({
                       onOpenAuth?.();
                     }}
                     onMouseEnter={() => setActive(null)}
-                    className="shrink-0 rounded-full border border-[#E9DED5] bg-[#2B1A15] px-2.5 py-1.5 text-[10px] font-semibold whitespace-nowrap text-white transition hover:bg-[#3A2018] sm:px-3 sm:text-xs"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-[#2B1A15] px-3 text-[11px] font-semibold whitespace-nowrap text-white transition hover:bg-[#3A2018] sm:h-10 sm:px-4 sm:text-xs"
                   >
                     <span className="sm:hidden">Sign in</span>
                     <span className="hidden sm:inline">Sign in / Create account</span>

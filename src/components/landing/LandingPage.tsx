@@ -100,6 +100,7 @@ export function LandingPage() {
       <FulfillmentGateModal
         open={fulfillOpen}
         required={!fulfillment && restaurant.is_accepting_orders}
+        autoLocate={!fulfillment}
         onClose={() => setFulfillOpen(false)}
         onComplete={(prefs) => {
           setFulfillment(prefs);

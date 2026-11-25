@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { Crosshair, X } from "lucide-react";
@@ -11,7 +11,6 @@ import {
 } from "@/lib/fulfillment-prefs";
 import {
   cityFromAddress,
-  isPinNearDeliveryCity,
   isPostcode,
   reverseGeocode,
   roundCoord,
@@ -25,6 +24,8 @@ type Props = {
   onComplete: (prefs: FulfillmentPrefs) => void;
   /** When true, user must choose before dismissing (order entry). */
   required?: boolean;
+  /** Request browser geolocation as soon as the modal opens. */
+  autoLocate?: boolean;
 };
 
 function isRemote(url: string) {
@@ -39,6 +40,7 @@ export function FulfillmentGateModal({
   onClose,
   onComplete,
   required = false,
+  autoLocate = false,
 }: Props) {
   const { restaurant, links } = useTenantPublic();
   const defaultCity = cityFromAddress(links.address) || "Faisalabad";
@@ -53,19 +55,11 @@ export function FulfillmentGateModal({
   const [approximate, setApproximate] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
   const [error, setError] = useState("");
+  const autoLocateTried = useRef(false);
+  const defaultCityRef = useRef(defaultCity);
+  defaultCityRef.current = defaultCity;
 
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-
-  if (!open) return null;
-
-  const useCurrentLocation = () => {
+  const requestCurrentLocation = () => {
     if (!navigator.geolocation) {
       setError("Location is not available on this device");
       return;
@@ -84,17 +78,18 @@ export function FulfillmentGateModal({
         }
         setCoords({ latitude, longitude });
         void (async () => {
+          const cityFallback = defaultCityRef.current;
           try {
             const place = await reverseGeocode(
               latitude,
               longitude,
-              defaultCity
+              cityFallback
             );
             setCoords({
               latitude: place.latitude,
               longitude: place.longitude,
             });
-            setCity(sanitizeCity(place.city, defaultCity));
+            setCity(sanitizeCity(place.city, cityFallback));
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
             setApproximate(place.approximate);
@@ -104,7 +99,7 @@ export function FulfillmentGateModal({
               );
             }
           } catch {
-            setCity(defaultCity);
+            setCity(cityFallback);
             setLine1(`Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
             setLine2("");
             setApproximate(true);
@@ -127,6 +122,30 @@ export function FulfillmentGateModal({
       }
     );
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      autoLocateTried.current = false;
+      return;
+    }
+    if (!autoLocate || autoLocateTried.current) return;
+    if (orderType !== "delivery") return;
+    autoLocateTried.current = true;
+    requestCurrentLocation();
+    // Only on first open for this visit gate — requestCurrentLocation is stable enough via refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoLocate, orderType]);
+
+  if (!open) return null;
 
   const submit = () => {
     setError("");
@@ -243,7 +262,7 @@ export function FulfillmentGateModal({
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              onClick={useCurrentLocation}
+              onClick={requestCurrentLocation}
               disabled={geoBusy}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2 text-xs font-semibold text-[#3A2018] disabled:opacity-60"
             >

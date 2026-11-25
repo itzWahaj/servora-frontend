@@ -1101,6 +1101,7 @@ export function OrderOnlineClient() {
       <FulfillmentGateModal
         open={fulfillOpen}
         required={!fulfillment}
+        autoLocate={!fulfillment}
         onClose={() => setFulfillOpen(false)}
         onComplete={applyFulfillment}
       />
