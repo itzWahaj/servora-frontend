@@ -51,23 +51,25 @@ export const MaskContainer = ({
     };
   }, []);
 
-  // Spotlight only while the cursor is inside this section
   const maskSize = reduce ? revealSize : isInside ? revealSize : 0;
 
   return (
-    <motion.div
+    <div
       ref={containerRef}
       data-own-cursor=""
-      className={cn("relative h-screen", className)}
-      animate={{
-        backgroundColor: isInside ? "#1A100C" : "#FFFCF7",
-      }}
-      transition={{
-        backgroundColor: { duration: 0.35, ease: EASE },
-      }}
+      className={cn(
+        "relative h-screen overflow-hidden bg-[#FFFCF7]",
+        className
+      )}
     >
+      {/* Base quote stays visible outside the spotlight */}
+      <div className="relative z-0 flex h-full w-full items-center justify-center">
+        {revealText}
+      </div>
+
+      {/* Dark layer only shows inside the circular mask — not the whole section */}
       <motion.div
-        className="absolute flex h-full w-full items-center justify-center bg-[#1A100C] text-6xl [mask-image:url(/mask.svg)] [mask-repeat:no-repeat] [mask-size:40px]"
+        className="pointer-events-none absolute inset-0 z-10 flex h-full w-full items-center justify-center bg-[#1A100C] text-6xl [mask-image:url(/mask.svg)] [mask-repeat:no-repeat] [mask-size:40px]"
         animate={{
           maskPosition: `${mousePosition.x - maskSize / 2}px ${
             mousePosition.y - maskSize / 2
@@ -84,10 +86,6 @@ export const MaskContainer = ({
           {children}
         </div>
       </motion.div>
-
-      <div className="flex h-full w-full items-center justify-center">
-        {revealText}
-      </div>
-    </motion.div>
+    </div>
   );
 };

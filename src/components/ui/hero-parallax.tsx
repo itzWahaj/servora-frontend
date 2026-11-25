@@ -6,6 +6,7 @@ import {
   useTransform,
   useSpring,
   useReducedMotion,
+  useInView,
   MotionValue,
 } from "motion/react";
 
@@ -146,35 +147,33 @@ export const Header = ({
     description ??
     "We build beautiful products with the latest technologies and frameworks. We are a team of passionate developers and designers that love to build amazing products.";
 
+  // Observe the header itself — words start clipped off-screen so whileInView on them never fires
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(headerRef, { once: true, amount: 0.25 });
+
   return (
-    <div className="relative left-0 top-0 z-10 mx-auto w-full max-w-7xl px-4 py-20 md:py-40">
+    <div
+      ref={headerRef}
+      className="relative left-0 top-0 z-10 mx-auto w-full max-w-7xl px-4 py-20 md:py-40"
+    >
       <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#2B1A15] md:text-7xl">
-        {reduce
-          ? lines.map((line, i) => (
-              <span key={i} className="block">
-                {line}
-              </span>
-            ))
-          : lines.map((line, lineIndex) => (
-              <span key={lineIndex} className="block overflow-hidden pb-1">
-                {staggerWords(line).map((word, wordIndex) =>
+        {lines.map((line, lineIndex) => (
+          <span key={lineIndex} className="block overflow-hidden pb-1">
+            {reduce
+              ? line
+              : staggerWords(line).map((word, wordIndex) =>
                   /^\s+$/.test(word) ? (
                     <span key={`${lineIndex}-${wordIndex}`}>{word}</span>
                   ) : (
                     <motion.span
                       key={`${lineIndex}-${wordIndex}`}
                       className="inline-block"
-                      initial={{
-                        opacity: 0,
-                        y: "110%",
-                        filter: "blur(12px)",
-                      }}
-                      whileInView={{
-                        opacity: 1,
-                        y: 0,
-                        filter: "blur(0px)",
-                      }}
-                      viewport={{ once: true, amount: 0.6 }}
+                      initial={{ opacity: 0, y: "110%", filter: "blur(12px)" }}
+                      animate={
+                        inView
+                          ? { opacity: 1, y: 0, filter: "blur(0px)" }
+                          : { opacity: 0, y: "110%", filter: "blur(12px)" }
+                      }
                       transition={{
                         duration: 0.85,
                         delay: 0.08 + lineIndex * 0.12 + wordIndex * 0.045,
@@ -185,18 +184,19 @@ export const Header = ({
                     </motion.span>
                   )
                 )}
-              </span>
-            ))}
+          </span>
+        ))}
       </h1>
       <motion.p
         className="mt-8 max-w-2xl text-base text-[#5C463C] md:text-xl"
         initial={
           reduce ? false : { opacity: 0, y: 24, filter: "blur(10px)" }
         }
-        whileInView={
-          reduce ? undefined : { opacity: 1, y: 0, filter: "blur(0px)" }
+        animate={
+          reduce || !inView
+            ? undefined
+            : { opacity: 1, y: 0, filter: "blur(0px)" }
         }
-        viewport={{ once: true, amount: 0.5 }}
         transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
       >
         {desc}
