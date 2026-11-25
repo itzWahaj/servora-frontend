@@ -47,7 +47,8 @@ export const HeroParallax = ({
     springConfig
   );
   const opacity = useSpring(
-    useTransform(scrollYProgress, [0, 0.2], [0.2, 1]),
+    // was 0.2 — looked like a white blank until you scrolled the 300vh section
+    useTransform(scrollYProgress, [0, 0.2], [0.75, 1]),
     springConfig
   );
   const rotateZ = useSpring(
@@ -55,7 +56,7 @@ export const HeroParallax = ({
     springConfig
   );
   const translateY = useSpring(
-    useTransform(scrollYProgress, [0, 0.2], [-700, 500]),
+    useTransform(scrollYProgress, [0, 0.2], [-180, 500]),
     springConfig
   );
   return (
