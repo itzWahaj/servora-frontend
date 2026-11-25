@@ -14,6 +14,8 @@ const PAGE_LABEL: Array<{ match: RegExp; label: string }> = [
   { match: /^\/dashboard\/analytics/, label: "Analytics" },
   { match: /^\/dashboard\/staff/, label: "Staff" },
   { match: /^\/dashboard\/tables/, label: "Tables" },
+  { match: /^\/dashboard\/vouchers/, label: "Vouchers" },
+  { match: /^\/dashboard\/rewards/, label: "Rewards" },
   { match: /^\/dashboard\/settings/, label: "Settings" },
   { match: /^\/dashboard\/?$/, label: "Operations" },
   { match: /^\/platform/, label: "Platform" },

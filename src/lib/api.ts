@@ -726,6 +726,49 @@ export const api = {
     });
   },
 
+  listLoyaltyRewards: async () => {
+    return fetchWithAuth("/restaurant/rewards/");
+  },
+
+  createLoyaltyReward: async (data: {
+    title: string;
+    description?: string;
+    points_cost: number;
+    image_url?: string;
+    is_active?: boolean;
+    sort_order?: number;
+    menu_item_id?: number | null;
+  }) => {
+    return fetchWithAuth("/restaurant/rewards/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateLoyaltyReward: async (
+    id: number,
+    data: {
+      title?: string;
+      description?: string;
+      points_cost?: number;
+      image_url?: string;
+      is_active?: boolean;
+      sort_order?: number;
+      menu_item_id?: number | null;
+    }
+  ) => {
+    return fetchWithAuth(`/restaurant/rewards/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteLoyaltyReward: async (id: number) => {
+    return fetchWithAuth(`/restaurant/rewards/${id}/`, {
+      method: "DELETE",
+    });
+  },
+
   listMyWaiterOrders: async () => {
     return fetchWithAuth("/orders/waiter/");
   },

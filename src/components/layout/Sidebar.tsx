@@ -24,6 +24,7 @@ import {
   ConciergeBell,
   ChefHat,
   TicketPercent,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -350,6 +351,13 @@ export function Sidebar() {
               name: "Vouchers",
               href: "/dashboard/vouchers",
               icon: TicketPercent,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Rewards",
+              href: "/dashboard/rewards",
+              icon: Gift,
               badge: null,
               badgeColor: "",
             },

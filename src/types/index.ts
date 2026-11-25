@@ -165,6 +165,32 @@ export interface VoucherWritePayload {
   valid_until?: string | null;
 }
 
+export interface LoyaltyReward {
+  id: number;
+  restaurant_id: number;
+  title: string;
+  description: string;
+  points_cost: number;
+  image_url: string;
+  is_active: boolean;
+  sort_order: number;
+  menu_item_id: number | null;
+  menu_item_name: string | null;
+  menu_item_price: number | string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface LoyaltyRewardWritePayload {
+  title?: string;
+  description?: string;
+  points_cost?: number;
+  image_url?: string;
+  is_active?: boolean;
+  sort_order?: number;
+  menu_item_id?: number | null;
+}
+
 export interface StaffMembership {
   id: number;
   user_id: number;
