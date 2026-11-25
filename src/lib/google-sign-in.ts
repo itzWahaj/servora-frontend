@@ -19,6 +19,7 @@ type GisId = {
       text?: string;
       shape?: string;
       width?: number;
+      logo_alignment?: "left" | "center";
     }
   ) => void;
 };
@@ -101,12 +102,24 @@ export async function mountGoogleSignInButton(
     auto_select: false,
     cancel_on_tap_outside: true,
   });
-  const width = Math.min(360, Math.max(240, parent.clientWidth || 320));
+  const width = Math.min(400, Math.max(280, Math.floor(parent.clientWidth || 320)));
   id.renderButton(parent, {
     theme: "outline",
     size: "large",
     text: "continue_with",
     shape: "pill",
     width,
+    logo_alignment: "center",
   });
+
+  // Google injects an iframe/div — keep the widget centered in our modal.
+  const frame = parent.firstElementChild as HTMLElement | null;
+  if (frame) {
+    frame.style.margin = "0 auto";
+    frame.style.display = "flex";
+    frame.style.justifyContent = "center";
+  }
+  parent.style.display = "flex";
+  parent.style.justifyContent = "center";
+  parent.style.width = "100%";
 }

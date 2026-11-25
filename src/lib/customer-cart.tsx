@@ -17,6 +17,8 @@ export type CartLine = {
   notes: string;
   selected_modifiers: ItemModifier[];
   unit_price: number;
+  loyalty_reward_id?: number;
+  loyalty_points_cost?: number;
 };
 
 type CustomerCartContextValue = {
@@ -24,11 +26,17 @@ type CustomerCartContextValue = {
   lines: CartLine[];
   itemCount: number;
   subtotal: number;
+  rewardPointsReserved: number;
   addItem: (
     item: MenuItem,
     modifiers: ItemModifier[],
     quantity?: number,
     notes?: string
+  ) => void;
+  addRewardItem: (
+    item: MenuItem,
+    rewardId: number,
+    pointsCost: number
   ) => void;
   setQuantity: (key: string, quantity: number) => void;
   removeLine: (key: string) => void;
@@ -45,6 +53,10 @@ function lineKey(itemId: number, modifiers: ItemModifier[], notes: string) {
     .sort((a, b) => a - b)
     .join(",");
   return `${itemId}:${modIds}:${notes.trim()}`;
+}
+
+function rewardLineKey(rewardId: number, itemId: number) {
+  return `reward:${rewardId}:${itemId}`;
 }
 
 function unitPrice(item: MenuItem, modifiers: ItemModifier[]) {
@@ -131,10 +143,38 @@ export function CustomerCartProvider({
     []
   );
 
+  const addRewardItem = useCallback(
+    (item: MenuItem, rewardId: number, pointsCost: number) => {
+      const key = rewardLineKey(rewardId, item.id);
+      setLines((prev) => {
+        if (prev.some((l) => l.key === key)) return prev;
+        return [
+          ...prev,
+          {
+            key,
+            menu_item: { ...item, price: 0 },
+            quantity: 1,
+            notes: "",
+            selected_modifiers: [],
+            unit_price: 0,
+            loyalty_reward_id: rewardId,
+            loyalty_points_cost: pointsCost,
+          },
+        ];
+      });
+    },
+    []
+  );
+
   const setQuantity = useCallback((key: string, quantity: number) => {
     setLines((prev) => {
       if (quantity <= 0) return prev.filter((l) => l.key !== key);
-      return prev.map((l) => (l.key === key ? { ...l, quantity } : l));
+      return prev.map((l) => {
+        if (l.key !== key) return l;
+        // Reward lines stay at qty 1
+        if (l.loyalty_reward_id != null) return l;
+        return { ...l, quantity };
+      });
     });
   }, []);
 
@@ -149,7 +189,19 @@ export function CustomerCartProvider({
     [lines]
   );
   const subtotal = useMemo(
-    () => lines.reduce((n, l) => n + l.unit_price * l.quantity, 0),
+    () =>
+      lines.reduce((n, l) => {
+        if (l.loyalty_reward_id != null) return n;
+        return n + l.unit_price * l.quantity;
+      }, 0),
+    [lines]
+  );
+  const rewardPointsReserved = useMemo(
+    () =>
+      lines.reduce(
+        (n, l) => n + (l.loyalty_points_cost ? l.loyalty_points_cost : 0),
+        0
+      ),
     [lines]
   );
 
@@ -159,7 +211,9 @@ export function CustomerCartProvider({
       lines,
       itemCount,
       subtotal,
+      rewardPointsReserved,
       addItem,
+      addRewardItem,
       setQuantity,
       removeLine,
       clearCart,
@@ -169,7 +223,9 @@ export function CustomerCartProvider({
       lines,
       itemCount,
       subtotal,
+      rewardPointsReserved,
       addItem,
+      addRewardItem,
       setQuantity,
       removeLine,
       clearCart,

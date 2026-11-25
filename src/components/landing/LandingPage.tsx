@@ -20,6 +20,7 @@ import {
 } from "@/lib/fulfillment-prefs";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
+import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
 import {
   customerLogout,
   fetchCustomerMe,
@@ -33,6 +34,7 @@ export function LandingPage() {
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
 
   useEffect(() => {
@@ -68,10 +70,7 @@ export function LandingPage() {
           customer={customer}
           onEditFulfillment={() => setFulfillOpen(true)}
           onOpenAuth={() => setAuthOpen(true)}
-          onSignOut={() => {
-            void customerLogout();
-            setCustomer(null);
-          }}
+          onOpenProfile={() => setProfileOpen(true)}
         />
         <LandingHero />
         <LandingReveal>
@@ -123,6 +122,18 @@ export function LandingPage() {
           links.address || `Pickup at ${restaurant.name}`
         }
         intent="account"
+      />
+
+      <CustomerProfileModal
+        open={profileOpen}
+        customer={customer}
+        restaurantName={restaurant.name}
+        onClose={() => setProfileOpen(false)}
+        onSignOut={() => {
+          void customerLogout();
+          setCustomer(null);
+        }}
+        onGoToOrder={() => router.push(`${basePath}/order`)}
       />
     </>
   );

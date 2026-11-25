@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import {
   customerGuestCheckout,
@@ -38,6 +38,13 @@ type Props = {
 const field =
   "mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm text-[#2B1A15] outline-none transition focus:border-[#D9A51C] focus:ring-2 focus:ring-[#D9A51C]/20";
 
+const tabMotion = {
+  initial: { opacity: 0, x: 14 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -14 },
+  transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
+};
+
 export function CustomerAuthGate({
   open,
   onClose,
@@ -57,10 +64,19 @@ export function CustomerAuthGate({
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gateSnap, setGateSnap] = useState({ open, intent });
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const onAuthenticatedRef = useRef(onAuthenticated);
   const onCloseRef = useRef(onClose);
   const googleConfigured = isGoogleSignInConfigured();
+
+  if (open !== gateSnap.open || intent !== gateSnap.intent) {
+    setGateSnap({ open, intent });
+    if (open) {
+      setMode(intent === "account" ? "login" : "guest");
+      setError("");
+    }
+  }
 
   useEffect(() => {
     onAuthenticatedRef.current = onAuthenticated;
@@ -69,9 +85,25 @@ export function CustomerAuthGate({
 
   useEffect(() => {
     if (!open) return;
-    setMode(intent === "account" ? "login" : "guest");
-    setError("");
-  }, [open, intent]);
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPaddingRight = body.style.paddingRight;
+    const scrollbarGap = window.innerWidth - html.clientWidth;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    if (scrollbarGap > 0) {
+      body.style.paddingRight = `${scrollbarGap}px`;
+    }
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.paddingRight = prevBodyPaddingRight;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open || !googleConfigured || mode === "guest") return;
@@ -109,6 +141,18 @@ export function CustomerAuthGate({
   }, [open, googleConfigured, restaurantId, mode]);
 
   if (!open) return null;
+
+  const tabs =
+    intent === "checkout"
+      ? (["guest", "register", "login"] as const)
+      : (["login", "register"] as const);
+
+  const title =
+    mode === "guest"
+      ? "Continue as guest"
+      : mode === "login"
+        ? "Sign in"
+        : "Create account";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,7 +205,7 @@ export function CustomerAuthGate({
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center overflow-x-hidden sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[90] flex items-end justify-center overflow-hidden overscroll-none sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Close"
@@ -177,42 +221,45 @@ export function CustomerAuthGate({
         className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden overflow-x-hidden rounded-t-3xl border border-[#E9DED5] bg-[#FFFCF7] shadow-2xl sm:rounded-3xl"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[#E9DED5] px-5 py-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.2em] text-[#D9A51C] uppercase">
               {restaurantName}
             </p>
-            <h2
-              id="customer-auth-title"
-              className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold text-[#2B1A15]"
-            >
-              {mode === "guest"
-                ? "Continue as guest"
-                : mode === "login"
-                  ? "Sign in"
-                  : "Create account"}
-            </h2>
-            <p className="mt-1 text-xs text-[#806D63]">
-              {mode === "guest"
-                ? "Checkout with name and phone — no password needed."
-                : intent === "account"
-                  ? "Sign in or create an account for faster reordering."
-                  : "Same account as the app."}
-            </p>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={mode}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18 }}
+              >
+                <h2
+                  id="customer-auth-title"
+                  className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold text-[#2B1A15]"
+                >
+                  {title}
+                </h2>
+                <p className="mt-1 text-xs text-[#806D63]">
+                  {mode === "guest"
+                    ? "Checkout with name and phone — no password needed."
+                    : intent === "account"
+                      ? "Sign in or create an account for faster reordering."
+                      : "Same account as the app."}
+                </p>
+              </motion.div>
+            </AnimatePresence>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#E9DED5] bg-white p-2 text-[#2B1A15]"
+            className="shrink-0 rounded-full border border-[#E9DED5] bg-white p-2 text-[#2B1A15]"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="flex flex-wrap gap-1 border-b border-[#E9DED5] px-3 pt-3 sm:px-5">
-          {(intent === "checkout"
-            ? (["guest", "register", "login"] as const)
-            : (["login", "register"] as const)
-          ).map((m) => (
+        <div className="relative flex flex-wrap gap-1 border-b border-[#E9DED5] px-3 pt-3 sm:px-5">
+          {tabs.map((m) => (
             <button
               key={m}
               type="button"
@@ -221,113 +268,134 @@ export function CustomerAuthGate({
                 setError("");
               }}
               className={cn(
-                "rounded-t-xl px-3 py-2.5 text-sm font-semibold transition",
-                mode === m
-                  ? "bg-white text-[#2B1A15] shadow-[0_-1px_0_#E9DED5]"
-                  : "text-[#806D63] hover:text-[#2B1A15]"
+                "relative rounded-t-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                mode === m ? "text-[#2B1A15]" : "text-[#806D63] hover:text-[#2B1A15]"
               )}
             >
-              {m === "guest"
-                ? "Guest"
-                : m === "register"
-                  ? "Create account"
-                  : "Sign in"}
+              {mode === m ? (
+                <motion.span
+                  layoutId="auth-tab-pill"
+                  className="absolute inset-0 rounded-t-xl bg-white shadow-[0_-1px_0_#E9DED5]"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                />
+              ) : null}
+              <span className="relative z-10">
+                {m === "guest"
+                  ? "Guest"
+                  : m === "register"
+                    ? "Create account"
+                    : "Sign in"}
+              </span>
             </button>
           ))}
         </div>
 
-        <form onSubmit={submit} className="space-y-3 overflow-y-auto px-5 py-5">
-          {mode !== "guest" && googleConfigured ? (
-            <>
-              <div
-                ref={googleBtnRef}
-                className={cn(
-                  "flex min-h-11 w-full justify-center",
-                  busy && "pointer-events-none opacity-60"
-                )}
-              />
-              <div className="flex items-center gap-3 py-1">
-                <span className="h-px flex-1 bg-[#E9DED5]" />
-                <span className="text-[11px] font-semibold tracking-wide text-[#806D63] uppercase">
-                  or email
-                </span>
-                <span className="h-px flex-1 bg-[#E9DED5]" />
-              </div>
-            </>
-          ) : null}
+        <form
+          onSubmit={submit}
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-5"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mode}
+              initial={tabMotion.initial}
+              animate={tabMotion.animate}
+              exit={tabMotion.exit}
+              transition={tabMotion.transition}
+              className="space-y-3"
+            >
+              {mode !== "guest" && googleConfigured ? (
+                <>
+                  <div
+                    ref={googleBtnRef}
+                    className={cn(
+                      "flex min-h-11 w-full items-center justify-center [&_iframe]:mx-auto [&_div]:mx-auto",
+                      busy && "pointer-events-none opacity-60"
+                    )}
+                  />
+                  <div className="flex items-center gap-3 py-1">
+                    <span className="h-px flex-1 bg-[#E9DED5]" />
+                    <span className="text-[11px] font-semibold tracking-wide text-[#806D63] uppercase">
+                      or email
+                    </span>
+                    <span className="h-px flex-1 bg-[#E9DED5]" />
+                  </div>
+                </>
+              ) : null}
 
-          {mode === "guest" || mode === "register" ? (
-            <>
-              <label className="block text-xs font-semibold text-[#3A2018]">
-                Full name
-                <input
-                  className={field}
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  autoComplete="name"
-                  required
-                />
-              </label>
-              <label className="block text-xs font-semibold text-[#3A2018]">
-                Phone
-                <input
-                  className={field}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  autoComplete="tel"
-                  placeholder="03xxxxxxxxx"
-                  required={mode === "guest"}
-                />
-              </label>
-            </>
-          ) : null}
+              {mode === "guest" || mode === "register" ? (
+                <>
+                  <label className="block text-xs font-semibold text-[#3A2018]">
+                    Full name
+                    <input
+                      className={field}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      autoComplete="name"
+                      required
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-[#3A2018]">
+                    Phone
+                    <input
+                      className={field}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      placeholder="03xxxxxxxxx"
+                      required={mode === "guest"}
+                    />
+                  </label>
+                </>
+              ) : null}
 
-          {mode !== "guest" ? (
-            <>
-              <label className="block text-xs font-semibold text-[#3A2018]">
-                Email
-                <input
-                  type="email"
-                  className={field}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
-              </label>
-              <PasswordInput
-                label="Password"
-                className={field}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                required
-                minLength={8}
-              />
-            </>
-          ) : null}
+              {mode !== "guest" ? (
+                <>
+                  <label className="block text-xs font-semibold text-[#3A2018]">
+                    Email
+                    <input
+                      type="email"
+                      className={field}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      required
+                    />
+                  </label>
+                  <PasswordInput
+                    label="Password"
+                    className={field}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={
+                      mode === "login" ? "current-password" : "new-password"
+                    }
+                    required
+                    minLength={8}
+                  />
+                </>
+              ) : null}
 
-          {error ? (
-            <p className="rounded-xl bg-[#D9362B]/10 px-3 py-2 text-xs font-medium text-[#D9362B]">
-              {error}
-            </p>
-          ) : null}
+              {error ? (
+                <p className="rounded-xl bg-[#D9362B]/10 px-3 py-2 text-xs font-medium text-[#D9362B]">
+                  {error}
+                </p>
+              ) : null}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="mt-2 flex w-full items-center justify-center rounded-full bg-[#D9A51C] px-5 py-3 text-sm font-bold text-[#1A100C] disabled:opacity-60"
-          >
-            {busy
-              ? "Please wait…"
-              : mode === "guest"
-                ? "Continue as guest"
-                : mode === "login"
-                  ? "Sign in"
-                  : "Create account"}
-          </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="mt-2 flex w-full items-center justify-center rounded-full bg-[#D9A51C] px-5 py-3 text-sm font-bold text-[#1A100C] disabled:opacity-60"
+              >
+                {busy
+                  ? "Please wait…"
+                  : mode === "guest"
+                    ? "Continue as guest"
+                    : mode === "login"
+                      ? "Sign in"
+                      : "Create account"}
+              </button>
+            </motion.div>
+          </AnimatePresence>
         </form>
       </motion.div>
     </div>

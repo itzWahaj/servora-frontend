@@ -11,7 +11,7 @@ import {
   ShoppingBag,
   Tag,
   Trash2,
-  LogOut,
+  User,
 } from "lucide-react";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import { useCustomerCart } from "@/lib/customer-cart";
@@ -50,6 +50,7 @@ import {
   CustomerAuthGate,
   type AuthIntent,
 } from "@/components/order/CustomerAuthGate";
+import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
@@ -68,14 +69,24 @@ function pickDefaultAddress(addrs: OrderAddress[]): number | null {
 export function OrderOnlineClient() {
   const { restaurant, links, categories, menuItems, menuLoading, basePath } =
     useTenantPublic();
-  const { lines, itemCount, subtotal, addItem, setQuantity, removeLine, clearCart } =
-    useCustomerCart();
+  const {
+    lines,
+    itemCount,
+    subtotal,
+    rewardPointsReserved,
+    addItem,
+    addRewardItem,
+    setQuantity,
+    removeLine,
+    clearCart,
+  } = useCustomerCart();
 
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const [step, setStep] = useState<Step>("menu");
   const [authOpen, setAuthOpen] = useState(false);
   const [authIntent, setAuthIntent] = useState<AuthIntent>("checkout");
+  const [profileOpen, setProfileOpen] = useState(false);
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
     null
@@ -383,6 +394,7 @@ export function OrderOnlineClient() {
           quantity: l.quantity,
           notes: l.notes || undefined,
           modifiers: l.selected_modifiers.map((m) => ({ modifier_id: m.id })),
+          loyalty_reward_id: l.loyalty_reward_id,
         })),
         payment_method: paymentMethod,
         transfer_reference: transferRef || undefined,
@@ -470,56 +482,71 @@ export function OrderOnlineClient() {
             Add something delicious.
           </p>
         ) : (
-          lines.map((line) => (
-            <div
-              key={line.key}
-              className="rounded-2xl border border-[#E9DED5] bg-white p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-[#2B1A15]">
-                    {line.menu_item.name}
-                  </p>
-                  {line.selected_modifiers.length ? (
-                    <p className="mt-0.5 text-[11px] text-[#806D63]">
-                      {line.selected_modifiers.map((m) => m.name).join(", ")}
+          lines.map((line) => {
+            const isReward = line.loyalty_reward_id != null;
+            return (
+              <div
+                key={line.key}
+                className="rounded-2xl border border-[#E9DED5] bg-white p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[#2B1A15]">
+                      {line.menu_item.name}
                     </p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeLine(line.key)}
-                  className="text-[#806D63] hover:text-[#D9362B]"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="mt-2 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+                    {isReward ? (
+                      <p className="mt-0.5 text-[11px] font-semibold text-[#D9A51C]">
+                        Reward · {line.loyalty_points_cost ?? 0} pts
+                      </p>
+                    ) : line.selected_modifiers.length ? (
+                      <p className="mt-0.5 text-[11px] text-[#806D63]">
+                        {line.selected_modifiers.map((m) => m.name).join(", ")}
+                      </p>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setQuantity(line.key, line.quantity - 1)}
-                    className="rounded-full border border-[#E9DED5] p-1"
+                    onClick={() => removeLine(line.key)}
+                    className="text-[#806D63] hover:text-[#D9362B]"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                  <span className="w-5 text-center text-sm font-bold">
-                    {line.quantity}
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  {isReward ? (
+                    <span className="text-xs font-semibold text-[#806D63]">
+                      Qty 1
+                    </span>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(line.key, line.quantity - 1)}
+                        className="rounded-full border border-[#E9DED5] p-1"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-5 text-center text-sm font-bold">
+                        {line.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(line.key, line.quantity + 1)}
+                        className="rounded-full border border-[#E9DED5] p-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <span className="text-sm font-semibold text-[#3A2018]">
+                    {isReward
+                      ? "FREE"
+                      : formatCurrency(line.unit_price * line.quantity)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity(line.key, line.quantity + 1)}
-                    className="rounded-full border border-[#E9DED5] p-1"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
                 </div>
-                <span className="text-sm font-semibold text-[#3A2018]">
-                  {formatCurrency(line.unit_price * line.quantity)}
-                </span>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
       <div className="space-y-2 border-t border-[#E9DED5] px-4 py-4">
@@ -604,16 +631,12 @@ export function OrderOnlineClient() {
             {customer ? (
               <button
                 type="button"
-                title="Sign out"
-                onClick={() => {
-                  void customerLogout();
-                  setCustomer(null);
-                  setAddresses([]);
-                }}
+                title="View profile"
+                onClick={() => setProfileOpen(true)}
                 className="flex max-w-[10rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-white px-3 py-1.5 text-left sm:max-w-[12rem]"
               >
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#806D63] uppercase">
-                  <LogOut className="h-3 w-3" />
+                  <User className="h-3 w-3" />
                   Profile
                 </span>
                 <span className="mt-0.5 line-clamp-1 w-full text-xs font-bold text-[#2B1A15]">
@@ -1096,6 +1119,26 @@ export function OrderOnlineClient() {
           links.address || `Pickup at ${restaurant.name}`
         }
         intent={authIntent}
+      />
+
+      <CustomerProfileModal
+        open={profileOpen}
+        customer={customer}
+        restaurantName={restaurant.name}
+        onClose={() => setProfileOpen(false)}
+        onSignOut={() => {
+          void customerLogout();
+          setCustomer(null);
+          setAddresses([]);
+        }}
+        reservedPoints={rewardPointsReserved}
+        onAddRewardToCart={(item, rewardId, pointsCost) => {
+          addRewardItem(item, rewardId, pointsCost);
+        }}
+        onAfterAddReward={() => {
+          setProfileOpen(false);
+          setMobileCartOpen(true);
+        }}
       />
 
       <FulfillmentGateModal

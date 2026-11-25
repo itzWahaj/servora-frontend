@@ -10,8 +10,8 @@ import {
   Download,
   MapPin,
   Clock3,
-  LogOut,
   Sparkles,
+  User,
   Users,
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
@@ -94,7 +94,7 @@ type LandingNavbarProps = {
   customer?: CustomerProfile | null;
   onEditFulfillment?: () => void;
   onOpenAuth?: () => void;
-  onSignOut?: () => void;
+  onOpenProfile?: () => void;
 };
 
 export function LandingNavbar({
@@ -103,7 +103,7 @@ export function LandingNavbar({
   customer = null,
   onEditFulfillment,
   onOpenAuth,
-  onSignOut,
+  onOpenProfile,
 }: LandingNavbarProps) {
   const { restaurant, links, basePath } = useTenantPublic();
   const [active, setActive] = useState<string | null>(null);
@@ -341,15 +341,15 @@ export function LandingNavbar({
                 {customer ? (
                   <button
                     type="button"
-                    title="Sign out"
+                    title="View profile"
                     onClick={() => {
                       setActive(null);
-                      onSignOut?.();
+                      onOpenProfile?.();
                     }}
                     onMouseEnter={() => setActive(null)}
                     className="flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2.5 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[10rem] sm:px-3"
                   >
-                    <LogOut className="h-3.5 w-3.5 shrink-0 text-[#806D63]" />
+                    <User className="h-3.5 w-3.5 shrink-0 text-[#806D63]" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[10px] font-semibold leading-none tracking-wide text-[#806D63] uppercase">
                         Profile

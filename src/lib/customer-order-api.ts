@@ -48,6 +48,48 @@ export type CustomerProfile = {
   email: string;
   full_name: string;
   phone: string;
+  loyalty_points?: number;
+  loyalty_tier?: string;
+  orders_count?: number;
+  lifetime_spend?: number;
+  favorites_count?: number;
+};
+
+export type LoyaltySummary = {
+  loyalty_points: number;
+  loyalty_tier: string;
+  orders_count: number;
+  lifetime_spend: number;
+  favorites_count: number;
+  points_per_rupees: number;
+};
+
+export type CustomerLoyaltyReward = {
+  id: number;
+  restaurant_id: number;
+  title: string;
+  description: string;
+  points_cost: number;
+  image_url: string;
+  menu_item_id: number | null;
+  menu_item_name: string | null;
+  menu_item_price: number | null;
+};
+
+export type CustomerOrderSummary = {
+  id: number;
+  order_number: string;
+  placed_at: string;
+  status: string;
+  order_type: string;
+  total: number;
+  items: {
+    item_name: string;
+    quantity: number;
+    total_price: number;
+  }[];
+  loyalty_points_awarded: number;
+  payment_method: string;
 };
 
 export type PaymentMethodDetails = {
@@ -67,6 +109,7 @@ export type CartLinePayload = {
   quantity: number;
   notes?: string;
   modifiers: { modifier_id: number }[];
+  loyalty_reward_id?: number;
 };
 
 export class PaymentInitiateError extends Error {
@@ -176,11 +219,30 @@ function mapAddress(raw: Record<string, unknown>): OrderAddress {
 }
 
 function mapCustomer(raw: Record<string, unknown>): CustomerProfile {
+  const nested =
+    raw.customer_profile && typeof raw.customer_profile === "object"
+      ? (raw.customer_profile as Record<string, unknown>)
+      : {};
   return {
     id: Number(raw.id),
     email: String(raw.email || ""),
-    full_name: String(raw.full_name || raw.name || ""),
-    phone: String(raw.phone || ""),
+    full_name: String(
+      nested.full_name || raw.full_name || raw.name || ""
+    ),
+    phone: String(nested.phone || raw.phone || ""),
+    loyalty_points: Number(
+      nested.loyalty_points ?? raw.loyalty_points ?? 0
+    ),
+    loyalty_tier: String(
+      nested.loyalty_tier || raw.loyalty_tier || "Member"
+    ),
+    orders_count: Number(nested.orders_count ?? raw.orders_count ?? 0),
+    lifetime_spend: Number(
+      nested.lifetime_spend ?? raw.lifetime_spend ?? 0
+    ),
+    favorites_count: Number(
+      nested.favorites_count ?? raw.favorites_count ?? 0
+    ),
   };
 }
 
@@ -482,12 +544,14 @@ export async function createCustomerOrder(input: {
     order_type: input.order_type,
     tip_amount: input.order_type === "delivery" ? input.tip_amount || 0 : 0,
     items: input.items.map((item) => {
+      const isReward = item.loyalty_reward_id != null;
       const row: Record<string, unknown> = {
         menu_item_id: item.menu_item_id,
-        quantity: item.quantity,
-        modifiers: item.modifiers,
+        quantity: isReward ? 1 : item.quantity,
+        modifiers: isReward ? [] : item.modifiers,
       };
       if (item.notes?.trim()) row.notes = item.notes.trim();
+      if (isReward) row.loyalty_reward_id = item.loyalty_reward_id;
       return row;
     }),
   };
@@ -603,4 +667,96 @@ export async function placeCustomerOrder(input: {
       redirectUrl,
     };
   }
+}
+
+export async function fetchCustomerLoyalty(): Promise<LoyaltySummary> {
+  const raw = await customerFetch<Record<string, unknown>>(
+    "/accounts/profile/loyalty/",
+    {},
+    true
+  );
+  return {
+    loyalty_points: Number(raw.loyalty_points ?? 0),
+    loyalty_tier: String(raw.loyalty_tier || "Member"),
+    orders_count: Number(raw.orders_count ?? 0),
+    lifetime_spend: Number(raw.lifetime_spend ?? 0),
+    favorites_count: Number(raw.favorites_count ?? 0),
+    points_per_rupees: Number(raw.points_per_rupees ?? 100),
+  };
+}
+
+export async function fetchCustomerLoyaltyRewards(): Promise<
+  CustomerLoyaltyReward[]
+> {
+  const data = await customerFetch<unknown>("/accounts/rewards/", {}, true);
+  return unwrapList<Record<string, unknown>>(data).map((r) => ({
+    id: Number(r.id),
+    restaurant_id: Number(r.restaurant_id),
+    title: String(r.title ?? ""),
+    description: String(r.description ?? ""),
+    points_cost: Number(r.points_cost ?? 0),
+    image_url: String(r.image_url ?? ""),
+    menu_item_id: r.menu_item_id != null ? Number(r.menu_item_id) : null,
+    menu_item_name: r.menu_item_name ? String(r.menu_item_name) : null,
+    menu_item_price:
+      r.menu_item_price != null ? Number(r.menu_item_price) : null,
+  }));
+}
+
+export async function redeemCustomerLoyaltyReward(rewardId: number): Promise<{
+  id: number;
+  points_spent: number;
+  loyalty_points: number;
+  order_id: number | null;
+  order_number: string | null;
+  message?: string;
+}> {
+  const raw = await customerFetch<Record<string, unknown>>(
+    `/accounts/rewards/${rewardId}/redeem/`,
+    { method: "POST", body: JSON.stringify({}) },
+    true
+  );
+  return {
+    id: Number(raw.id),
+    points_spent: Number(raw.points_spent ?? 0),
+    loyalty_points: Number(raw.loyalty_points ?? 0),
+    order_id: raw.order_id != null ? Number(raw.order_id) : null,
+    order_number: raw.order_number ? String(raw.order_number) : null,
+    message: typeof raw.message === "string" ? raw.message : undefined,
+  };
+}
+
+function mapCustomerOrderSummary(
+  raw: Record<string, unknown>
+): CustomerOrderSummary {
+  const items = Array.isArray(raw.items)
+    ? (raw.items as Record<string, unknown>[]).map((item) => ({
+        item_name: String(item.item_name || "Item"),
+        quantity: Number(item.quantity || 1),
+        total_price: Number(item.total_price || item.unit_price || 0),
+      }))
+    : [];
+  return {
+    id: Number(raw.id),
+    order_number: String(raw.order_number || ""),
+    placed_at: String(raw.placed_at || ""),
+    status: String(raw.status || "pending"),
+    order_type: String(raw.order_type || "delivery"),
+    total: Number(raw.total || 0),
+    items,
+    loyalty_points_awarded: Number(raw.loyalty_points_awarded ?? 0),
+    payment_method: String(raw.payment_method || "cod"),
+  };
+}
+
+export async function fetchCustomerOrders(): Promise<CustomerOrderSummary[]> {
+  const data = await customerFetch<unknown>("/orders/", {}, true);
+  return unwrapList<Record<string, unknown>>(data).map(mapCustomerOrderSummary);
+}
+
+export async function fetchCustomerActiveOrders(): Promise<
+  CustomerOrderSummary[]
+> {
+  const data = await customerFetch<unknown>("/orders/active/", {}, true);
+  return unwrapList<Record<string, unknown>>(data).map(mapCustomerOrderSummary);
 }

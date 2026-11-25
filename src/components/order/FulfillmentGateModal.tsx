@@ -56,8 +56,7 @@ export function FulfillmentGateModal({
   const [geoBusy, setGeoBusy] = useState(false);
   const [error, setError] = useState("");
   const autoLocateTried = useRef(false);
-  const defaultCityRef = useRef(defaultCity);
-  defaultCityRef.current = defaultCity;
+  const locateRef = useRef<() => void>(() => {});
 
   const requestCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -78,18 +77,17 @@ export function FulfillmentGateModal({
         }
         setCoords({ latitude, longitude });
         void (async () => {
-          const cityFallback = defaultCityRef.current;
           try {
             const place = await reverseGeocode(
               latitude,
               longitude,
-              cityFallback
+              defaultCity
             );
             setCoords({
               latitude: place.latitude,
               longitude: place.longitude,
             });
-            setCity(sanitizeCity(place.city, cityFallback));
+            setCity(sanitizeCity(place.city, defaultCity));
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
             setApproximate(place.approximate);
@@ -99,7 +97,7 @@ export function FulfillmentGateModal({
               );
             }
           } catch {
-            setCity(cityFallback);
+            setCity(defaultCity);
             setLine1(`Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
             setLine2("");
             setApproximate(true);
@@ -124,11 +122,28 @@ export function FulfillmentGateModal({
   };
 
   useEffect(() => {
+    locateRef.current = requestCurrentLocation;
+  });
+
+  useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPaddingRight = body.style.paddingRight;
+    const scrollbarGap = window.innerWidth - html.clientWidth;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    if (scrollbarGap > 0) {
+      body.style.paddingRight = `${scrollbarGap}px`;
+    }
+
     return () => {
-      document.body.style.overflow = prev;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.paddingRight = prevBodyPaddingRight;
     };
   }, [open]);
 
@@ -140,9 +155,9 @@ export function FulfillmentGateModal({
     if (!autoLocate || autoLocateTried.current) return;
     if (orderType !== "delivery") return;
     autoLocateTried.current = true;
-    requestCurrentLocation();
-    // Only on first open for this visit gate — requestCurrentLocation is stable enough via refs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    queueMicrotask(() => {
+      locateRef.current();
+    });
   }, [open, autoLocate, orderType]);
 
   if (!open) return null;
