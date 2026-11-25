@@ -20,12 +20,9 @@ export function LandingPage() {
       <LandingReveal>
         <LandingMarquee />
       </LandingReveal>
-      <LandingReveal delay={0.05}>
-        <LandingParallax />
-      </LandingReveal>
-      <LandingReveal>
-        <LandingMask />
-      </LandingReveal>
+      {/* Parallax / mask own their motion — LandingReveal filter breaks mask-image */}
+      <LandingParallax />
+      <LandingMask />
       <LandingReveal delay={0.04}>
         <LandingCanvas />
       </LandingReveal>

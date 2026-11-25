@@ -22,6 +22,23 @@ const TODAY_KEY = (() => {
   )[d];
 })();
 
+/** Embeddable Google Maps src, or null → keep the generic placeholder. */
+function mapsEmbedSrc(mapsUrl: string, address: string): string | null {
+  const at = /@(-?\d+\.?\d*),(-?\d+\.?\d*)/.exec(mapsUrl);
+  if (at) {
+    return `https://maps.google.com/maps?q=${at[1]},${at[2]}&z=16&output=embed`;
+  }
+  const q = /[?&]q=([^&]+)/.exec(mapsUrl);
+  if (q?.[1] && !/maps\.app\.goo\.gl/i.test(mapsUrl)) {
+    return `https://maps.google.com/maps?q=${q[1]}&z=16&output=embed`;
+  }
+  const addr = address.trim();
+  if (addr && addr !== "Address coming soon") {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(addr)}&z=16&output=embed`;
+  }
+  return null;
+}
+
 export function LandingVisit() {
   const { restaurant, links } = useTenantPublic();
   const hours = formatOperatingHours(restaurant.operating_hours);
@@ -34,6 +51,7 @@ export function LandingVisit() {
     .split(/[/|,;]+/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const embedSrc = mapsEmbedSrc(links.mapsUrl, links.address);
 
   return (
     <section
@@ -165,23 +183,34 @@ export function LandingVisit() {
               ) : null}
 
               <div className="mt-6 flex-1 overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F5EDE4]">
-                <div className="relative flex h-40 flex-col items-center justify-center gap-2 px-6 text-center sm:h-44">
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 opacity-40"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(circle at 30% 40%, rgba(217,165,28,0.35), transparent 45%), radial-gradient(circle at 70% 60%, rgba(58,32,24,0.2), transparent 50%)",
-                    }}
+                {embedSrc ? (
+                  <iframe
+                    title={`${restaurant.name} on Google Maps`}
+                    src={embedSrc}
+                    className="h-40 w-full border-0 sm:h-44"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
                   />
-                  <MapPin className="relative h-8 w-8 text-[#D9A51C]" />
-                  <p className="relative text-sm font-medium text-[#2B1A15]">
-                    {restaurant.name}
-                  </p>
-                  <p className="relative text-xs text-[#806D63]">
-                    Tap below for turn-by-turn directions
-                  </p>
-                </div>
+                ) : (
+                  <div className="relative flex h-40 flex-col items-center justify-center gap-2 px-6 text-center sm:h-44">
+                    <div
+                      aria-hidden
+                      className="absolute inset-0 opacity-40"
+                      style={{
+                        backgroundImage:
+                          "radial-gradient(circle at 30% 40%, rgba(217,165,28,0.35), transparent 45%), radial-gradient(circle at 70% 60%, rgba(58,32,24,0.2), transparent 50%)",
+                      }}
+                    />
+                    <MapPin className="relative h-8 w-8 text-[#D9A51C]" />
+                    <p className="relative text-sm font-medium text-[#2B1A15]">
+                      {restaurant.name}
+                    </p>
+                    <p className="relative text-xs text-[#806D63]">
+                      Tap below for turn-by-turn directions
+                    </p>
+                  </div>
+                )}
               </div>
 
               {links.mapsUrl ? (
