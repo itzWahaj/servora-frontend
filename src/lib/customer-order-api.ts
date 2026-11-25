@@ -391,6 +391,53 @@ export async function fetchPublicPaymentMethods(
   }
 }
 
+export type LiveVoucher = {
+  id: number;
+  code: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  max_discount: number | null;
+  min_subtotal: number;
+  valid_until: string | null;
+};
+
+export async function fetchLiveVouchers(
+  restaurantId: number
+): Promise<LiveVoucher[]> {
+  try {
+    const data = await customerFetch<unknown>(
+      `/vouchers/?restaurant_id=${restaurantId}`
+    );
+    return unwrapList<Record<string, unknown>>(data).map((raw) => ({
+      id: Number(raw.id),
+      code: String(raw.code ?? "").toUpperCase(),
+      description: String(raw.description ?? ""),
+      discount_type: String(raw.discount_type ?? "fixed"),
+      discount_value: Number(raw.discount_value ?? 0),
+      max_discount:
+        raw.max_discount != null && raw.max_discount !== ""
+          ? Number(raw.max_discount)
+          : null,
+      min_subtotal: Number(raw.min_subtotal ?? 0),
+      valid_until: raw.valid_until ? String(raw.valid_until) : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function formatVoucherOffer(v: LiveVoucher): string {
+  if (v.discount_type === "percent") {
+    const cap =
+      v.max_discount != null && Number.isFinite(v.max_discount)
+        ? ` (max ${v.max_discount})`
+        : "";
+    return `${v.discount_value}% off${cap}`;
+  }
+  return `${v.discount_value} off`;
+}
+
 export async function validateVoucher(input: {
   code: string;
   subtotal: number;

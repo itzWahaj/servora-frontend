@@ -2,11 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
+  ChevronDown,
   Minus,
   Plus,
   ShoppingBag,
+  Tag,
   Trash2,
   LogOut,
 } from "lucide-react";
@@ -17,12 +20,15 @@ import {
   customerLogout,
   fetchCustomerAddresses,
   fetchCustomerMe,
+  fetchLiveVouchers,
   fetchPublicPaymentMethods,
+  formatVoucherOffer,
   placeCustomerOrder,
   setDefaultCustomerAddress,
   validateVoucher,
   PaymentInitiateError,
   type CustomerProfile,
+  type LiveVoucher,
   type PaymentMethodsPayload,
 } from "@/lib/customer-order-api";
 import { isCustomerSignedIn } from "@/lib/customer-session";
@@ -96,6 +102,7 @@ export function OrderOnlineClient() {
     redirectUrl: string | null;
   } | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [liveVouchers, setLiveVouchers] = useState<LiveVoucher[]>([]);
 
   const activeCategories = useMemo(
     () =>
@@ -126,6 +133,10 @@ export function OrderOnlineClient() {
       if (p.methods[0]) setPaymentMethod(p.methods[0]);
     });
   }, [restaurant.slug]);
+
+  useEffect(() => {
+    void fetchLiveVouchers(restaurant.id).then(setLiveVouchers);
+  }, [restaurant.id]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -179,6 +190,27 @@ export function OrderOnlineClient() {
     restaurant.min_order_amount > 0 &&
     subtotal < restaurant.min_order_amount;
   const selectedAddress = addresses.find((a) => a.id === addressId);
+  const fulfillmentSummary =
+    orderType === "delivery"
+      ? [
+          fulfillment?.address_line_1 || newAddress.line1,
+          fulfillment?.address_line_2 || newAddress.line2,
+          fulfillment?.city || newAddress.city,
+        ]
+          .filter(Boolean)
+          .join(", ") || "Set delivery address"
+      : links.address || "Pickup at the restaurant";
+  const featuredVoucher = liveVouchers[0] ?? null;
+
+  const quickAdd = (item: MenuItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const mods = item.modifiers || [];
+    if (mods.length > 0) {
+      setSheetItem(item);
+      return;
+    }
+    addItem(item, [], 1);
+  };
 
   const goCheckout = () => {
     if (!itemCount) return;
@@ -522,9 +554,15 @@ export function OrderOnlineClient() {
             <button
               type="button"
               onClick={() => setFulfillOpen(true)}
-              className="hidden rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold capitalize sm:inline-flex"
+              className="flex max-w-[11rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-white px-3 py-1.5 text-left sm:max-w-[14rem]"
             >
-              {orderType}
+              <span className="inline-flex items-center gap-0.5 text-xs font-bold capitalize text-[#2B1A15]">
+                {orderType === "delivery" ? "Delivery to" : "Pickup at"}
+                <ChevronDown className="h-3.5 w-3.5 text-[#806D63]" />
+              </span>
+              <span className="mt-0.5 line-clamp-1 w-full text-[10px] leading-tight text-[#806D63]">
+                {fulfillmentSummary}
+              </span>
             </button>
             {customer ? (
               <button
@@ -566,11 +604,53 @@ export function OrderOnlineClient() {
         <div className="min-w-0">
           {step === "menu" ? (
             <>
-              <div className="mb-4 flex flex-wrap gap-2">
-                {activeCategories.map((c) => (
+              {featuredVoucher ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-4 flex items-center gap-3 overflow-hidden rounded-2xl border border-[#D9A51C]/40 bg-gradient-to-r from-[#D9A51C]/20 to-[#FFFCF7] px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D9A51C] text-[#1A100C]">
+                    <Tag className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#2B1A15]">
+                      Use code{" "}
+                      <span className="font-mono tracking-wide text-[#3A2018]">
+                        {featuredVoucher.code}
+                      </span>
+                    </p>
+                    <p className="truncate text-[11px] text-[#806D63]">
+                      {featuredVoucher.description ||
+                        formatVoucherOffer(featuredVoucher)}
+                      {featuredVoucher.min_subtotal > 0
+                        ? ` · min ${formatCurrency(featuredVoucher.min_subtotal)}`
+                        : ""}
+                    </p>
+                  </div>
                   <button
+                    type="button"
+                    onClick={() => {
+                      setVoucher(featuredVoucher.code);
+                      setVoucherDiscount(0);
+                      setVoucherMsg(`Code ${featuredVoucher.code} ready at checkout`);
+                    }}
+                    className="shrink-0 rounded-full bg-[#3A2018] px-3 py-1.5 text-[11px] font-bold text-white"
+                  >
+                    Apply
+                  </button>
+                </motion.div>
+              ) : null}
+
+              <div className="mb-4 flex flex-wrap gap-2">
+                {activeCategories.map((c, i) => (
+                  <motion.button
                     key={c.id}
                     type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i, 10) * 0.03, duration: 0.28 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => setCategoryId(c.id)}
                     className={cn(
                       "rounded-full px-3.5 py-2 text-xs font-bold transition",
@@ -580,7 +660,7 @@ export function OrderOnlineClient() {
                     )}
                   >
                     {c.name}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
 
@@ -589,39 +669,66 @@ export function OrderOnlineClient() {
                   Loading menu…
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {visibleItems.map((item) => {
-                    const img = mediaUrl(item.image_url) || links.coverUrl;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSheetItem(item)}
-                        className="flex gap-3 overflow-hidden rounded-2xl border border-[#E9DED5] bg-white p-2.5 text-left shadow-sm transition hover:border-[#D9A51C]/50"
-                      >
-                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={img}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1 py-1 pr-1">
-                          <p className="truncate font-bold text-[#2B1A15]">
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 line-clamp-2 text-xs text-[#806D63]">
-                            {item.description}
-                          </p>
-                          <p className="mt-2 text-sm font-bold text-[#3A2018]">
-                            {formatCurrency(Number(item.price))}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={effectiveCategory ?? "all"}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28 }}
+                    className="grid gap-3 sm:grid-cols-2"
+                  >
+                    {visibleItems.map((item, i) => {
+                      const img = mediaUrl(item.image_url) || links.coverUrl;
+                      return (
+                        <motion.div
+                          key={item.id}
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            delay: Math.min(i, 8) * 0.04,
+                            duration: 0.3,
+                          }}
+                          className="group relative flex gap-3 overflow-hidden rounded-2xl border border-[#E9DED5] bg-white p-2.5 text-left shadow-sm transition hover:border-[#D9A51C]/50"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSheetItem(item)}
+                            className="flex min-w-0 flex-1 gap-3 text-left"
+                          >
+                            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4]">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={img}
+                                alt=""
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1 py-1 pr-8">
+                              <p className="truncate font-bold text-[#2B1A15]">
+                                {item.name}
+                              </p>
+                              <p className="mt-0.5 line-clamp-2 text-xs text-[#806D63]">
+                                {item.description}
+                              </p>
+                              <p className="mt-2 text-sm font-bold text-[#3A2018]">
+                                {formatCurrency(Number(item.price))}
+                              </p>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Quick add ${item.name}`}
+                            onClick={(e) => quickAdd(item, e)}
+                            className="absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#D9A51C] text-[#1A100C] shadow-sm transition hover:brightness-105 active:scale-95"
+                          >
+                            <Plus className="h-4 w-4" strokeWidth={2.5} />
+                          </button>
+                        </motion.div>
+                      );
+                    })}
+                  </motion.div>
+                </AnimatePresence>
               )}
             </>
           ) : (
