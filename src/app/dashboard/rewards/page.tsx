@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  Trash2,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -266,20 +265,6 @@ export default function RewardsPage() {
     }
   };
 
-  const deactivate = async (r: LoyaltyReward) => {
-    if (!window.confirm(`Make “${r.title}” unclaimable for guests?`)) return;
-    setBusyId(r.id);
-    setError("");
-    try {
-      await api.deleteLoyaltyReward(r.id);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Deactivate failed");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   if (!canManage) {
     return (
       <div className="p-8 text-sm text-[#806D63]">
@@ -313,7 +298,7 @@ export default function RewardsPage() {
               Rewards
             </h1>
             <p className="mt-1 text-sm text-[#806D63]">
-              Set free meals and treats guests can claim with loyalty points.
+              Set free meals and treats customers can claim with loyalty points.
               Claimable rewards stay in brand colors; unclaimable ones show grey.
             </p>
           </div>
@@ -406,7 +391,7 @@ export default function RewardsPage() {
             </span>
           </div>
           <p className="hidden text-[11px] text-[#806D63] sm:block">
-            Points to claim · enable/disable · deactivate
+            Points to claim · activate / deactivate
           </p>
         </div>
 
@@ -428,7 +413,7 @@ export default function RewardsPage() {
               No rewards yet
             </p>
             <p className="max-w-sm text-xs text-[#806D63]">
-              Add a free drink or meal and set how many loyalty points guests
+              Add a free drink or meal and set how many loyalty points customers
               need to claim it in the app.
             </p>
             <button
@@ -551,19 +536,8 @@ export default function RewardsPage() {
                         onClick={() => void toggleActive(r)}
                         className="rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60"
                       >
-                        {claimable ? "Make unclaimable" : "Make claimable"}
+                        {claimable ? "Deactivate" : "Activate"}
                       </button>
-                      {claimable ? (
-                        <button
-                          type="button"
-                          disabled={busyId === r.id}
-                          onClick={() => void deactivate(r)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#D9362B] disabled:opacity-60"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Deactivate
-                        </button>
-                      ) : null}
                     </div>
                   </motion.li>
                 );
@@ -591,7 +565,7 @@ export default function RewardsPage() {
                 {editing ? "Edit reward" : "New reward"}
               </h2>
               <p className="mt-1 text-xs text-[#806D63]">
-                Pick a menu item, then set how many loyalty points guests need
+                Pick a menu item, then set how many loyalty points customers need
                 to claim it.
               </p>
             </div>
@@ -723,7 +697,7 @@ export default function RewardsPage() {
                 }
                 className="h-4 w-4 rounded border-[#E9DED5] text-[#3A2018] focus:ring-[#D9A51C]"
               />
-              Claimable for guests
+              Claimable for customers
             </label>
           </div>
 

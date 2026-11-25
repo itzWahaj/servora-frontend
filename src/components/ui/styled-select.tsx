@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,14 @@ type StyledSelectProps = {
   "aria-label"?: string;
 };
 
+type MenuPos = {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  openUp: boolean;
+};
+
 export function StyledSelect({
   value,
   onChange,
@@ -31,14 +40,62 @@ export function StyledSelect({
   "aria-label": ariaLabel,
 }: StyledSelectProps) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<MenuPos | null>(null);
+  const [mounted, setMounted] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const selected = options.find((o) => o.value === value);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const updatePosition = () => {
+    const btn = buttonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const gap = 6;
+    const preferredMax = 256; // max-h-64
+    const spaceBelow = window.innerHeight - rect.bottom - gap - 12;
+    const spaceAbove = rect.top - gap - 12;
+    const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(
+      120,
+      Math.min(preferredMax, openUp ? spaceAbove : spaceBelow)
+    );
+    setPos({
+      top: openUp ? rect.top - gap : rect.bottom + gap,
+      left: rect.left,
+      width: Math.max(rect.width, 224),
+      maxHeight,
+      openUp,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    updatePosition();
+    const onWin = () => updatePosition();
+    window.addEventListener("resize", onWin);
+    window.addEventListener("scroll", onWin, true);
+    return () => {
+      window.removeEventListener("resize", onWin);
+      window.removeEventListener("scroll", onWin, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (rootRef.current?.contains(t)) return;
+      if (menuRef.current?.contains(t)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -51,9 +108,64 @@ export function StyledSelect({
     };
   }, [open]);
 
+  const menu =
+    open && mounted && pos
+      ? createPortal(
+          <ul
+            ref={menuRef}
+            id={listId}
+            role="listbox"
+            style={{
+              position: "fixed",
+              top: pos.openUp ? undefined : pos.top,
+              bottom: pos.openUp
+                ? window.innerHeight - pos.top
+                : undefined,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+              zIndex: 100,
+            }}
+            className="overflow-y-auto rounded-2xl border border-[#E9DED5] bg-white p-1.5 shadow-[0_16px_40px_rgba(58,32,24,0.14)]"
+          >
+            {options.map((opt) => {
+              const isActive = opt.value === value;
+              return (
+                <li
+                  key={opt.value || "all"}
+                  role="option"
+                  aria-selected={isActive}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition",
+                      isActive
+                        ? "bg-[#3A2018] text-white"
+                        : "text-[#2B1A15] hover:bg-[#F5EDE4]"
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                    {isActive ? (
+                      <Check className="h-3.5 w-3.5 shrink-0" />
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>,
+          document.body
+        )
+      : null;
+
   return (
     <div ref={rootRef} className={cn("relative", className)}>
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
@@ -77,38 +189,7 @@ export function StyledSelect({
           )}
         />
       </button>
-
-      {open ? (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute z-50 mt-1.5 max-h-64 w-full min-w-[14rem] overflow-auto rounded-2xl border border-[#E9DED5] bg-white p-1.5 shadow-[0_16px_40px_rgba(58,32,24,0.14)]"
-        >
-          {options.map((opt) => {
-            const isActive = opt.value === value;
-            return (
-              <li key={opt.value || "all"} role="option" aria-selected={isActive}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition",
-                    isActive
-                      ? "bg-[#3A2018] text-white"
-                      : "text-[#2B1A15] hover:bg-[#F5EDE4]"
-                  )}
-                >
-                  <span>{opt.label}</span>
-                  {isActive ? <Check className="h-3.5 w-3.5 shrink-0" /> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {menu}
     </div>
   );
 }

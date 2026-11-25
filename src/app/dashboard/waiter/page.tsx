@@ -206,6 +206,7 @@ export default function WaiterPosPage() {
   const { menuItems, categories, refreshOrders, user, restaurant } =
     useRestaurant();
   const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [tablesReady, setTablesReady] = useState(false);
   const [step, setStep] = useState<Step>("table");
   const [tableId, setTableId] = useState<number | null>(null);
   const [tableSkipped, setTableSkipped] = useState(false);
@@ -267,9 +268,19 @@ export default function WaiterPosPage() {
         const list = (Array.isArray(data) ? data : []) as RestaurantTable[];
         setTables(list.filter((t) => t.is_active));
       })
-      .catch(() => setTables([]));
+      .catch(() => setTables([]))
+      .finally(() => setTablesReady(true));
     void loadMyOrders();
   }, [allowed, loadMyOrders]);
+
+  const hasTables = tables.length > 0;
+
+  useEffect(() => {
+    if (!tablesReady || hasTables) return;
+    setTableId(null);
+    setTableSkipped(true);
+    setStep((prev) => (prev === "table" ? "menu" : prev));
+  }, [tablesReady, hasTables]);
 
   useEffect(() => {
     if (!allowed || !restaurant.id) return;
@@ -467,9 +478,14 @@ export default function WaiterPosPage() {
   };
 
   const reset = () => {
-    setStep("table");
     setTableId(null);
-    setTableSkipped(false);
+    if (hasTables) {
+      setTableSkipped(false);
+      setStep("table");
+    } else {
+      setTableSkipped(true);
+      setStep("menu");
+    }
     setLastOrderNumber("");
     setPlacedOrder(null);
     setSlipReady(false);
@@ -635,7 +651,7 @@ export default function WaiterPosPage() {
       ) : null}
 
       <AnimatePresence mode="wait">
-        {posTab === "mine" ? null : step === "table" ? (
+        {posTab === "mine" ? null : step === "table" && hasTables ? (
           <motion.div
             key="table"
             initial={{ opacity: 0, y: 12 }}
@@ -657,29 +673,23 @@ export default function WaiterPosPage() {
                 Skip table
               </motion.button>
             </div>
-            {tables.length === 0 ? (
-              <p className="rounded-3xl border border-dashed border-[#E9DED5] bg-white p-8 text-sm text-[#806D63]">
-                No active tables. Use Skip table, or ask an owner to add tables.
-              </p>
-            ) : (
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
-                {tables.map((t, i) => (
-                  <motion.button
-                    key={t.id}
-                    type="button"
-                    initial={{ opacity: 0, scale: 0.94 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.03, ease: EASE }}
-                    whileHover={{ y: -3, scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => chooseTable(t.id)}
-                    className="rounded-3xl border border-[#E9DED5] bg-white px-3 py-6 text-center text-lg font-black text-[#2B1A15] shadow-sm transition hover:border-[#3A2018] hover:shadow-md"
-                  >
-                    {t.label}
-                  </motion.button>
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+              {tables.map((t, i) => (
+                <motion.button
+                  key={t.id}
+                  type="button"
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.03, ease: EASE }}
+                  whileHover={{ y: -3, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => chooseTable(t.id)}
+                  className="rounded-3xl border border-[#E9DED5] bg-white px-3 py-6 text-center text-lg font-black text-[#2B1A15] shadow-sm transition hover:border-[#3A2018] hover:shadow-md"
+                >
+                  {t.label}
+                </motion.button>
+              ))}
+            </div>
           </motion.div>
         ) : null}
 
@@ -694,20 +704,24 @@ export default function WaiterPosPage() {
           >
             <div className="min-w-0 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStep("table")}
-                  className="rounded-xl border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold text-[#806D63] transition hover:border-[#3A2018]/30 hover:text-[#3A2018]"
-                >
-                  ← Table
-                </button>
-                <span className="rounded-xl bg-[#3A2018] px-3 py-1.5 text-xs font-bold text-[#D9A51C]">
-                  {tableSkipped
-                    ? "No table"
-                    : selectedTableLabel
-                      ? `Table ${selectedTableLabel}`
-                      : "Table"}
-                </span>
+                {hasTables ? (
+                  <button
+                    type="button"
+                    onClick={() => setStep("table")}
+                    className="rounded-xl border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold text-[#806D63] transition hover:border-[#3A2018]/30 hover:text-[#3A2018]"
+                  >
+                    ← Table
+                  </button>
+                ) : null}
+                {hasTables ? (
+                  <span className="rounded-xl bg-[#3A2018] px-3 py-1.5 text-xs font-bold text-[#D9A51C]">
+                    {tableSkipped
+                      ? "No table"
+                      : selectedTableLabel
+                        ? `Table ${selectedTableLabel}`
+                        : "Table"}
+                  </span>
+                ) : null}
                 <span className="text-xs text-[#806D63]">
                   Showing {filtered.length} of {availableItems.length}
                 </span>
