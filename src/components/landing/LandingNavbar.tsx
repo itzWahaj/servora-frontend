@@ -6,15 +6,19 @@ import Image from "next/image";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import {
   BookOpen,
+  ChevronDown,
   Download,
   MapPin,
   Clock3,
+  LogOut,
   Sparkles,
   Users,
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
 import { cn } from "@/lib/utils";
 import { useTenantPublic } from "@/lib/tenant-public-context";
+import type { FulfillmentPrefs } from "@/lib/fulfillment-prefs";
+import type { CustomerProfile } from "@/lib/customer-order-api";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -73,7 +77,34 @@ function isRemoteLogo(url: string) {
   return /^https?:\/\//i.test(url);
 }
 
-export function LandingNavbar({ className }: { className?: string }) {
+function fulfillmentSummary(prefs: FulfillmentPrefs, restaurantName: string) {
+  if (prefs.orderType === "pickup") {
+    return prefs.address_line_1 || restaurantName;
+  }
+  return (
+    [prefs.address_line_1, prefs.address_line_2, prefs.city]
+      .filter(Boolean)
+      .join(", ") || prefs.city
+  );
+}
+
+type LandingNavbarProps = {
+  className?: string;
+  fulfillment?: FulfillmentPrefs | null;
+  customer?: CustomerProfile | null;
+  onEditFulfillment?: () => void;
+  onOpenAuth?: () => void;
+  onSignOut?: () => void;
+};
+
+export function LandingNavbar({
+  className,
+  fulfillment = null,
+  customer = null,
+  onEditFulfillment,
+  onOpenAuth,
+  onSignOut,
+}: LandingNavbarProps) {
   const { restaurant, links, basePath } = useTenantPublic();
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -95,11 +126,20 @@ export function LandingNavbar({ className }: { className?: string }) {
     return () => window.removeEventListener("open-landing-menu", onOpen);
   }, []);
 
+  const addressLabel = fulfillment
+    ? fulfillment.orderType === "delivery"
+      ? "Delivery to"
+      : "Pickup at"
+    : "Set location";
+  const addressDetail = fulfillment
+    ? fulfillmentSummary(fulfillment, restaurant.name)
+    : "Choose pickup or delivery";
+
   return (
     <>
       <motion.div
         className={cn(
-          "pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 sm:px-4",
+          "pointer-events-none fixed inset-x-0 z-50 flex justify-center px-2 sm:px-4",
           className,
         )}
         initial={{ opacity: 0, y: -16 }}
@@ -115,10 +155,10 @@ export function LandingNavbar({ className }: { className?: string }) {
         }
       >
         <motion.div
-          className="pointer-events-auto w-full max-w-[min(100%,48rem)]"
+          className="pointer-events-auto w-full max-w-[min(100%,72rem)]"
           initial={{ scale: 0.96 }}
           animate={{
-            scale: scrolled ? 0.97 : 1,
+            scale: scrolled ? 0.985 : 1,
           }}
           transition={
             active
@@ -131,12 +171,12 @@ export function LandingNavbar({ className }: { className?: string }) {
             className={cn(
               "transition-[padding,box-shadow,background-color,min-height] duration-300 ease-out",
               scrolled
-                ? "min-h-12 bg-white/98 px-4 py-1.5 shadow-[0_14px_40px_rgba(26,16,12,0.28)] sm:min-h-14 sm:px-5 sm:py-2"
-                : "min-h-14 bg-white/95 px-4 py-2 shadow-[0_10px_36px_rgba(26,16,12,0.2)] sm:min-h-[3.75rem] sm:px-6 sm:py-2.5",
+                ? "min-h-12 bg-white/98 px-3 py-1.5 shadow-[0_14px_40px_rgba(26,16,12,0.28)] sm:min-h-14 sm:px-5 sm:py-2"
+                : "min-h-14 bg-white/95 px-3 py-2 shadow-[0_10px_36px_rgba(26,16,12,0.2)] sm:min-h-[3.75rem] sm:px-6 sm:py-2.5",
             )}
           >
-            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
-              <div className="flex items-center justify-end gap-2 sm:gap-4">
+            <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3 md:grid-cols-[1fr_auto_1fr]">
+              <div className="hidden items-center justify-end gap-2 sm:gap-4 md:flex">
                 <MenuItem setActive={setActive} active={active} item="Explore">
                   <DropdownItem
                     href="#story"
@@ -169,7 +209,7 @@ export function LandingNavbar({ className }: { className?: string }) {
               <Link
                 href={basePath}
                 aria-label={`${restaurant.name} home`}
-                className="group relative z-10 shrink-0 justify-self-center"
+                className="group relative z-10 shrink-0 justify-self-start md:justify-self-center"
                 onMouseEnter={() => setActive(null)}
               >
                 <motion.span
@@ -204,65 +244,120 @@ export function LandingNavbar({ className }: { className?: string }) {
                 </motion.span>
               </Link>
 
-              <div className="flex items-center justify-start gap-2 sm:gap-4">
-                <MenuItem setActive={setActive} active={active} item="Visit">
-                  <DropdownItem
-                    href="#hours"
-                    title="Hours & Location"
-                    description={links.address}
-                    icon={<Clock3 className="h-4 w-4" />}
-                  />
-                  {links.mapsUrl ? (
+              <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
+                <div className="hidden items-center gap-2 lg:flex">
+                  <MenuItem setActive={setActive} active={active} item="Visit">
                     <DropdownItem
-                      href={links.mapsUrl}
-                      title="Google Maps"
-                      description="Get directions"
-                      icon={<MapPin className="h-4 w-4" />}
-                      external
+                      href="#hours"
+                      title="Hours & Location"
+                      description={links.address}
+                      icon={<Clock3 className="h-4 w-4" />}
                     />
-                  ) : null}
-                  {(links.facebookUrl || links.instagramUrl) && (
-                    <div className="mx-2 my-1 border-t border-[#E9DED5]" />
-                  )}
-                  {links.facebookUrl ? (
-                    <DropdownItem
-                      href={links.facebookUrl}
-                      title="Facebook"
-                      description="News, specials, and photos"
-                      icon={<FacebookIcon className="h-4 w-4" />}
-                      external
-                    />
-                  ) : null}
-                  {links.instagramUrl ? (
-                    <DropdownItem
-                      href={links.instagramUrl}
-                      title="Instagram"
-                      description="Plates from the pass"
-                      icon={<InstagramIcon className="h-4 w-4" />}
-                      external
-                    />
-                  ) : null}
-                </MenuItem>
-
-                {links.apkPath ? (
-                  <MenuItem setActive={setActive} active={active} item="App">
-                    <DropdownItem
-                      href={links.apkPath}
-                      title="Download Android APK"
-                      description={
-                        links.apkVersion
-                          ? `v${links.apkVersion} · If Play Protect blocks it, tap Install anyway`
-                          : "If Play Protect blocks it, tap Install anyway"
-                      }
-                      icon={<Download className="h-4 w-4" />}
-                      download={
-                        /\.apk(\?|$)/i.test(links.apkPath)
-                          ? `${restaurant.slug}.apk`
-                          : undefined
-                      }
-                    />
+                    {links.mapsUrl ? (
+                      <DropdownItem
+                        href={links.mapsUrl}
+                        title="Google Maps"
+                        description="Get directions"
+                        icon={<MapPin className="h-4 w-4" />}
+                        external
+                      />
+                    ) : null}
+                    {(links.facebookUrl || links.instagramUrl) && (
+                      <div className="mx-2 my-1 border-t border-[#E9DED5]" />
+                    )}
+                    {links.facebookUrl ? (
+                      <DropdownItem
+                        href={links.facebookUrl}
+                        title="Facebook"
+                        description="News, specials, and photos"
+                        icon={<FacebookIcon className="h-4 w-4" />}
+                        external
+                      />
+                    ) : null}
+                    {links.instagramUrl ? (
+                      <DropdownItem
+                        href={links.instagramUrl}
+                        title="Instagram"
+                        description="Plates from the pass"
+                        icon={<InstagramIcon className="h-4 w-4" />}
+                        external
+                      />
+                    ) : null}
                   </MenuItem>
-                ) : null}
+
+                  {links.apkPath ? (
+                    <MenuItem setActive={setActive} active={active} item="App">
+                      <DropdownItem
+                        href={links.apkPath}
+                        title="Download Android APK"
+                        description={
+                          links.apkVersion
+                            ? `v${links.apkVersion} · If Play Protect blocks it, tap Install anyway`
+                            : "If Play Protect blocks it, tap Install anyway"
+                        }
+                        icon={<Download className="h-4 w-4" />}
+                        download={
+                          /\.apk(\?|$)/i.test(links.apkPath)
+                            ? `${restaurant.slug}.apk`
+                            : undefined
+                        }
+                      />
+                    </MenuItem>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActive(null);
+                    onEditFulfillment?.();
+                  }}
+                  onMouseEnter={() => setActive(null)}
+                  className="flex max-w-[7.5rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-2 py-1 text-left transition hover:border-[#D9A51C]/60 sm:max-w-[12rem] sm:px-2.5 sm:py-1.5 md:max-w-[14rem]"
+                >
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold tracking-wide text-[#2B1A15] uppercase sm:text-xs sm:normal-case sm:tracking-normal">
+                    <MapPin className="hidden h-3 w-3 text-[#D9A51C] sm:inline" />
+                    {addressLabel}
+                    <ChevronDown className="h-3 w-3 text-[#806D63]" />
+                  </span>
+                  <span className="mt-0.5 line-clamp-1 w-full text-[10px] leading-tight text-[#806D63]">
+                    {addressDetail}
+                  </span>
+                </button>
+
+                {customer ? (
+                  <button
+                    type="button"
+                    title="Sign out"
+                    onClick={() => {
+                      setActive(null);
+                      onSignOut?.();
+                    }}
+                    onMouseEnter={() => setActive(null)}
+                    className="flex max-w-[6.5rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-2 py-1 text-left transition hover:border-[#D9A51C]/60 sm:max-w-[10rem] sm:px-2.5 sm:py-1.5"
+                  >
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#806D63] uppercase">
+                      <LogOut className="h-3 w-3" />
+                      Profile
+                    </span>
+                    <span className="mt-0.5 line-clamp-1 w-full text-[11px] font-bold text-[#2B1A15] sm:text-xs">
+                      {customer.full_name || customer.email}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActive(null);
+                      onOpenAuth?.();
+                    }}
+                    onMouseEnter={() => setActive(null)}
+                    className="shrink-0 rounded-full border border-[#E9DED5] bg-[#2B1A15] px-2.5 py-1.5 text-[10px] font-semibold whitespace-nowrap text-white transition hover:bg-[#3A2018] sm:px-3 sm:text-xs"
+                  >
+                    <span className="sm:hidden">Sign in</span>
+                    <span className="hidden sm:inline">Sign in / Create account</span>
+                  </button>
+                )}
               </div>
             </div>
           </Menu>

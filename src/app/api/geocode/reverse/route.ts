@@ -50,6 +50,68 @@ function cleanCity(value: string, preferred: string) {
   return preferred || v;
 }
 
+async function fromNominatim(
+  lat: string,
+  lon: string
+): Promise<Normalized | null> {
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("lat", lat);
+  url.searchParams.set("lon", lon);
+  // Street-level — matches mobile Plus Code + road detail better
+  url.searchParams.set("zoom", "18");
+  url.searchParams.set("addressdetails", "1");
+
+  const res = await fetch(url.toString(), {
+    headers: {
+      Accept: "application/json",
+      "Accept-Language": "en",
+      "User-Agent": "FoodiesLoungeAdmin/1.0 (order-fulfillment)",
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    display_name?: string;
+    name?: string;
+    address?: Record<string, string>;
+  };
+  const a = data.address || {};
+  const road = first(a.road, a.pedestrian, a.residential);
+  const house = first(a.house_number);
+  const suburb = first(
+    a.suburb,
+    a.neighbourhood,
+    a.neighborhood,
+    a.quarter,
+    a.city_district,
+    a.city_block
+  );
+  const locality = first(a.city, a.town, a.village, a.municipality);
+
+  const place: PlaceLike = {
+    formattedAddress: data.display_name,
+    street: road || undefined,
+    streetNumber: house || undefined,
+    name: first(data.name, suburb) || undefined,
+    district: suburb || undefined,
+    subregion: suburb || undefined,
+    city: locality || undefined,
+    region: first(a.state) || undefined,
+    country: a.country,
+    postalCode: a.postcode,
+  };
+
+  const street = house && road ? `${house} ${road}` : road;
+  return {
+    city: locality,
+    address_line_1: street || suburb || "",
+    address_line_2: street && suburb ? suburb : suburb && !street ? "" : "",
+    place,
+  };
+}
+
 async function fromBigDataCloud(
   lat: string,
   lon: string
@@ -98,7 +160,7 @@ async function fromBigDataCloud(
   const region = first(data.principalSubdivision);
 
   const place: PlaceLike = {
-    formattedAddress: [road || suburb, suburb, locality, region, data.countryName]
+    formattedAddress: [road, suburb, locality, region, data.countryName]
       .filter(Boolean)
       .join(", "),
     street: road || undefined,
@@ -113,76 +175,13 @@ async function fromBigDataCloud(
 
   return {
     city: locality,
-    address_line_1: road || suburb || locality || "Near current location",
+    address_line_1: road || suburb || "",
     address_line_2: road && suburb ? suburb : "",
     place,
   };
 }
 
-async function fromNominatim(
-  lat: string,
-  lon: string
-): Promise<Normalized | null> {
-  const url = new URL("https://nominatim.openstreetmap.org/reverse");
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("lat", lat);
-  url.searchParams.set("lon", lon);
-  url.searchParams.set("zoom", "17");
-  url.searchParams.set("addressdetails", "1");
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      Accept: "application/json",
-      "Accept-Language": "en",
-      "User-Agent": "FoodiesLoungeAdmin/1.0 (order-fulfillment)",
-    },
-    cache: "no-store",
-  });
-  if (!res.ok) return null;
-
-  const data = (await res.json()) as {
-    display_name?: string;
-    name?: string;
-    address?: Record<string, string>;
-  };
-  const a = data.address || {};
-  const road = first(a.road, a.pedestrian);
-  const house = first(a.house_number);
-  const suburb = first(
-    a.suburb,
-    a.neighbourhood,
-    a.neighborhood,
-    a.residential,
-    a.quarter,
-    a.city_district
-  );
-  const locality = first(a.city, a.town, a.village, a.municipality);
-
-  const place: PlaceLike = {
-    formattedAddress: data.display_name,
-    street: road || undefined,
-    streetNumber: house || undefined,
-    name: first(data.name, suburb) || undefined,
-    district: suburb || undefined,
-    subregion: suburb || undefined,
-    city: locality || undefined,
-    region: first(a.state, a.county) || undefined,
-    country: a.country,
-    postalCode: a.postcode,
-  };
-
-  return {
-    city: locality,
-    address_line_1:
-      (house && road ? `${house} ${road}` : road) ||
-      suburb ||
-      "Near current location",
-    address_line_2: road && suburb ? suburb : "",
-    place,
-  };
-}
-
-/** Same-origin proxy — returns normalized fields + mobile-shaped `place`. */
+/** Same-origin proxy — Nominatim street-level first (closer to mobile detail). */
 export async function GET(req: NextRequest) {
   const lat = req.nextUrl.searchParams.get("lat");
   const lon = req.nextUrl.searchParams.get("lon");
@@ -196,8 +195,20 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    const nominatim = await fromNominatim(lat, lon);
+    const big = await fromBigDataCloud(lat, lon);
+    // Prefer the result that actually has a road/suburb, not just city
+    const scored = (n: Normalized | null) => {
+      if (!n) return -1;
+      let s = 0;
+      if (n.place.street) s += 3;
+      if (n.place.streetNumber) s += 1;
+      if (n.place.district || n.place.subregion) s += 2;
+      if (n.address_line_1) s += 1;
+      return s;
+    };
     const primary =
-      (await fromBigDataCloud(lat, lon)) || (await fromNominatim(lat, lon));
+      scored(nominatim) >= scored(big) ? nominatim || big : big || nominatim;
     if (!primary) {
       return NextResponse.json(
         { detail: "Geocoder unavailable" },
@@ -213,10 +224,6 @@ export async function GET(req: NextRequest) {
       place: {
         ...primary.place,
         city: cleanCity(primary.place.city || "", preferred || "Faisalabad"),
-        // Keep postcode off city labels
-        postalCode: looksLikePostcode(primary.place.postalCode || "")
-          ? primary.place.postalCode
-          : primary.place.postalCode,
       },
       latitude: Number(lat),
       longitude: Number(lon),

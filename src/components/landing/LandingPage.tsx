@@ -14,24 +14,65 @@ import { LandingVisit } from "./LandingVisit";
 import { LandingFooter } from "./LandingFooter";
 import { LandingReveal } from "./LandingReveal";
 import { useTenantPublic } from "@/lib/tenant-public-context";
-import { hasFulfillmentPrefs } from "@/lib/fulfillment-prefs";
+import {
+  getFulfillmentPrefs,
+  type FulfillmentPrefs,
+} from "@/lib/fulfillment-prefs";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
+import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
+import {
+  customerLogout,
+  fetchCustomerMe,
+  type CustomerProfile,
+} from "@/lib/customer-order-api";
+import { isCustomerSignedIn } from "@/lib/customer-session";
 
 export function LandingPage() {
-  const { restaurant, basePath } = useTenantPublic();
+  const { restaurant, links, basePath } = useTenantPublic();
   const router = useRouter();
   const [fulfillOpen, setFulfillOpen] = useState(false);
+  const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
 
   useEffect(() => {
-    if (!restaurant.is_accepting_orders) return;
-    if (hasFulfillmentPrefs(restaurant.id)) return;
-    queueMicrotask(() => setFulfillOpen(true));
+    queueMicrotask(() => {
+      const prefs = getFulfillmentPrefs(restaurant.id);
+      if (prefs) {
+        setFulfillment(prefs);
+        setFulfillOpen(false);
+        return;
+      }
+      if (restaurant.is_accepting_orders) {
+        setFulfillOpen(true);
+      }
+    });
   }, [restaurant.id, restaurant.is_accepting_orders]);
+
+  useEffect(() => {
+    if (!isCustomerSignedIn()) return;
+    void (async () => {
+      try {
+        setCustomer(await fetchCustomerMe());
+      } catch {
+        setCustomer(null);
+      }
+    })();
+  }, []);
 
   return (
     <>
       <main className="min-h-screen overflow-x-clip bg-[#FFFCF7] text-[#2B1A15]">
-        <LandingNavbar />
+        <LandingNavbar
+          fulfillment={fulfillment}
+          customer={customer}
+          onEditFulfillment={() => setFulfillOpen(true)}
+          onOpenAuth={() => setAuthOpen(true)}
+          onSignOut={() => {
+            void customerLogout();
+            setCustomer(null);
+          }}
+        />
         <LandingHero />
         <LandingReveal>
           <LandingMarquee />
@@ -58,11 +99,29 @@ export function LandingPage() {
 
       <FulfillmentGateModal
         open={fulfillOpen}
+        required={!fulfillment && restaurant.is_accepting_orders}
         onClose={() => setFulfillOpen(false)}
-        onComplete={() => {
+        onComplete={(prefs) => {
+          setFulfillment(prefs);
           setFulfillOpen(false);
           router.push(`${basePath}/order`);
         }}
+      />
+
+      <CustomerAuthGate
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={(profile) => {
+          setCustomer(profile);
+          setAuthOpen(false);
+        }}
+        restaurantName={restaurant.name}
+        restaurantId={restaurant.id}
+        fulfillment={fulfillment}
+        pickupAddressFallback={
+          links.address || `Pickup at ${restaurant.name}`
+        }
+        intent="account"
       />
     </>
   );

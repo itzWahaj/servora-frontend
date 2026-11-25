@@ -11,6 +11,7 @@ import {
 } from "@/lib/fulfillment-prefs";
 import {
   cityFromAddress,
+  isPinNearDeliveryCity,
   isPostcode,
   reverseGeocode,
   roundCoord,

@@ -46,7 +46,10 @@ import { formatCurrency, cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { paymentMethodLabel } from "@/lib/payment-types";
 import type { MenuItem, OrderAddress, PaymentMethod } from "@/types";
-import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
+import {
+  CustomerAuthGate,
+  type AuthIntent,
+} from "@/components/order/CustomerAuthGate";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
@@ -72,6 +75,7 @@ export function OrderOnlineClient() {
   const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const [step, setStep] = useState<Step>("menu");
   const [authOpen, setAuthOpen] = useState(false);
+  const [authIntent, setAuthIntent] = useState<AuthIntent>("checkout");
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
     null
@@ -232,10 +236,15 @@ export function OrderOnlineClient() {
     addItem(item, [], 1);
   };
 
+  const openAuth = (intent: AuthIntent) => {
+    setAuthIntent(intent);
+    setAuthOpen(true);
+  };
+
   const goCheckout = () => {
     if (!itemCount) return;
     if (!isCustomerSignedIn() || !customer) {
-      setAuthOpen(true);
+      openAuth("checkout");
       return;
     }
     setStep("checkout");
@@ -251,7 +260,10 @@ export function OrderOnlineClient() {
     } catch {
       /* empty */
     }
-    setStep("checkout");
+    if (authIntent === "checkout") {
+      setStep("checkout");
+      setMobileCartOpen(false);
+    }
   };
 
   const applyVoucher = async () => {
@@ -262,7 +274,7 @@ export function OrderOnlineClient() {
       return;
     }
     if (!isCustomerSignedIn()) {
-      setAuthOpen(true);
+      openAuth("checkout");
       return;
     }
     setVoucherBusy(true);
@@ -309,7 +321,7 @@ export function OrderOnlineClient() {
   const place = async () => {
     setError("");
     if (!customer) {
-      setAuthOpen(true);
+      openAuth("checkout");
       return;
     }
     if (belowMin) {
@@ -592,25 +604,30 @@ export function OrderOnlineClient() {
             {customer ? (
               <button
                 type="button"
+                title="Sign out"
                 onClick={() => {
                   void customerLogout();
                   setCustomer(null);
                   setAddresses([]);
                 }}
-                className="hidden max-w-[9rem] items-center gap-1 truncate rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold sm:inline-flex"
+                className="flex max-w-[10rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-white px-3 py-1.5 text-left sm:max-w-[12rem]"
               >
-                <LogOut className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#806D63] uppercase">
+                  <LogOut className="h-3 w-3" />
+                  Profile
+                </span>
+                <span className="mt-0.5 line-clamp-1 w-full text-xs font-bold text-[#2B1A15]">
                   {customer.full_name || customer.email}
                 </span>
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => setAuthOpen(true)}
-                className="rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold"
+                onClick={() => openAuth("account")}
+                className="rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#2B1A15]"
               >
-                Account
+                <span className="sm:hidden">Sign in</span>
+                <span className="hidden sm:inline">Sign in / Create account</span>
               </button>
             )}
             <button
@@ -1078,6 +1095,7 @@ export function OrderOnlineClient() {
         pickupAddressFallback={
           links.address || `Pickup at ${restaurant.name}`
         }
+        intent={authIntent}
       />
 
       <FulfillmentGateModal

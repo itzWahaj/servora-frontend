@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 
 type Mode = "guest" | "login" | "register";
 
+export type AuthIntent = "checkout" | "account";
+
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -29,6 +31,8 @@ type Props = {
   restaurantId: number;
   fulfillment: FulfillmentPrefs | null;
   pickupAddressFallback: string;
+  /** checkout → Guest first; account → Sign in first */
+  intent?: AuthIntent;
 };
 
 const field =
@@ -42,8 +46,11 @@ export function CustomerAuthGate({
   restaurantId,
   fulfillment,
   pickupAddressFallback,
+  intent = "checkout",
 }: Props) {
-  const [mode, setMode] = useState<Mode>("guest");
+  const [mode, setMode] = useState<Mode>(
+    intent === "account" ? "login" : "guest"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -59,6 +66,12 @@ export function CustomerAuthGate({
     onAuthenticatedRef.current = onAuthenticated;
     onCloseRef.current = onClose;
   }, [onAuthenticated, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(intent === "account" ? "login" : "guest");
+    setError("");
+  }, [open, intent]);
 
   useEffect(() => {
     if (!open || !googleConfigured || mode === "guest") return;
@@ -180,8 +193,10 @@ export function CustomerAuthGate({
             </h2>
             <p className="mt-1 text-xs text-[#806D63]">
               {mode === "guest"
-                ? "Name and phone only — no password needed."
-                : "Same account as the app."}
+                ? "Checkout with name and phone — no password needed."
+                : intent === "account"
+                  ? "Sign in or create an account for faster reordering."
+                  : "Same account as the app."}
             </p>
           </div>
           <button
@@ -194,7 +209,10 @@ export function CustomerAuthGate({
         </header>
 
         <div className="flex flex-wrap gap-1 border-b border-[#E9DED5] px-3 pt-3 sm:px-5">
-          {(["guest", "register", "login"] as const).map((m) => (
+          {(intent === "checkout"
+            ? (["guest", "register", "login"] as const)
+            : (["login", "register"] as const)
+          ).map((m) => (
             <button
               key={m}
               type="button"
@@ -212,7 +230,7 @@ export function CustomerAuthGate({
               {m === "guest"
                 ? "Guest"
                 : m === "register"
-                  ? "Register"
+                  ? "Create account"
                   : "Sign in"}
             </button>
           ))}

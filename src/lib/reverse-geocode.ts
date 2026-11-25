@@ -3,6 +3,8 @@
  * round lat/lng to 6 decimals, reverse-geocode for street/city labels only.
  */
 
+import { encodePlusCode } from "@/lib/plus-code";
+
 export type ReverseGeocodeResult = {
   city: string;
   address_line_1: string;
@@ -13,6 +15,72 @@ export type ReverseGeocodeResult = {
 export function roundCoord(value: number | null | undefined): number | null {
   if (value == null || !Number.isFinite(value)) return null;
   return Math.round(value * 1e6) / 1e6;
+}
+
+/** City centers used to reject browser IP pins that land in the wrong district. */
+const CITY_ANCHORS: Record<string, { lat: number; lng: number; radiusKm: number }> =
+  {
+    faisalabad: { lat: 31.4504, lng: 73.135, radiusKm: 35 },
+  };
+
+function toRad(deg: number) {
+  return (deg * Math.PI) / 180;
+}
+
+/** Haversine distance in km. */
+export function distanceKm(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number }
+): number {
+  const R = 6371;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const lat1 = toRad(a.latitude);
+  const lat2 = toRad(b.latitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export function anchorForCity(city: string) {
+  return CITY_ANCHORS[city.trim().toLowerCase()] || null;
+}
+
+/**
+ * Browser geolocation (esp. desktop) often returns an ISP pin tens of km away.
+ * Mobile GPS is usually fine — this guards the web path.
+ */
+export function isPinNearDeliveryCity(
+  latitude: number,
+  longitude: number,
+  preferredCity: string,
+  accuracyMeters?: number | null
+): { ok: boolean; reason?: string } {
+  if (
+    accuracyMeters != null &&
+    Number.isFinite(accuracyMeters) &&
+    accuracyMeters > 5000
+  ) {
+    return {
+      ok: false,
+      reason:
+        "Browser location is too imprecise. Enter your street address manually.",
+    };
+  }
+  const anchor = anchorForCity(preferredCity);
+  if (!anchor) return { ok: true };
+  const km = distanceKm(
+    { latitude, longitude },
+    { latitude: anchor.lat, longitude: anchor.lng }
+  );
+  if (km > anchor.radiusKm) {
+    return {
+      ok: false,
+      reason: `Your device pin is ~${Math.round(km)} km from ${preferredCity} (often wrong on desktop). Enter your ${preferredCity} address manually.`,
+    };
+  }
+  return { ok: true };
 }
 
 /** Pull city from a freeform restaurant address like "…, Faisalabad". */
@@ -168,6 +236,37 @@ export function formatGeocodedAddress(
   };
 }
 
+function isCityOnlyLabel(street: string, city: string) {
+  const s = street.trim().toLowerCase();
+  const c = city.trim().toLowerCase();
+  if (!s) return true;
+  if (s === c) return true;
+  if (s === `${c}, punjab` || s === `${c} punjab`) return true;
+  if (/^(punjab|pakistan)(,|$)/i.test(street.trim())) return true;
+  return false;
+}
+
+/**
+ * Build a mobile-like line: `C4GH+V37, Ahmed St, Saeed Colony`
+ * Plus Code from lat/lng (same idea as Google on Android).
+ */
+function mobileStyleStreet(
+  plusCode: string,
+  street: string,
+  area: string,
+  city: string
+): { address_line_1: string; address_line_2: string; approximate: boolean } {
+  const cityOnly = isCityOnlyLabel(street, city);
+  const road = cityOnly ? "" : street.trim();
+  const suburb = area.trim();
+  const parts = [plusCode, road, suburb].filter(Boolean);
+  return {
+    address_line_1: parts.join(", "),
+    address_line_2: suburb && road ? suburb : "",
+    approximate: !road,
+  };
+}
+
 /** Fetch reverse-geocode via our API proxy, then format like mobile. */
 export async function reverseGeocode(
   latitude: number,
@@ -177,12 +276,12 @@ export async function reverseGeocode(
   const lat = roundCoord(latitude)!;
   const lng = roundCoord(longitude)!;
   const preferred = preferredCity?.trim() || "Faisalabad";
+  const plusCode = encodePlusCode(lat, lng);
 
   const url = new URL("/api/geocode/reverse", window.location.origin);
   url.searchParams.set("lat", String(lat));
   url.searchParams.set("lon", String(lng));
   url.searchParams.set("city", preferred);
-  url.searchParams.set("raw", "1");
 
   const res = await fetch(url.toString(), { cache: "no-store" });
   if (!res.ok) {
@@ -190,7 +289,7 @@ export async function reverseGeocode(
       latitude: lat,
       longitude: lng,
       city: preferred,
-      address_line_1: `Near ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      address_line_1: plusCode,
       address_line_2: "",
       approximate: true,
     };
@@ -218,18 +317,28 @@ export async function reverseGeocode(
     ? formatGeocodedAddress(data.place, { latitude: lat, longitude: lng })
     : {
         city: data.city || preferred,
-        address_line_1:
-          data.address_line_1 || `Near ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        address_line_1: data.address_line_1 || "",
         address_line_2: data.address_line_2 || "",
         approximate: true,
       };
 
+  const city = sanitizeCity(formatted.city || preferred, preferred);
+  const styled = mobileStyleStreet(
+    plusCode,
+    formatted.address_line_1,
+    formatted.address_line_2 ||
+      data.place?.subregion ||
+      data.place?.district ||
+      "",
+    city
+  );
+
   return {
     latitude: lat,
     longitude: lng,
-    city: sanitizeCity(formatted.city || preferred, preferred),
-    address_line_1: formatted.address_line_1,
-    address_line_2: formatted.address_line_2,
-    approximate: formatted.approximate,
+    city,
+    address_line_1: styled.address_line_1,
+    address_line_2: styled.address_line_2,
+    approximate: styled.approximate,
   };
 }
