@@ -90,48 +90,45 @@ export const HeroParallax = ({
   return (
     <div
       ref={ref}
-      className="relative h-[300vh] self-auto antialiased [perspective:1000px] [transform-style:preserve-3d]"
+      className="relative flex h-[300vh] flex-col self-auto overflow-hidden py-40 antialiased [perspective:1000px] [transform-style:preserve-3d]"
     >
-      {/* Sticky stage keeps the fly-in in-frame instead of a cream void */}
-      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden py-16 md:py-24">
-        <Header title={title} description={description} />
-        <motion.div
-          style={{
-            rotateX,
-            rotateZ,
-            translateY,
-            opacity,
-          }}
-        >
-          <motion.div className="mb-20 flex flex-row-reverse space-x-20 space-x-reverse">
-            {firstRow.map((product) => (
-              <ProductCard
-                product={product}
-                translate={translateX}
-                key={product.title}
-              />
-            ))}
-          </motion.div>
-          <motion.div className="mb-20 flex flex-row space-x-20">
-            {secondRow.map((product) => (
-              <ProductCard
-                product={product}
-                translate={translateXReverse}
-                key={product.title}
-              />
-            ))}
-          </motion.div>
-          <motion.div className="flex flex-row-reverse space-x-20 space-x-reverse">
-            {thirdRow.map((product) => (
-              <ProductCard
-                product={product}
-                translate={translateX}
-                key={product.title}
-              />
-            ))}
-          </motion.div>
+      <Header title={title} description={description} />
+      <motion.div
+        style={{
+          rotateX,
+          rotateZ,
+          translateY,
+          opacity,
+        }}
+      >
+        <motion.div className="mb-20 flex flex-row-reverse space-x-20 space-x-reverse">
+          {firstRow.map((product) => (
+            <ProductCard
+              product={product}
+              translate={translateX}
+              key={product.title}
+            />
+          ))}
         </motion.div>
-      </div>
+        <motion.div className="mb-20 flex flex-row space-x-20">
+          {secondRow.map((product) => (
+            <ProductCard
+              product={product}
+              translate={translateXReverse}
+              key={product.title}
+            />
+          ))}
+        </motion.div>
+        <motion.div className="flex flex-row-reverse space-x-20 space-x-reverse">
+          {thirdRow.map((product) => (
+            <ProductCard
+              product={product}
+              translate={translateX}
+              key={product.title}
+            />
+          ))}
+        </motion.div>
+      </motion.div>
     </div>
   );
 };
@@ -150,7 +147,7 @@ export const Header = ({
     "We build beautiful products with the latest technologies and frameworks. We are a team of passionate developers and designers that love to build amazing products.";
 
   return (
-    <div className="relative left-0 top-0 mx-auto w-full max-w-7xl shrink-0 px-4 pb-6 md:pb-10">
+    <div className="relative left-0 top-0 z-10 mx-auto w-full max-w-7xl px-4 py-20 md:py-40">
       <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#2B1A15] md:text-7xl">
         {reduce
           ? lines.map((line, i) => (
@@ -192,7 +189,7 @@ export const Header = ({
             ))}
       </h1>
       <motion.p
-        className="mt-6 max-w-2xl text-base text-[#5C463C] md:mt-8 md:text-xl"
+        className="mt-8 max-w-2xl text-base text-[#5C463C] md:text-xl"
         initial={
           reduce ? false : { opacity: 0, y: 24, filter: "blur(10px)" }
         }
@@ -240,7 +237,7 @@ export const ProductCard = ({
           alt={product.title}
         />
       </a>
-      <div className="pointer-events-none absolute inset-0 h-full w-full bg-black opacity-0 group-hover/product:opacity-80"></div>
+      <div className="pointer-events-none absolute inset-0 h-full w-full bg-black opacity-0 group-hover/product:opacity-80" />
       <h2 className="absolute bottom-4 left-4 text-white opacity-0 group-hover/product:opacity-100">
         {product.title}
       </h2>

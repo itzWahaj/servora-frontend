@@ -60,7 +60,7 @@ export function LandingMask() {
         }
       >
         <span className="text-white dark:text-black">
-          Move through to uncover what{" "}
+          Hover to uncover what{" "}
           <span className="text-[#D9A51C]">{restaurant.name}</span> is really
           about.
         </span>
