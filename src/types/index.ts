@@ -84,6 +84,7 @@ export interface OrderAddress {
   address_line_1: string;
   address_line_2?: string;
   city: string;
+  is_default?: boolean;
   /** Present when customer used “current location” / pin. */
   latitude?: number | null;
   longitude?: number | null;

@@ -1,9 +1,28 @@
 "use client";
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+function subscribeNoop() {
+  return () => {};
+}
+
+function clientTrue() {
+  return true;
+}
+
+function serverFalse() {
+  return false;
+}
 
 export type StyledSelectOption = {
   value: string;
@@ -41,16 +60,12 @@ export function StyledSelect({
 }: StyledSelectProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<MenuPos | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeNoop, clientTrue, serverFalse);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const selected = options.find((o) => o.value === value);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const updatePosition = () => {
     const btn = buttonRef.current;
@@ -75,10 +90,7 @@ export function StyledSelect({
   };
 
   useLayoutEffect(() => {
-    if (!open) {
-      setPos(null);
-      return;
-    }
+    if (!open) return;
     updatePosition();
     const onWin = () => updatePosition();
     window.addEventListener("resize", onWin);

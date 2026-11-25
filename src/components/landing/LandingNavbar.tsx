@@ -9,12 +9,14 @@ import {
   Download,
   MapPin,
   Clock3,
+  ShoppingBag,
   Sparkles,
   Users,
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
 import { cn } from "@/lib/utils";
 import { useTenantPublic } from "@/lib/tenant-public-context";
+import { useCustomerCart } from "@/lib/customer-cart";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -75,10 +77,12 @@ function isRemoteLogo(url: string) {
 
 export function LandingNavbar({ className }: { className?: string }) {
   const { restaurant, links, basePath } = useTenantPublic();
+  const { itemCount } = useCustomerCart();
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
+  const canOrder = restaurant.is_accepting_orders;
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 40);
@@ -164,6 +168,23 @@ export function LandingNavbar({ className }: { className?: string }) {
                 >
                   Menu
                 </NavTextButton>
+                {canOrder ? (
+                  <Link
+                    href={`${basePath}/order`}
+                    onMouseEnter={() => setActive(null)}
+                    className="group relative inline-flex items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-sm font-medium leading-none text-[#2B1A15]/80 outline-none transition-colors hover:text-[#2B1A15]"
+                  >
+                    Order
+                    {itemCount > 0 ? (
+                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D9A51C] px-1 text-[10px] font-bold text-[#1A100C]">
+                        {itemCount > 99 ? "99+" : itemCount}
+                      </span>
+                    ) : (
+                      <ShoppingBag className="h-3.5 w-3.5 opacity-50 transition group-hover:opacity-100" />
+                    )}
+                    <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-[#D9A51C] transition-transform duration-300 ease-out group-hover:scale-x-100" />
+                  </Link>
+                ) : null}
               </div>
 
               <Link

@@ -38,6 +38,11 @@ export type PublicRestaurant = {
     { open?: string; close?: string; is_closed?: boolean }
   >;
   is_accepting_orders: boolean;
+  delivery_fee: number;
+  min_order_amount: number;
+  estimated_delivery_minutes: number;
+  tax_rate: number;
+  digital_tax_rate: number;
 };
 
 export type PublicMenuCatalog = {
@@ -209,6 +214,12 @@ function mapPublicRestaurant(
     operating_hours:
       (raw.operating_hours as PublicRestaurant["operating_hours"]) || {},
     is_accepting_orders: Boolean(raw.is_accepting_orders ?? true),
+    delivery_fee: Number(raw.delivery_fee ?? 0) || 0,
+    min_order_amount: Number(raw.min_order_amount ?? 0) || 0,
+    estimated_delivery_minutes:
+      Number(raw.estimated_delivery_minutes ?? 45) || 45,
+    tax_rate: Number(raw.tax_rate ?? 0) || 0,
+    digital_tax_rate: Number(raw.digital_tax_rate ?? 0) || 0,
   };
 }
 

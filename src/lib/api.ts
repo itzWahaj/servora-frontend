@@ -154,7 +154,7 @@ async function xhrFormUploadAuth(
   form: FormData,
   onProgress?: (progress: UploadProgress) => void
 ) {
-  let token = getAccessToken() || "";
+  const token = getAccessToken() || "";
   try {
     return await xhrFormUpload(url, form, token, onProgress);
   } catch (err) {

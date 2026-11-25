@@ -1,0 +1,896 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  LogOut,
+} from "lucide-react";
+import { useTenantPublic } from "@/lib/tenant-public-context";
+import { useCustomerCart } from "@/lib/customer-cart";
+import {
+  createCustomerAddress,
+  customerLogout,
+  fetchCustomerAddresses,
+  fetchCustomerMe,
+  fetchPublicPaymentMethods,
+  placeCustomerOrder,
+  setDefaultCustomerAddress,
+  validateVoucher,
+  PaymentInitiateError,
+  type CustomerProfile,
+  type PaymentMethodsPayload,
+} from "@/lib/customer-order-api";
+import { isCustomerSignedIn } from "@/lib/customer-session";
+import { formatCurrency, cn } from "@/lib/utils";
+import { mediaUrl } from "@/lib/mediaUrl";
+import { paymentMethodLabel } from "@/lib/payment-types";
+import type { MenuItem, OrderAddress, PaymentMethod } from "@/types";
+import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
+import { OrderItemSheet } from "@/components/order/OrderItemSheet";
+
+type Step = "menu" | "checkout" | "done";
+
+function asTaxRate(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  return raw > 1 ? raw / 100 : raw;
+}
+
+function pickDefaultAddress(addrs: OrderAddress[]): number | null {
+  const def = addrs.find((a) => a.is_default);
+  return (def || addrs[0])?.id ?? null;
+}
+
+export function OrderOnlineClient() {
+  const { restaurant, links, categories, menuItems, menuLoading, basePath } =
+    useTenantPublic();
+  const { lines, itemCount, subtotal, addItem, setQuantity, removeLine, clearCart } =
+    useCustomerCart();
+
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
+  const [step, setStep] = useState<Step>("menu");
+  const [authOpen, setAuthOpen] = useState(false);
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
+  const [addresses, setAddresses] = useState<OrderAddress[]>([]);
+  const [addressId, setAddressId] = useState<number | null>(null);
+  const [newAddress, setNewAddress] = useState({
+    line1: "",
+    line2: "",
+    city: "Faisalabad",
+  });
+  const [instructions, setInstructions] = useState("");
+  const [tip, setTip] = useState(0);
+  const [voucher, setVoucher] = useState("");
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
+  const [voucherMsg, setVoucherMsg] = useState("");
+  const [voucherBusy, setVoucherBusy] = useState(false);
+  const [defaultBusy, setDefaultBusy] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [transferRef, setTransferRef] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [payMethods, setPayMethods] = useState<PaymentMethodsPayload>({
+    methods: ["cod"],
+    till_methods: ["cod"],
+    details: {},
+  });
+  const [error, setError] = useState("");
+  const [placing, setPlacing] = useState(false);
+  const [confirmation, setConfirmation] = useState<{
+    order_number: string;
+    total: number;
+    redirectUrl: string | null;
+  } | null>(null);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+  const activeCategories = useMemo(
+    () =>
+      categories
+        .filter((c) => c.is_active && c.slug !== "extra-toppings")
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [categories]
+  );
+
+  const effectiveCategory =
+    categoryId && activeCategories.some((c) => c.id === categoryId)
+      ? categoryId
+      : activeCategories[0]?.id ?? null;
+
+  const visibleItems = useMemo(
+    () =>
+      menuItems.filter(
+        (m) =>
+          m.is_available &&
+          (effectiveCategory == null || m.category_id === effectiveCategory)
+      ),
+    [menuItems, effectiveCategory]
+  );
+
+  useEffect(() => {
+    void fetchPublicPaymentMethods(restaurant.slug).then((p) => {
+      setPayMethods(p);
+      if (p.methods[0]) setPaymentMethod(p.methods[0]);
+    });
+  }, [restaurant.slug]);
+
+  useEffect(() => {
+    if (!isCustomerSignedIn()) return;
+    void (async () => {
+      try {
+        const me = await fetchCustomerMe();
+        setCustomer(me);
+        const addrs = await fetchCustomerAddresses();
+        setAddresses(addrs);
+        setAddressId(pickDefaultAddress(addrs));
+      } catch {
+        setCustomer(null);
+      }
+    })();
+  }, []);
+
+  const deliveryFee =
+    orderType === "delivery" ? Number(restaurant.delivery_fee || 0) : 0;
+  const tipAmount = orderType === "delivery" ? tip : 0;
+  const taxRate = asTaxRate(
+    paymentMethod === "cod"
+      ? restaurant.tax_rate
+      : restaurant.digital_tax_rate
+  );
+  const taxAmount = subtotal * taxRate;
+  const estimatedTotal = Math.max(
+    0,
+    subtotal + deliveryFee + tipAmount + taxAmount - voucherDiscount
+  );
+  const belowMin =
+    restaurant.min_order_amount > 0 &&
+    subtotal < restaurant.min_order_amount;
+  const selectedAddress = addresses.find((a) => a.id === addressId);
+
+  const goCheckout = () => {
+    if (!itemCount) return;
+    if (!isCustomerSignedIn() || !customer) {
+      setAuthOpen(true);
+      return;
+    }
+    setStep("checkout");
+    setMobileCartOpen(false);
+  };
+
+  const afterAuth = async (profile: CustomerProfile) => {
+    setCustomer(profile);
+    try {
+      const addrs = await fetchCustomerAddresses();
+      setAddresses(addrs);
+      setAddressId(pickDefaultAddress(addrs));
+    } catch {
+      /* empty */
+    }
+    setStep("checkout");
+  };
+
+  const applyVoucher = async () => {
+    setVoucherMsg("");
+    if (!voucher.trim()) {
+      setVoucherDiscount(0);
+      setVoucherMsg("Enter a code");
+      return;
+    }
+    if (!isCustomerSignedIn()) {
+      setAuthOpen(true);
+      return;
+    }
+    setVoucherBusy(true);
+    try {
+      const res = await validateVoucher({
+        code: voucher,
+        subtotal,
+        restaurant_id: restaurant.id,
+      });
+      const amount = Number(res.discount_amount || 0);
+      setVoucherDiscount(amount > 0 ? amount : 0);
+      setVoucherMsg(
+        amount > 0
+          ? res.message || `Saved ${formatCurrency(amount)}`
+          : res.message || "Voucher applied"
+      );
+    } catch (e) {
+      setVoucherDiscount(0);
+      setVoucherMsg(e instanceof Error ? e.message : "Invalid voucher");
+    } finally {
+      setVoucherBusy(false);
+    }
+  };
+
+  const makeDefaultAddress = async () => {
+    if (!addressId) return;
+    setDefaultBusy(true);
+    setError("");
+    try {
+      const updated = await setDefaultCustomerAddress(addressId);
+      setAddresses((prev) =>
+        prev.map((a) => ({
+          ...a,
+          is_default: a.id === updated.id,
+        }))
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not set default");
+    } finally {
+      setDefaultBusy(false);
+    }
+  };
+
+  const place = async () => {
+    setError("");
+    if (!customer) {
+      setAuthOpen(true);
+      return;
+    }
+    if (belowMin) {
+      setError(
+        `Minimum order is ${formatCurrency(restaurant.min_order_amount)}`
+      );
+      return;
+    }
+    let deliveryAddressId = addressId;
+    if (orderType === "delivery") {
+      if (!deliveryAddressId) {
+        if (!newAddress.line1.trim()) {
+          setError("Enter a delivery address");
+          return;
+        }
+        try {
+          const created = await createCustomerAddress({
+            address_line_1: newAddress.line1,
+            address_line_2: newAddress.line2 || undefined,
+            city: newAddress.city || "City",
+            label: "home",
+            is_default: true,
+          });
+          deliveryAddressId = created.id;
+          setAddresses((prev) => [...prev, created]);
+          setAddressId(created.id);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Could not save address");
+          return;
+        }
+      }
+    }
+
+    const isTransfer =
+      paymentMethod === "jazzcash_transfer" ||
+      paymentMethod === "easypaisa_transfer";
+    if (isTransfer && !proofFile && !transferRef.trim()) {
+      setError("Add a transfer reference or upload payment proof");
+      return;
+    }
+
+    setPlacing(true);
+    try {
+      const result = await placeCustomerOrder({
+        restaurant_id: restaurant.id,
+        order_type: orderType,
+        delivery_address_id:
+          orderType === "delivery" ? deliveryAddressId : null,
+        special_instructions: instructions,
+        tip_amount: tipAmount,
+        voucher_code: voucher || undefined,
+        items: lines.map((l) => ({
+          menu_item_id: l.menu_item.id,
+          quantity: l.quantity,
+          notes: l.notes || undefined,
+          modifiers: l.selected_modifiers.map((m) => ({ modifier_id: m.id })),
+        })),
+        payment_method: paymentMethod,
+        transfer_reference: transferRef || undefined,
+        proof_file: proofFile,
+      });
+      clearCart();
+      setConfirmation({
+        order_number: result.order.order_number,
+        total: result.order.total,
+        redirectUrl: result.redirectUrl,
+      });
+      setStep("done");
+      if (result.redirectUrl) {
+        window.location.href = result.redirectUrl;
+      }
+    } catch (e) {
+      if (e instanceof PaymentInitiateError) {
+        setError(
+          `Order #${e.orderId} created but payment failed: ${e.message}`
+        );
+      } else {
+        setError(e instanceof Error ? e.message : "Could not place order");
+      }
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  if (!restaurant.is_accepting_orders) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#2B1A15]">
+          Kitchen paused
+        </h1>
+        <p className="text-sm text-[#806D63]">
+          {restaurant.name} is not accepting online orders right now.
+        </p>
+        <Link
+          href={basePath}
+          className="rounded-full bg-[#3A2018] px-5 py-2.5 text-sm font-bold text-white"
+        >
+          Back to site
+        </Link>
+      </div>
+    );
+  }
+
+  if (step === "done" && confirmation) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-[11px] font-semibold tracking-[0.2em] text-[#D9A51C] uppercase">
+          Order placed
+        </p>
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#2B1A15]">
+          #{confirmation.order_number}
+        </h1>
+        <p className="text-sm text-[#806D63]">
+          Total {formatCurrency(confirmation.total)}. We&apos;ll take it from
+          here.
+        </p>
+        {confirmation.redirectUrl ? (
+          <p className="text-xs text-[#806D63]">
+            Completing payment in your wallet…
+          </p>
+        ) : null}
+        <Link
+          href={basePath}
+          className="mt-2 rounded-full bg-[#D9A51C] px-6 py-3 text-sm font-bold text-[#1A100C]"
+        >
+          Back to {restaurant.name}
+        </Link>
+      </div>
+    );
+  }
+
+  const cartPanel = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between border-b border-[#E9DED5] px-4 py-3">
+        <h2 className="text-sm font-bold text-[#2B1A15]">Your cart</h2>
+        <span className="text-xs text-[#806D63]">{itemCount} items</span>
+      </div>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {lines.length === 0 ? (
+          <p className="py-8 text-center text-sm text-[#806D63]">
+            Add something delicious.
+          </p>
+        ) : (
+          lines.map((line) => (
+            <div
+              key={line.key}
+              className="rounded-2xl border border-[#E9DED5] bg-white p-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold text-[#2B1A15]">
+                    {line.menu_item.name}
+                  </p>
+                  {line.selected_modifiers.length ? (
+                    <p className="mt-0.5 text-[11px] text-[#806D63]">
+                      {line.selected_modifiers.map((m) => m.name).join(", ")}
+                    </p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeLine(line.key)}
+                  className="text-[#806D63] hover:text-[#D9362B]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(line.key, line.quantity - 1)}
+                    className="rounded-full border border-[#E9DED5] p-1"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-5 text-center text-sm font-bold">
+                    {line.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(line.key, line.quantity + 1)}
+                    className="rounded-full border border-[#E9DED5] p-1"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <span className="text-sm font-semibold text-[#3A2018]">
+                  {formatCurrency(line.unit_price * line.quantity)}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+      <div className="space-y-2 border-t border-[#E9DED5] px-4 py-4">
+        <div className="flex justify-between text-sm">
+          <span className="text-[#806D63]">Subtotal</span>
+          <span className="font-bold text-[#2B1A15]">
+            {formatCurrency(subtotal)}
+          </span>
+        </div>
+        {restaurant.min_order_amount > 0 ? (
+          <p
+            className={cn(
+              "text-[11px]",
+              belowMin ? "text-[#D9362B]" : "text-[#806D63]"
+            )}
+          >
+            Min order {formatCurrency(restaurant.min_order_amount)}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          disabled={!itemCount || belowMin}
+          onClick={goCheckout}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#D9A51C] px-4 py-3 text-sm font-bold text-[#1A100C] disabled:opacity-50"
+        >
+          <ShoppingBag className="h-4 w-4" />
+          {step === "checkout" ? "Review order" : "Checkout"}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#FFFCF7] text-[#2B1A15]">
+      <header className="sticky top-0 z-40 border-b border-[#E9DED5] bg-[#FFFCF7]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href={basePath}
+              className="rounded-full border border-[#E9DED5] bg-white p-2"
+              aria-label="Back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div>
+              <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
+                Order online
+              </p>
+              <h1 className="font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
+                {restaurant.name}
+              </h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {customer ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void customerLogout();
+                  setCustomer(null);
+                  setAddresses([]);
+                }}
+                className="hidden items-center gap-1 rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold sm:inline-flex"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {customer.full_name || customer.email}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthOpen(true)}
+                className="rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold"
+              >
+                Sign in
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="relative inline-flex items-center gap-1.5 rounded-full bg-[#3A2018] px-3 py-2 text-xs font-bold text-white lg:hidden"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {itemCount}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]">
+        <div>
+          {step === "menu" ? (
+            <>
+              <div className="lounge-scroll -mx-4 flex gap-2 overflow-x-auto px-4 pb-3">
+                {activeCategories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCategoryId(c.id)}
+                    className={cn(
+                      "shrink-0 rounded-full px-4 py-2 text-xs font-bold transition",
+                      effectiveCategory === c.id
+                        ? "bg-[#3A2018] text-white"
+                        : "border border-[#E9DED5] bg-white text-[#3A2018]"
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+
+              {menuLoading ? (
+                <p className="py-16 text-center text-sm text-[#806D63]">
+                  Loading menu…
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {visibleItems.map((item) => {
+                    const img = mediaUrl(item.image_url) || links.coverUrl;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSheetItem(item)}
+                        className="flex gap-3 overflow-hidden rounded-2xl border border-[#E9DED5] bg-white p-2.5 text-left shadow-sm transition hover:border-[#D9A51C]/50"
+                      >
+                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1 py-1 pr-1">
+                          <p className="truncate font-bold text-[#2B1A15]">
+                            {item.name}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-xs text-[#806D63]">
+                            {item.description}
+                          </p>
+                          <p className="mt-2 text-sm font-bold text-[#3A2018]">
+                            {formatCurrency(Number(item.price))}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="mx-auto max-w-xl space-y-5 rounded-3xl border border-[#E9DED5] bg-white p-5 shadow-sm sm:p-6">
+              <button
+                type="button"
+                onClick={() => setStep("menu")}
+                className="text-xs font-semibold text-[#806D63] hover:text-[#2B1A15]"
+              >
+                ← Back to menu
+              </button>
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                Checkout
+              </h2>
+
+              <div className="flex gap-2 rounded-2xl bg-[#F5EDE4] p-1">
+                {(["pickup", "delivery"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setOrderType(t)}
+                    className={cn(
+                      "flex-1 rounded-xl py-2.5 text-sm font-bold capitalize",
+                      orderType === t
+                        ? "bg-[#3A2018] text-white"
+                        : "text-[#3A2018]"
+                    )}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              {orderType === "delivery" ? (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-[#806D63]">
+                    Delivery · fee {formatCurrency(deliveryFee)}
+                    {restaurant.estimated_delivery_minutes
+                      ? ` · ~${restaurant.estimated_delivery_minutes} min`
+                      : ""}
+                  </p>
+                  {addresses.length > 0 ? (
+                    <div className="space-y-2">
+                      <select
+                        value={addressId ?? ""}
+                        onChange={(e) =>
+                          setAddressId(
+                            e.target.value ? Number(e.target.value) : null
+                          )
+                        }
+                        className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                      >
+                        <option value="">New address…</option>
+                        {addresses.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.is_default ? "★ " : ""}
+                            {a.address_line_1}, {a.city}
+                          </option>
+                        ))}
+                      </select>
+                      {addressId && selectedAddress && !selectedAddress.is_default ? (
+                        <button
+                          type="button"
+                          disabled={defaultBusy}
+                          onClick={() => void makeDefaultAddress()}
+                          className="text-xs font-semibold text-[#D9A51C] hover:underline disabled:opacity-60"
+                        >
+                          {defaultBusy ? "Saving…" : "Set as default address"}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {!addressId ? (
+                    <div className="space-y-2">
+                      <input
+                        placeholder="Street address"
+                        value={newAddress.line1}
+                        onChange={(e) =>
+                          setNewAddress((s) => ({
+                            ...s,
+                            line1: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                      />
+                      <input
+                        placeholder="Apartment / landmark (optional)"
+                        value={newAddress.line2}
+                        onChange={(e) =>
+                          setNewAddress((s) => ({
+                            ...s,
+                            line2: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                      />
+                      <input
+                        placeholder="City"
+                        value={newAddress.city}
+                        onChange={(e) =>
+                          setNewAddress((s) => ({
+                            ...s,
+                            city: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  ) : null}
+                  <label className="block text-xs font-semibold text-[#3A2018]">
+                    Tip (optional)
+                    <input
+                      type="number"
+                      min={0}
+                      value={tip || ""}
+                      onChange={(e) => setTip(Number(e.target.value) || 0)}
+                      className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p className="rounded-2xl bg-[#F5EDE4] px-4 py-3 text-sm text-[#3A2018]">
+                  Pickup at {links.address}
+                </p>
+              )}
+
+              <label className="block text-xs font-semibold text-[#3A2018]">
+                Kitchen notes
+                <textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  rows={2}
+                  className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2 text-sm"
+                />
+              </label>
+
+              <div>
+                <p className="text-xs font-semibold text-[#3A2018]">
+                  Voucher code
+                </p>
+                <div className="mt-1.5 flex gap-2">
+                  <input
+                    value={voucher}
+                    onChange={(e) => {
+                      setVoucher(e.target.value);
+                      setVoucherDiscount(0);
+                      setVoucherMsg("");
+                    }}
+                    className="min-w-0 flex-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
+                    placeholder="Optional"
+                  />
+                  <button
+                    type="button"
+                    disabled={voucherBusy || !voucher.trim()}
+                    onClick={() => void applyVoucher()}
+                    className="shrink-0 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018] disabled:opacity-50"
+                  >
+                    {voucherBusy ? "…" : "Apply"}
+                  </button>
+                </div>
+                {voucherMsg ? (
+                  <p
+                    className={cn(
+                      "mt-1.5 text-[11px]",
+                      voucherDiscount > 0
+                        ? "text-[#2F6B3A]"
+                        : "text-[#806D63]"
+                    )}
+                  >
+                    {voucherMsg}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-[#806D63]">Payment</p>
+                <div className="mt-2 space-y-2">
+                  {payMethods.methods.map((m) => (
+                    <label
+                      key={m}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm",
+                        paymentMethod === m
+                          ? "border-[#D9A51C] bg-[#D9A51C]/10"
+                          : "border-[#E9DED5] bg-[#FFFCF7]"
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="pay"
+                        checked={paymentMethod === m}
+                        onChange={() => setPaymentMethod(m)}
+                        className="accent-[#D9A51C]"
+                      />
+                      <span className="font-semibold text-[#2B1A15]">
+                        {paymentMethodLabel(m)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {(paymentMethod === "jazzcash_transfer" ||
+                paymentMethod === "easypaisa_transfer") && (
+                <div className="space-y-2 rounded-2xl border border-[#E9DED5] bg-[#F5EDE4]/60 p-4">
+                  {payMethods.details[paymentMethod] ? (
+                    <p className="text-sm text-[#3A2018]">
+                      Transfer to{" "}
+                      <strong>
+                        {payMethods.details[paymentMethod]?.account_title}
+                      </strong>
+                      <br />
+                      <span className="font-mono text-xs">
+                        {payMethods.details[paymentMethod]?.account_number}
+                      </span>
+                    </p>
+                  ) : null}
+                  <input
+                    placeholder="Transfer reference"
+                    value={transferRef}
+                    onChange={(e) => setTransferRef(e.target.value)}
+                    className="w-full rounded-xl border border-[#E9DED5] bg-white px-3 py-2.5 text-sm"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      setProofFile(e.target.files?.[0] || null)
+                    }
+                    className="w-full text-xs text-[#806D63]"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1 border-t border-[#E9DED5] pt-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-[#806D63]">Subtotal</span>
+                  <span>{formatCurrency(subtotal)}</span>
+                </div>
+                {deliveryFee > 0 ? (
+                  <div className="flex justify-between">
+                    <span className="text-[#806D63]">Delivery</span>
+                    <span>{formatCurrency(deliveryFee)}</span>
+                  </div>
+                ) : null}
+                {taxAmount > 0 ? (
+                  <div className="flex justify-between">
+                    <span className="text-[#806D63]">
+                      Tax ({Number((taxRate * 100).toFixed(2))}%)
+                    </span>
+                    <span>{formatCurrency(taxAmount)}</span>
+                  </div>
+                ) : null}
+                {tipAmount > 0 ? (
+                  <div className="flex justify-between">
+                    <span className="text-[#806D63]">Tip</span>
+                    <span>{formatCurrency(tipAmount)}</span>
+                  </div>
+                ) : null}
+                {voucherDiscount > 0 ? (
+                  <div className="flex justify-between text-[#2F6B3A]">
+                    <span>Voucher</span>
+                    <span>−{formatCurrency(voucherDiscount)}</span>
+                  </div>
+                ) : null}
+                <div className="flex justify-between pt-1 text-base font-bold">
+                  <span>Total</span>
+                  <span>{formatCurrency(estimatedTotal)}</span>
+                </div>
+              </div>
+
+              {error ? (
+                <p className="rounded-xl bg-[#D9362B]/10 px-3 py-2 text-xs font-medium text-[#D9362B]">
+                  {error}
+                </p>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={placing || !itemCount}
+                onClick={() => void place()}
+                className="flex w-full items-center justify-center rounded-full bg-[#D9A51C] px-5 py-3.5 text-sm font-bold text-[#1A100C] disabled:opacity-60"
+              >
+                {placing ? "Placing order…" : "Place order"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <aside className="hidden h-[calc(100vh-6rem)] sticky top-20 overflow-hidden rounded-3xl border border-[#E9DED5] bg-white shadow-sm lg:block">
+          {cartPanel}
+        </aside>
+      </div>
+
+      {mobileCartOpen ? (
+        <div className="fixed inset-0 z-[70] lg:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[#1A100C]/50"
+            onClick={() => setMobileCartOpen(false)}
+          />
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-hidden rounded-t-3xl border border-[#E9DED5] bg-white">
+            {cartPanel}
+          </div>
+        </div>
+      ) : null}
+
+      <OrderItemSheet
+        item={sheetItem}
+        open={Boolean(sheetItem)}
+        onClose={() => setSheetItem(null)}
+        onAdd={(item, mods, qty, notes) => addItem(item, mods, qty, notes)}
+      />
+
+      <CustomerAuthGate
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={(p) => void afterAuth(p)}
+        restaurantName={restaurant.name}
+        restaurantId={restaurant.id}
+      />
+    </div>
+  );
+}

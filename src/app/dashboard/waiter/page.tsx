@@ -270,17 +270,18 @@ export default function WaiterPosPage() {
       })
       .catch(() => setTables([]))
       .finally(() => setTablesReady(true));
-    void loadMyOrders();
+    queueMicrotask(() => {
+      void loadMyOrders();
+    });
   }, [allowed, loadMyOrders]);
 
   const hasTables = tables.length > 0;
 
-  useEffect(() => {
-    if (!tablesReady || hasTables) return;
-    setTableId(null);
-    setTableSkipped(true);
-    setStep((prev) => (prev === "table" ? "menu" : prev));
-  }, [tablesReady, hasTables]);
+  if (tablesReady && !hasTables) {
+    if (tableId !== null) setTableId(null);
+    if (!tableSkipped) setTableSkipped(true);
+    if (step === "table") setStep("menu");
+  }
 
   useEffect(() => {
     if (!allowed || !restaurant.id) return;
@@ -292,11 +293,11 @@ export default function WaiterPosPage() {
       .catch(() => setPaySettings(null));
   }, [allowed, restaurant.id, restaurant.slug]);
 
-  useEffect(() => {
-    if (!eligibleMethods.includes(paymentMethod)) {
-      setPaymentMethod((eligibleMethods[0] as TillMethod) || "cod");
-    }
-  }, [eligibleMethods, paymentMethod]);
+  const activePaymentMethod: TillMethod = eligibleMethods.includes(
+    paymentMethod
+  )
+    ? paymentMethod
+    : ((eligibleMethods[0] as TillMethod) || "cod");
 
   const categoryById = useMemo(() => {
     const map = new Map<number, (typeof categories)[number]>();
@@ -336,14 +337,15 @@ export default function WaiterPosPage() {
   const cashTaxPct = Number(restaurant.tax_rate || 16);
   const digitalTaxPct = Number(restaurant.digital_tax_rate || 8);
   const subtotal = cart.reduce((s, l) => s + l.unit_price * l.quantity, 0);
-  const cartTaxPct = paymentMethod === "cod" ? cashTaxPct : digitalTaxPct;
+  const cartTaxPct =
+    activePaymentMethod === "cod" ? cashTaxPct : digitalTaxPct;
   const cartTaxAmount =
     payWhen === "now" ? (subtotal * cartTaxPct) / 100 : 0;
   const cartGrandTotal = subtotal + cartTaxAmount;
   const cartCount = cart.reduce((s, l) => s + l.quantity, 0);
   const selectedTableLabel = tables.find((t) => t.id === tableId)?.label;
   const settledTaxPct =
-    (placedOrder?.payment_method || paymentMethod) === "cod"
+    (placedOrder?.payment_method || activePaymentMethod) === "cod"
       ? cashTaxPct
       : digitalTaxPct;
 
@@ -397,7 +399,7 @@ export default function WaiterPosPage() {
     setPlacing(true);
     setError("");
     try {
-      const method = payWhen === "now" ? paymentMethod : "cod";
+      const method = payWhen === "now" ? activePaymentMethod : "cod";
       const raw = (await api.placeWaiterOrder({
         table_id: tableId,
         guest_name: guestName.trim() || undefined,
@@ -918,7 +920,7 @@ export default function WaiterPosPage() {
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {tillMethods.map((m) => {
-                      const active = paymentMethod === m.id;
+                      const active = activePaymentMethod === m.id;
                       const rate =
                         m.id === "cod"
                           ? `${cashTaxPct}%`
@@ -1098,7 +1100,8 @@ export default function WaiterPosPage() {
               <div className="grid grid-cols-2 gap-1.5">
                 {tillMethods.map((m) => {
                   const active =
-                    (placedOrder?.payment_method || paymentMethod) === m.id;
+                    (placedOrder?.payment_method || activePaymentMethod) ===
+                    m.id;
                   const rateHint =
                     m.id === "cod"
                       ? `${cashTaxPct}% tax`

@@ -117,6 +117,14 @@ export function LandingFooter() {
             >
               Menu
             </button>
+            {restaurant.is_accepting_orders ? (
+              <Link
+                href={`${basePath}/order`}
+                className="transition hover:text-[#D9A51C]"
+              >
+                Order online
+              </Link>
+            ) : null}
             {links.map((link) => (
               <Link
                 key={link.href}

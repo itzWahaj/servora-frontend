@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   motion,
   useReducedMotion,
@@ -11,6 +12,26 @@ import { ChevronDown } from "lucide-react";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+function heroCtaClass(primary?: boolean) {
+  return primary
+    ? "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:px-8"
+    : "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:px-8";
+}
+
+function HeroCtaInner({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+      />
+      <span className="relative z-10 transition-transform duration-300 ease-out group-hover:-translate-y-px">
+        {children}
+      </span>
+    </>
+  );
+}
 
 function HeroCta({
   href,
@@ -23,32 +44,32 @@ function HeroCta({
   primary?: boolean;
   children: React.ReactNode;
 }) {
+  const className = heroCtaClass(primary);
+  const isRoute = href.startsWith("/") && !onClick;
+  if (isRoute) {
+    return (
+      <Link href={href} data-interactive className={className}>
+        <HeroCtaInner>{children}</HeroCtaInner>
+      </Link>
+    );
+  }
   return (
     <a
       href={href}
       onClick={onClick}
       data-interactive
-      className={
-        primary
-          ? "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:px-8"
-          : "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:px-8"
-      }
+      className={className}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
-      />
-      <span className="relative z-10 transition-transform duration-300 ease-out group-hover:-translate-y-px">
-        {children}
-      </span>
+      <HeroCtaInner>{children}</HeroCtaInner>
     </a>
   );
 }
 
 export function LandingHero() {
-  const { restaurant, links } = useTenantPublic();
+  const { restaurant, links, basePath } = useTenantPublic();
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(false);
+  const canOrder = restaurant.is_accepting_orders;
   const { scrollY } = useScroll();
   const parallaxY = useTransform(scrollY, [0, 500], [0, reduce ? 0 : 90]);
   const contentFade = useTransform(scrollY, [0, 320], [1, reduce ? 1 : 0.35]);
@@ -186,9 +207,14 @@ export function LandingHero() {
             transition={{ duration: 0.6, delay: 0.74, ease: EASE }}
             className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-11 sm:gap-4"
           >
+            {canOrder ? (
+              <HeroCta href={`${basePath}/order`} primary>
+                Order online
+              </HeroCta>
+            ) : null}
             <HeroCta
               href="#menu"
-              primary
+              primary={!canOrder}
               onClick={(e) => {
                 e.preventDefault();
                 window.dispatchEvent(new CustomEvent("open-landing-menu"));
