@@ -690,6 +690,8 @@ export const api = {
     min_subtotal?: number;
     max_uses?: number | null;
     is_active?: boolean;
+    allow_guests?: boolean;
+    allow_customers?: boolean;
     valid_from?: string | null;
     valid_until?: string | null;
   }) => {
@@ -710,6 +712,8 @@ export const api = {
       min_subtotal?: number;
       max_uses?: number | null;
       is_active?: boolean;
+      allow_guests?: boolean;
+      allow_customers?: boolean;
       valid_from?: string | null;
       valid_until?: string | null;
     }

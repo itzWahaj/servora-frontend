@@ -482,15 +482,18 @@ export type LiveVoucher = {
   discount_value: number;
   max_discount: number | null;
   min_subtotal: number;
+  allow_guests: boolean;
+  allow_customers: boolean;
   valid_until: string | null;
 };
 
 export async function fetchLiveVouchers(
-  restaurantId: number
+  restaurantId: number,
+  audience: "guest" | "customer" = "guest"
 ): Promise<LiveVoucher[]> {
   try {
     const data = await customerFetch<unknown>(
-      `/vouchers/?restaurant_id=${restaurantId}`
+      `/vouchers/?restaurant_id=${restaurantId}&audience=${audience}`
     );
     return unwrapList<Record<string, unknown>>(data).map((raw) => ({
       id: Number(raw.id),
@@ -503,6 +506,8 @@ export async function fetchLiveVouchers(
           ? Number(raw.max_discount)
           : null,
       min_subtotal: Number(raw.min_subtotal ?? 0),
+      allow_guests: raw.allow_guests !== false,
+      allow_customers: raw.allow_customers !== false,
       valid_until: raw.valid_until ? String(raw.valid_until) : null,
     }));
   } catch {

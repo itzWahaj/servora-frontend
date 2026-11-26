@@ -159,8 +159,18 @@ export function OrderOnlineClient() {
   }, [restaurant.slug]);
 
   useEffect(() => {
-    void fetchLiveVouchers(restaurant.id).then(setLiveVouchers);
-  }, [restaurant.id]);
+    const email = (customer?.email || "").trim().toLowerCase();
+    const isGuestAccount =
+      !isCustomerSignedIn() ||
+      !email ||
+      email.endsWith("@guest.local") ||
+      email.endsWith("@guest.foodieslounge.local") ||
+      email.startsWith("guest_");
+    void fetchLiveVouchers(
+      restaurant.id,
+      isGuestAccount ? "guest" : "customer"
+    ).then(setLiveVouchers);
+  }, [restaurant.id, customer?.email]);
 
   useEffect(() => {
     if (!cartOpen) return;

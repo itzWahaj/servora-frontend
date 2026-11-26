@@ -40,6 +40,8 @@ type FormState = {
   min_subtotal: string;
   max_uses: string;
   is_active: boolean;
+  allow_guests: boolean;
+  allow_customers: boolean;
   valid_from: string;
   valid_until: string;
 };
@@ -53,6 +55,8 @@ const emptyForm = (): FormState => ({
   min_subtotal: "0",
   max_uses: "",
   is_active: true,
+  allow_guests: true,
+  allow_customers: true,
   valid_from: "",
   valid_until: "",
 });
@@ -124,6 +128,8 @@ function formFromVoucher(v: Voucher): FormState {
     min_subtotal: String(v.min_subtotal ?? "0"),
     max_uses: v.max_uses == null ? "" : String(v.max_uses),
     is_active: v.is_active,
+    allow_guests: v.allow_guests !== false,
+    allow_customers: v.allow_customers !== false,
     valid_from: toLocalInput(v.valid_from),
     valid_until: toLocalInput(v.valid_until),
   };
@@ -146,9 +152,20 @@ function payloadFromForm(form: FormState): VoucherWritePayload {
     min_subtotal: Number.isFinite(min_subtotal) ? min_subtotal : 0,
     max_uses: max_usesRaw ? Number(max_usesRaw) : null,
     is_active: form.is_active,
+    allow_guests: form.allow_guests,
+    allow_customers: form.allow_customers,
     valid_from: fromLocalInput(form.valid_from),
     valid_until: fromLocalInput(form.valid_until),
   };
+}
+
+function audienceLabel(v: Voucher) {
+  const guests = v.allow_guests !== false;
+  const customers = v.allow_customers !== false;
+  if (guests && customers) return "Guests & customers";
+  if (customers) return "Customers only";
+  if (guests) return "Guests only";
+  return "No audience";
 }
 
 export default function VouchersPage() {
@@ -264,6 +281,10 @@ export default function VouchersPage() {
       setModalError("Percent discount cannot exceed 100.");
       return;
     }
+    if (!payload.allow_guests && !payload.allow_customers) {
+      setModalError("Enable Guests, Customers, or both.");
+      return;
+    }
     setSaving(true);
     try {
       if (editing) {
@@ -278,6 +299,8 @@ export default function VouchersPage() {
           min_subtotal: payload.min_subtotal,
           max_uses: payload.max_uses,
           is_active: payload.is_active,
+          allow_guests: payload.allow_guests,
+          allow_customers: payload.allow_customers,
           valid_from: payload.valid_from,
           valid_until: payload.valid_until,
         });
@@ -304,15 +327,16 @@ export default function VouchersPage() {
     }
   };
 
-  const deactivate = async (v: Voucher) => {
-    if (!window.confirm(`Deactivate voucher ${v.code}?`)) return;
+  const remove = async (v: Voucher) => {
+    if (!window.confirm(`Delete voucher ${v.code}? This cannot be undone.`))
+      return;
     setBusyId(v.id);
     setError("");
     try {
       await api.deleteVoucher(v.id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Deactivate failed");
+      setError(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setBusyId(null);
     }
@@ -439,7 +463,7 @@ export default function VouchersPage() {
             </span>
           </div>
           <p className="hidden text-[11px] text-[#806D63] sm:block">
-            Edit · enable/disable · deactivate
+            Edit · enable/disable · delete
           </p>
         </div>
 
@@ -504,6 +528,9 @@ export default function VouchersPage() {
                           ? `${Number(v.discount_value)}% off`
                           : `${money(v.discount_value)} off`}
                       </span>
+                      <span className="rounded-lg bg-[#D9A51C]/15 px-2 py-1 text-[10px] font-bold text-[#8A6A10]">
+                        {audienceLabel(v)}
+                      </span>
                     </div>
                     {v.description ? (
                       <p className="truncate text-sm text-[#806D63]">
@@ -537,17 +564,15 @@ export default function VouchersPage() {
                     >
                       {v.is_active ? "Disable" : "Enable"}
                     </button>
-                    {v.is_active ? (
-                      <button
-                        type="button"
-                        disabled={busyId === v.id}
-                        onClick={() => void deactivate(v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#D9362B]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Deactivate
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      disabled={busyId === v.id}
+                      onClick={() => void remove(v)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DED5] px-2.5 py-1.5 text-xs font-semibold text-[#D9362B]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
                   </div>
                 </motion.li>
               ))}
@@ -720,6 +745,43 @@ export default function VouchersPage() {
             </label>
           </div>
 
+          <div className="space-y-3 rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-4 py-3">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-[#806D63] uppercase">
+              Who can redeem
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-sm font-semibold text-[#3A2018]">
+                <input
+                  type="checkbox"
+                  checked={form.allow_guests}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, allow_guests: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-[#E9DED5]"
+                />
+                Guests
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-[#3A2018]">
+                <input
+                  type="checkbox"
+                  checked={form.allow_customers}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      allow_customers: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-[#E9DED5]"
+                />
+                Customers
+              </label>
+            </div>
+            <p className="text-xs text-[#806D63]">
+              Guests = checkout without a real account. Customers = signed-in
+              accounts. Enable both to show the code to everyone.
+            </p>
+          </div>
+
           <label className="flex items-center gap-2 text-sm font-semibold text-[#3A2018]">
             <input
               type="checkbox"
@@ -729,7 +791,7 @@ export default function VouchersPage() {
               }
               className="h-4 w-4 rounded border-[#E9DED5]"
             />
-            Active (customers can redeem)
+            Active
           </label>
 
           {modalError ? (
