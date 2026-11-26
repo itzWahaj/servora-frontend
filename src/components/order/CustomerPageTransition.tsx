@@ -3,7 +3,7 @@
 import { ViewTransition } from "react";
 
 /**
- * Soft slide/fade between Order · Rewards · Orders · App.
+ * Soft slide/fade between Menu · Rewards · Orders.
  * Driven by Link `transitionTypes` (`nav-forward` / `nav-back` / `nav-fade`).
  */
 export function CustomerPageTransition({

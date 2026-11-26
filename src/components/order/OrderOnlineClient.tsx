@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft,
   ChevronDown,
   MapPin,
   Minus,
@@ -14,14 +13,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { CustomerShellNav } from "@/components/order/CustomerShellNav";
+import { useShopShell } from "@/components/order/shop-shell-context";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import { useCustomerCart } from "@/lib/customer-cart";
 import {
   createCustomerAddress,
-  customerLogout,
   fetchCustomerAddresses,
-  fetchCustomerMe,
   fetchLiveVouchers,
   fetchPublicPaymentMethods,
   formatVoucherOffer,
@@ -29,16 +26,10 @@ import {
   setDefaultCustomerAddress,
   validateVoucher,
   PaymentInitiateError,
-  type CustomerProfile,
   type LiveVoucher,
   type PaymentMethodsPayload,
 } from "@/lib/customer-order-api";
 import { isCustomerSignedIn } from "@/lib/customer-session";
-import {
-  getFulfillmentPrefs,
-  saveFulfillmentPrefs,
-  type FulfillmentPrefs,
-} from "@/lib/fulfillment-prefs";
 import {
   cityFromAddress,
   isPostcode,
@@ -48,12 +39,7 @@ import { formatCurrency, cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { paymentMethodLabel } from "@/lib/payment-types";
 import type { MenuItem, OrderAddress, PaymentMethod } from "@/types";
-import {
-  CustomerAuthGate,
-  type AuthIntent,
-} from "@/components/order/CustomerAuthGate";
-import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
-import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
+import type { AuthIntent } from "@/components/order/CustomerAuthGate";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
 type Step = "menu" | "checkout" | "done";
@@ -81,6 +67,14 @@ export function OrderOnlineClient() {
   const { restaurant, links, categories, menuItems, menuLoading, basePath } =
     useTenantPublic();
   const {
+    customer,
+    setCustomer,
+    fulfillment,
+    setFulfillment,
+    openFulfillment,
+    openAuth: openShellAuth,
+  } = useShopShell();
+  const {
     lines,
     itemCount,
     subtotal,
@@ -94,15 +88,10 @@ export function OrderOnlineClient() {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const [step, setStep] = useState<Step>("menu");
-  const [authOpen, setAuthOpen] = useState(false);
   const [authIntent, setAuthIntent] = useState<AuthIntent>("checkout");
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [fulfillOpen, setFulfillOpen] = useState(false);
-  const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
-    null
+  const [orderType, setOrderType] = useState<"pickup" | "delivery">(
+    fulfillment?.orderType || "pickup"
   );
-  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
-  const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
   const [addresses, setAddresses] = useState<OrderAddress[]>([]);
   const [addressId, setAddressId] = useState<number | null>(null);
   const [newAddress, setNewAddress] = useState({
@@ -188,48 +177,46 @@ export function OrderOnlineClient() {
   }, [cartOpen]);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      const prefs = getFulfillmentPrefs(restaurant.id);
-      if (prefs) {
-        const cityFallback =
-          cityFromAddress(links.address) || "Faisalabad";
-        const cleaned: FulfillmentPrefs = {
-          ...prefs,
-          city: sanitizeCity(prefs.city || cityFallback, cityFallback),
-        };
-        if (cleaned.city !== prefs.city) {
-          saveFulfillmentPrefs(restaurant.id, cleaned);
-        }
-        setFulfillment(cleaned);
-        setOrderType(cleaned.orderType);
-        if (cleaned.orderType === "delivery") {
-          setNewAddress({
-            line1: cleaned.address_line_1 || "",
-            line2: cleaned.address_line_2 || "",
-            city: cleaned.city || cityFallback,
-          });
-        }
-        setFulfillOpen(false);
-      } else if (restaurant.is_accepting_orders) {
-        setFulfillOpen(true);
-      }
-    });
-  }, [restaurant.id, restaurant.is_accepting_orders, links.address]);
+    if (!fulfillment) {
+      if (restaurant.is_accepting_orders) openFulfillment();
+      return;
+    }
+    const cityFallback = cityFromAddress(links.address) || "Faisalabad";
+    const cleanedCity = sanitizeCity(
+      fulfillment.city || cityFallback,
+      cityFallback
+    );
+    setOrderType(fulfillment.orderType);
+    if (fulfillment.orderType === "delivery") {
+      setNewAddress({
+        line1: fulfillment.address_line_1 || "",
+        line2: fulfillment.address_line_2 || "",
+        city: cleanedCity,
+      });
+    }
+    if (cleanedCity !== fulfillment.city) {
+      setFulfillment({ ...fulfillment, city: cleanedCity });
+    }
+  }, [
+    fulfillment,
+    links.address,
+    openFulfillment,
+    restaurant.is_accepting_orders,
+    setFulfillment,
+  ]);
 
   useEffect(() => {
     if (!isCustomerSignedIn()) return;
     void (async () => {
       try {
-        const me = await fetchCustomerMe();
-        setCustomer(me);
         const addrs = await fetchCustomerAddresses();
         setAddresses(addrs);
         setAddressId(pickDefaultAddress(addrs));
       } catch {
-        setCustomer(null);
+        /* keep shell customer */
       }
     })();
-  }, []);
+  }, [customer?.id]);
 
   const deliveryFee =
     orderType === "delivery" ? Number(restaurant.delivery_fee || 0) : 0;
@@ -305,7 +292,7 @@ export function OrderOnlineClient() {
 
   const openAuth = (intent: AuthIntent) => {
     setAuthIntent(intent);
-    setAuthOpen(true);
+    openShellAuth(intent);
   };
 
   const goCheckout = () => {
@@ -321,23 +308,31 @@ export function OrderOnlineClient() {
     }, 240);
   };
 
-  const afterAuth = async (profile: CustomerProfile) => {
-    setCustomer(profile);
-    try {
-      const addrs = await fetchCustomerAddresses();
-      setAddresses(addrs);
-      setAddressId(pickDefaultAddress(addrs));
-    } catch {
-      /* empty */
-    }
-    if (authIntent === "checkout") {
-      setCartOpen(false);
-      window.setTimeout(() => {
-        setStep("checkout");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 240);
-    }
-  };
+  useEffect(() => {
+    if (!customer || authIntent !== "checkout") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const addrs = await fetchCustomerAddresses();
+        if (cancelled) return;
+        setAddresses(addrs);
+        setAddressId(pickDefaultAddress(addrs));
+        if (step === "menu" && itemCount > 0) {
+          setCartOpen(false);
+          window.setTimeout(() => {
+            setStep("checkout");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, 200);
+          setAuthIntent("account");
+        }
+      } catch {
+        /* empty */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [customer, authIntent, itemCount, step]);
 
   const applyVoucher = async () => {
     setVoucherMsg("");
@@ -555,7 +550,7 @@ export function OrderOnlineClient() {
         type="button"
         onClick={() => {
           setCartOpen(false);
-          setFulfillOpen(true);
+          openFulfillment();
         }}
         className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-left transition hover:border-[#D9A51C]/50"
       >
@@ -716,65 +711,8 @@ export function OrderOnlineClient() {
     </div>
   );
 
-  const applyFulfillment = (prefs: FulfillmentPrefs) => {
-    setFulfillment(prefs);
-    setOrderType(prefs.orderType);
-    if (prefs.orderType === "delivery") {
-      setNewAddress({
-        line1: prefs.address_line_1 || "",
-        line2: prefs.address_line_2 || "",
-        city: prefs.city || "Faisalabad",
-      });
-      setAddressId(null);
-    }
-    setFulfillOpen(false);
-  };
-
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FFFCF7] text-[#2B1A15]">
-      <header className="sticky top-0 z-40 border-b border-[#E9DED5] bg-[#FFFCF7]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link
-              href={basePath}
-              className="shrink-0 rounded-full border border-[#E9DED5] bg-white p-2"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <div className="min-w-0">
-              <h1 className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
-                {restaurant.name}
-              </h1>
-              <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
-                Order now
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFulfillOpen(true)}
-              className="flex max-w-[11rem] flex-col items-start rounded-2xl border border-[#E9DED5] bg-white px-3 py-1.5 text-left sm:max-w-[14rem]"
-            >
-              <span className="inline-flex items-center gap-0.5 text-xs font-bold capitalize text-[#2B1A15]">
-                {orderType === "delivery" ? "Delivery to" : "Pickup at"}
-                <ChevronDown className="h-3.5 w-3.5 text-[#806D63]" />
-              </span>
-              <span className="mt-0.5 line-clamp-1 w-full text-[10px] leading-tight text-[#806D63]">
-                {fulfillmentSummary}
-              </span>
-            </button>
-            <CustomerShellNav
-              customer={customer}
-              active="order"
-              onOpenProfile={() => setProfileOpen(true)}
-              onOpenAuth={() => openAuth("account")}
-            />
-          </div>
-        </div>
-      </header>
-
+    <div className="overflow-x-hidden">
       <div className="mx-auto max-w-6xl overflow-x-hidden px-4 py-6 pb-28">
         <div className="min-w-0">
           <AnimatePresence mode="wait">
@@ -1337,39 +1275,6 @@ export function OrderOnlineClient() {
         }}
       />
 
-      <CustomerAuthGate
-        open={authOpen}
-        onClose={() => setAuthOpen(false)}
-        onAuthenticated={(p) => void afterAuth(p)}
-        restaurantName={restaurant.name}
-        restaurantId={restaurant.id}
-        fulfillment={fulfillment}
-        pickupAddressFallback={
-          links.address || `Pickup at ${restaurant.name}`
-        }
-        intent={authIntent}
-      />
-
-      <CustomerProfileModal
-        open={profileOpen}
-        customer={customer}
-        restaurantName={restaurant.name}
-        onClose={() => setProfileOpen(false)}
-        onSignOut={() => {
-          void customerLogout();
-          setCustomer(null);
-          setAddresses([]);
-        }}
-        reservedPoints={rewardPointsReserved}
-      />
-
-      <FulfillmentGateModal
-        open={fulfillOpen}
-        required={!fulfillment}
-        autoLocate={!fulfillment}
-        onClose={() => setFulfillOpen(false)}
-        onComplete={applyFulfillment}
-      />
     </div>
   );
 }

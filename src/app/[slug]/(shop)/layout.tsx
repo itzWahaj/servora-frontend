@@ -4,6 +4,7 @@ import { TenantPublicProvider } from "@/lib/tenant-public-context";
 import { CustomerCartProvider } from "@/lib/customer-cart";
 import { fetchPublicRestaurant } from "@/lib/tenant-public";
 import { isReservedAppSlug } from "@/lib/reserved-slugs";
+import { ShopShell } from "@/components/order/ShopShell";
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -30,7 +31,7 @@ async function ShopProviders({
   return (
     <TenantPublicProvider restaurant={restaurant}>
       <CustomerCartProvider restaurantId={restaurant.id}>
-        {children}
+        <ShopShell>{children}</ShopShell>
       </CustomerCartProvider>
     </TenantPublicProvider>
   );
