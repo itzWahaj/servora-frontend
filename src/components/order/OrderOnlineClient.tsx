@@ -177,10 +177,7 @@ export function OrderOnlineClient() {
   }, [cartOpen]);
 
   useEffect(() => {
-    if (!fulfillment) {
-      if (restaurant.is_accepting_orders) openFulfillment();
-      return;
-    }
+    if (!fulfillment) return;
     const cityFallback = cityFromAddress(links.address) || "Faisalabad";
     const cleanedCity = sanitizeCity(
       fulfillment.city || cityFallback,
@@ -197,13 +194,7 @@ export function OrderOnlineClient() {
     if (cleanedCity !== fulfillment.city) {
       setFulfillment({ ...fulfillment, city: cleanedCity });
     }
-  }, [
-    fulfillment,
-    links.address,
-    openFulfillment,
-    restaurant.is_accepting_orders,
-    setFulfillment,
-  ]);
+  }, [fulfillment, links.address, setFulfillment]);
 
   useEffect(() => {
     if (!isCustomerSignedIn()) return;
@@ -517,12 +508,33 @@ export function OrderOnlineClient() {
             Completing payment in your wallet…
           </p>
         ) : null}
-        <Link
-          href={basePath}
-          className="mt-2 rounded-full bg-[#D9A51C] px-6 py-3 text-sm font-bold text-[#1A100C]"
-        >
-          Back to {restaurant.name}
-        </Link>
+        <div className="mt-4 flex w-full max-w-xs flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmation(null);
+              setStep("menu");
+              setCartOpen(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rounded-full bg-[#D9A51C] px-6 py-3 text-sm font-bold text-[#1A100C] transition hover:brightness-105"
+          >
+            Order again
+          </button>
+          <Link
+            href={`${basePath}/orders`}
+            transitionTypes={["nav-forward"]}
+            className="rounded-full border border-[#E9DED5] bg-white px-6 py-3 text-sm font-semibold text-[#2B1A15] transition hover:border-[#D9A51C]/50"
+          >
+            View orders
+          </Link>
+          <Link
+            href={basePath}
+            className="text-xs font-medium text-[#806D63] transition hover:text-[#D9A51C]"
+          >
+            Back to {restaurant.name}
+          </Link>
+        </div>
       </div>
     );
   }

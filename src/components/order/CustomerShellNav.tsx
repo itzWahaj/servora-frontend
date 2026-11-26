@@ -7,14 +7,14 @@ import { useTenantPublic } from "@/lib/tenant-public-context";
 import type { CustomerProfile } from "@/lib/customer-order-api";
 import { cn } from "@/lib/utils";
 
-export type CustomerShellTab = "order" | "rewards" | "orders";
+export type CustomerShellTab = "menu" | "rewards" | "orders";
 
-const TAB_ORDER: CustomerShellTab[] = ["order", "rewards", "orders"];
+const TAB_ORDER: CustomerShellTab[] = ["menu", "rewards", "orders"];
 
 function tabFromPath(pathname: string, basePath: string): CustomerShellTab {
   if (pathname.startsWith(`${basePath}/rewards`)) return "rewards";
   if (pathname.startsWith(`${basePath}/orders`)) return "orders";
-  return "order";
+  return "menu";
 }
 
 function transitionTypes(
@@ -63,10 +63,10 @@ export function CustomerShellNav({
       )}
     >
       <Link
-        href={`${basePath}/order`}
-        transitionTypes={transitionTypes(active, "order")}
-        className={linkClass("order")}
-        aria-current={active === "order" ? "page" : undefined}
+        href={`${basePath}/menu`}
+        transitionTypes={transitionTypes(active, "menu")}
+        className={linkClass("menu")}
+        aria-current={active === "menu" ? "page" : undefined}
       >
         <UtensilsCrossed className="h-3.5 w-3.5 text-[#D9A51C]" />
         <span className="hidden sm:inline">Menu</span>

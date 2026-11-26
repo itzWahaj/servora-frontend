@@ -35,19 +35,19 @@ function pageMeta(
     return {
       title: "Rewards",
       subtitle: "Free meals for your points",
-      backHref: `${basePath}/order`,
+      backHref: `${basePath}/menu`,
     };
   }
   if (pathname.startsWith(`${basePath}/orders`)) {
     return {
       title: "Orders",
       subtitle: "Active & recent",
-      backHref: `${basePath}/order`,
+      backHref: `${basePath}/menu`,
     };
   }
   return {
     title: restaurantName,
-    subtitle: "Order now",
+    subtitle: "Online menu",
     backHref: basePath,
   };
 }
@@ -207,13 +207,13 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
         <FulfillmentGateModal
           open={fulfillOpen}
           required={false}
-          autoLocate={!fulfillment}
+          autoLocate={false}
           onClose={() => setFulfillOpen(false)}
           onComplete={(prefs) => {
             setFulfillment(prefs);
             setFulfillOpen(false);
-            if (!pathname.startsWith(`${basePath}/order`)) {
-              router.push(`${basePath}/order`);
+            if (!pathname.startsWith(`${basePath}/menu`)) {
+              router.push(`${basePath}/menu`);
             }
           }}
         />

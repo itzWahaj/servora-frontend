@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import {
   BookOpen,
@@ -79,11 +80,15 @@ function NavTextLink({
   children,
   onMouseEnter,
   showDot,
+  transitionTypes,
+  active,
 }: {
   href: string;
   children: React.ReactNode;
   onMouseEnter?: () => void;
   showDot?: boolean;
+  transitionTypes?: string[];
+  active?: boolean;
 }) {
   return (
     <motion.div
@@ -94,13 +99,23 @@ function NavTextLink({
     >
       <Link
         href={href}
+        transitionTypes={transitionTypes}
         onMouseEnter={onMouseEnter}
-        className="group relative cursor-pointer whitespace-nowrap bg-transparent px-1.5 py-1 text-sm font-medium leading-none text-[#2B1A15]/80 outline-none"
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group relative cursor-pointer whitespace-nowrap bg-transparent px-1.5 py-1 text-sm font-medium leading-none outline-none",
+          active ? "text-[#2B1A15]" : "text-[#2B1A15]/80"
+        )}
       >
         <span className="transition-colors duration-200 group-hover:text-[#2B1A15]">
           {children}
         </span>
-        <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-[#D9A51C] transition-transform duration-300 ease-out group-hover:scale-x-100" />
+        <span
+          className={cn(
+            "absolute inset-x-1 -bottom-0.5 h-px origin-left bg-[#D9A51C] transition-transform duration-300 ease-out",
+            active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+          )}
+        />
       </Link>
       {showDot ? (
         <span
@@ -145,6 +160,8 @@ export function LandingNavbar({
   onOpenProfile,
 }: LandingNavbarProps) {
   const { restaurant, links, basePath } = useTenantPublic();
+  const pathname = usePathname() || "";
+  const onAppPage = pathname.startsWith(`${basePath}/app`);
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -268,22 +285,25 @@ export function LandingNavbar({
                 <div className="hidden items-center gap-3 md:flex md:gap-4">
                   <MenuItem setActive={setActive} active={active} item="Explore">
                     <DropdownItem
-                      href="#story"
+                      href={`${basePath}#story`}
                       title="Our Story"
                       description="Why we built this place"
                       icon={<BookOpen className="h-4 w-4" />}
+                      onNavigate={() => setActive(null)}
                     />
                     <DropdownItem
-                      href="#kitchen"
+                      href={`${basePath}#kitchen`}
                       title="Kitchen Crew"
                       description="Faces behind the pass"
                       icon={<Users className="h-4 w-4" />}
+                      onNavigate={() => setActive(null)}
                     />
                     <DropdownItem
-                      href="#experience"
+                      href={`${basePath}#experience`}
                       title="The Experience"
                       description="Fire, pour, and late service"
                       icon={<Sparkles className="h-4 w-4" />}
+                      onNavigate={() => setActive(null)}
                     />
                   </MenuItem>
 
@@ -296,10 +316,11 @@ export function LandingNavbar({
 
                   <MenuItem setActive={setActive} active={active} item="Visit">
                     <DropdownItem
-                      href="#hours"
+                      href={`${basePath}#hours`}
                       title="Hours & Location"
                       description={links.address}
                       icon={<Clock3 className="h-4 w-4" />}
+                      onNavigate={() => setActive(null)}
                     />
                     {links.mapsUrl ? (
                       <DropdownItem
@@ -336,7 +357,9 @@ export function LandingNavbar({
                   <NavTextLink
                     href={`${basePath}/app`}
                     onMouseEnter={() => setActive(null)}
-                    showDot={Boolean(links.apkPath)}
+                    showDot={Boolean(links.apkPath) && !onAppPage}
+                    transitionTypes={onAppPage ? ["nav-fade"] : ["nav-forward"]}
+                    active={onAppPage}
                   >
                     App
                   </NavTextLink>

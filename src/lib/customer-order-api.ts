@@ -76,6 +76,15 @@ export type CustomerLoyaltyReward = {
   menu_item_price: number | null;
 };
 
+export type CustomerOrderLine = {
+  item_name: string;
+  quantity: number;
+  total_price: number;
+  unit_price?: number;
+  notes?: string;
+  modifiers?: { name: string; price_adjustment: number }[];
+};
+
 export type CustomerOrderSummary = {
   id: number;
   order_number: string;
@@ -83,13 +92,25 @@ export type CustomerOrderSummary = {
   status: string;
   order_type: string;
   total: number;
-  items: {
-    item_name: string;
-    quantity: number;
-    total_price: number;
-  }[];
+  items: CustomerOrderLine[];
   loyalty_points_awarded: number;
   payment_method: string;
+};
+
+export type CustomerOrderDetail = CustomerOrderSummary & {
+  payment_status: string;
+  subtotal: number;
+  delivery_fee: number;
+  tax_amount: number;
+  discount_amount: number;
+  tip_amount: number;
+  special_instructions?: string;
+  delivery_address?: {
+    label: string;
+    address_line_1: string;
+    address_line_2?: string;
+    city: string;
+  };
 };
 
 export type PaymentMethodDetails = {
@@ -726,16 +747,32 @@ export async function redeemCustomerLoyaltyReward(rewardId: number): Promise<{
   };
 }
 
+function mapCustomerOrderLines(
+  rawItems: unknown
+): CustomerOrderLine[] {
+  if (!Array.isArray(rawItems)) return [];
+  return (rawItems as Record<string, unknown>[]).map((item) => {
+    const mods = Array.isArray(item.modifiers) ? item.modifiers : [];
+    return {
+      item_name: String(item.item_name || "Item"),
+      quantity: Number(item.quantity || 1),
+      unit_price: Number(item.unit_price || 0),
+      total_price: Number(item.total_price || item.unit_price || 0),
+      notes: item.notes ? String(item.notes) : undefined,
+      modifiers: mods.map((m) => {
+        const mod = m as Record<string, unknown>;
+        return {
+          name: String(mod.modifier_name || mod.name || "Add-on"),
+          price_adjustment: Number(mod.price_adjustment || 0),
+        };
+      }),
+    };
+  });
+}
+
 function mapCustomerOrderSummary(
   raw: Record<string, unknown>
 ): CustomerOrderSummary {
-  const items = Array.isArray(raw.items)
-    ? (raw.items as Record<string, unknown>[]).map((item) => ({
-        item_name: String(item.item_name || "Item"),
-        quantity: Number(item.quantity || 1),
-        total_price: Number(item.total_price || item.unit_price || 0),
-      }))
-    : [];
   return {
     id: Number(raw.id),
     order_number: String(raw.order_number || ""),
@@ -743,9 +780,37 @@ function mapCustomerOrderSummary(
     status: String(raw.status || "pending"),
     order_type: String(raw.order_type || "delivery"),
     total: Number(raw.total || 0),
-    items,
+    items: mapCustomerOrderLines(raw.items),
     loyalty_points_awarded: Number(raw.loyalty_points_awarded ?? 0),
     payment_method: String(raw.payment_method || "cod"),
+  };
+}
+
+function mapCustomerOrderDetail(
+  raw: Record<string, unknown>
+): CustomerOrderDetail {
+  const addressRaw = raw.delivery_address as Record<string, unknown> | null;
+  return {
+    ...mapCustomerOrderSummary(raw),
+    payment_status: String(raw.payment_status || "pending"),
+    subtotal: Number(raw.subtotal || 0),
+    delivery_fee: Number(raw.delivery_fee || 0),
+    tax_amount: Number(raw.tax_amount || 0),
+    discount_amount: Number(raw.discount_amount || 0),
+    tip_amount: Number(raw.tip_amount || 0),
+    special_instructions: raw.special_instructions
+      ? String(raw.special_instructions)
+      : undefined,
+    delivery_address: addressRaw
+      ? {
+          label: String(addressRaw.label || ""),
+          address_line_1: String(addressRaw.address_line_1 || ""),
+          address_line_2: addressRaw.address_line_2
+            ? String(addressRaw.address_line_2)
+            : undefined,
+          city: String(addressRaw.city || ""),
+        }
+      : undefined,
   };
 }
 
@@ -759,4 +824,15 @@ export async function fetchCustomerActiveOrders(): Promise<
 > {
   const data = await customerFetch<unknown>("/orders/active/", {}, true);
   return unwrapList<Record<string, unknown>>(data).map(mapCustomerOrderSummary);
+}
+
+export async function fetchCustomerOrderDetail(
+  orderId: number
+): Promise<CustomerOrderDetail> {
+  const raw = await customerFetch<Record<string, unknown>>(
+    `/orders/${orderId}/`,
+    {},
+    true
+  );
+  return mapCustomerOrderDetail(raw);
 }

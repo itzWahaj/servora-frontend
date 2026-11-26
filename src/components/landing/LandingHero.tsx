@@ -208,8 +208,8 @@ export function LandingHero() {
             className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-11 sm:gap-4"
           >
             {canOrder ? (
-              <HeroCta href={`${basePath}/order`} primary>
-                Order now
+              <HeroCta href={`${basePath}/menu`} primary>
+                Order online
               </HeroCta>
             ) : null}
             <HeroCta

@@ -109,7 +109,7 @@ export function CustomerRewardsClient() {
       };
       addRewardItem(item, reward.id, reward.points_cost);
       setToast(`“${name}” added to cart — free with ${reward.points_cost} pts.`);
-      window.setTimeout(() => router.push(`${basePath}/order`), 500);
+      window.setTimeout(() => router.push(`${basePath}/menu`), 500);
       return;
     }
 

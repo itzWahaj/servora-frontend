@@ -31,6 +31,11 @@ const nextConfig: NextConfig = {
         destination: "/platform/:path*",
         permanent: true,
       },
+      {
+        source: "/:slug/order",
+        destination: "/:slug/menu",
+        permanent: true,
+      },
     ];
   },
   images: {

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -104,6 +105,7 @@ export const DropdownItem = ({
   icon,
   external,
   download,
+  onNavigate,
 }: {
   href: string;
   title: string;
@@ -111,16 +113,12 @@ export const DropdownItem = ({
   icon?: React.ReactNode;
   external?: boolean;
   download?: string | boolean;
+  onNavigate?: () => void;
 }) => {
-  return (
-    <a
-      href={href}
-      {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-      {...(download
-        ? { download: typeof download === "string" ? download : true }
-        : {})}
-      className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[#F5EDE4]"
-    >
+  const className =
+    "group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[#F5EDE4]";
+  const body = (
+    <>
       {icon ? (
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F5EDE4] text-[#3A2018] transition duration-300 group-hover:scale-105 group-hover:bg-white group-hover:text-[#D9A51C] group-hover:shadow-sm">
           {icon}
@@ -136,7 +134,35 @@ export const DropdownItem = ({
           </span>
         ) : null}
       </span>
-    </a>
+    </>
+  );
+
+  if (external || download) {
+    return (
+      <a
+        href={href}
+        {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        {...(download
+          ? { download: typeof download === "string" ? download : true }
+          : {})}
+        className={className}
+        onClick={onNavigate}
+      >
+        {body}
+      </a>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      transitionTypes={["nav-back"]}
+      className={className}
+      onClick={onNavigate}
+      scroll={false}
+    >
+      {body}
+    </Link>
   );
 };
 

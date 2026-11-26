@@ -29,7 +29,7 @@ export function CustomerAccountChrome({
   backHref,
 }: Props) {
   const { restaurant, basePath } = useTenantPublic();
-  const back = backHref ?? `${basePath}/order`;
+  const back = backHref ?? `${basePath}/menu`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E9DED5] bg-[#FFFCF7]/95 backdrop-blur">
@@ -39,7 +39,7 @@ export function CustomerAccountChrome({
             href={back}
             transitionTypes={["nav-back"]}
             className="shrink-0 rounded-full border border-[#E9DED5] bg-white p-2"
-            aria-label="Back to order"
+            aria-label="Back to menu"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>

@@ -10,11 +10,13 @@ function openLandingMenu() {
   window.dispatchEvent(new Event("open-landing-menu"));
 }
 
-const links = [
-  { href: "#story", label: "Story" },
-  { href: "#kitchen", label: "Kitchen" },
-  { href: "#hours", label: "Visit" },
-];
+function sectionLinks(basePath: string) {
+  return [
+    { href: `${basePath}#story`, label: "Story" },
+    { href: `${basePath}#kitchen`, label: "Kitchen" },
+    { href: `${basePath}#hours`, label: "Visit" },
+  ];
+}
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -119,16 +121,17 @@ export function LandingFooter() {
             </button>
             {restaurant.is_accepting_orders ? (
               <Link
-                href={`${basePath}/order`}
+                href={`${basePath}/menu`}
                 className="transition hover:text-[#D9A51C]"
               >
-                Order now
+                Order online
               </Link>
             ) : null}
-            {links.map((link) => (
+            {sectionLinks(basePath).map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
+                scroll={false}
                 className="transition hover:text-[#D9A51C]"
               >
                 {link.label}
@@ -136,6 +139,7 @@ export function LandingFooter() {
             ))}
             <Link
               href={`${basePath}/app`}
+              transitionTypes={["nav-forward"]}
               className="inline-flex items-center gap-1.5 transition hover:text-[#D9A51C]"
             >
               <Download className="h-3.5 w-3.5" />
