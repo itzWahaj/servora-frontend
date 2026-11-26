@@ -117,12 +117,16 @@ export default function PlatformRestaurantDetail({
         android_app_version: data.android_app_version || "",
         android_package_name: data.android_package_name || "",
       });
-      setOwnerForm((prev) => ({
-        ...prev,
-        owner_email: data.owners?.[0]?.email || "",
-        owner_full_name: data.owners?.[0]?.full_name || "",
-        owner_password: "",
-      }));
+      {
+        const email = data.owners?.[0]?.email || "";
+        const storedName = (data.owners?.[0]?.full_name || "").trim();
+        setOwnerForm((prev) => ({
+          ...prev,
+          owner_email: email,
+          owner_full_name: storedName || email.split("@")[0] || "",
+          owner_password: "",
+        }));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load restaurant");
       setRow(null);
@@ -296,9 +300,12 @@ export default function PlatformRestaurantDetail({
 
   const openOwnerModal = () => {
     const owner = row?.owners?.[0];
+    const email = owner?.email || "";
+    const storedName = (owner?.full_name || "").trim();
     setOwnerForm({
-      owner_email: owner?.email || "",
-      owner_full_name: owner?.full_name || "",
+      owner_email: email,
+      // Prefill whatever is shown on the card so edits aren't against a blank field
+      owner_full_name: storedName || email.split("@")[0] || "",
       owner_password: "",
       replace_existing: true,
     });
@@ -321,10 +328,11 @@ export default function PlatformRestaurantDetail({
       setOwnerModalError("Owner email is required.");
       return;
     }
-    const fullName =
-      ownerForm.owner_full_name.trim() ||
-      ownerForm.owner_email.trim().split("@")[0] ||
-      "Owner";
+    const fullName = ownerForm.owner_full_name.trim();
+    if (fullName.length < 2) {
+      setOwnerModalError("Enter the owner’s full name (at least 2 characters).");
+      return;
+    }
     setOwnerSaving(true);
     setOwnerModalError("");
     setError(null);
@@ -334,25 +342,57 @@ export default function PlatformRestaurantDetail({
         owner_password: ownerForm.owner_password || undefined,
         owner_full_name: fullName,
         replace_existing: ownerForm.replace_existing,
-      })) as { owner?: { id?: number } };
+      })) as { owner?: { id?: number; full_name?: string; email?: string } };
 
-      // Users directory reads StaffProfile.full_name — patch explicitly too.
       const ownerId = result?.owner?.id ?? row?.owners?.[0]?.id;
       if (ownerId) {
-        try {
-          await api.updatePlatformUser(ownerId, { full_name: fullName });
-        } catch {
-          /* owner assign already synced name; patch is best-effort */
-        }
+        await api.updatePlatformUser(ownerId, { full_name: fullName });
       }
 
+      const savedName = (result?.owner?.full_name || fullName).trim();
+      const savedEmail =
+        result?.owner?.email || ownerForm.owner_email.trim();
+
+      const applySavedOwner = (
+        prev: PlatformRestaurant | null
+      ): PlatformRestaurant | null => {
+        if (!prev) return prev;
+        const owners = [...(prev.owners || [])];
+        if (owners.length === 0) {
+          owners.push({
+            id: ownerId || 0,
+            email: savedEmail,
+            role: "owner",
+            full_name: savedName,
+            is_active: true,
+          });
+        } else {
+          owners[0] = {
+            ...owners[0],
+            email: savedEmail,
+            full_name: savedName,
+          };
+        }
+        return { ...prev, owners };
+      };
+
+      // Optimistic UI, then re-apply after reload so a stale GET can’t flash “admin”
+      setRow(applySavedOwner);
       setOwnerForm((prev) => ({
         ...prev,
-        owner_full_name: fullName,
+        owner_email: savedEmail,
+        owner_full_name: savedName,
         owner_password: "",
       }));
       setOwnerPhase("success");
       await load();
+      setRow(applySavedOwner);
+      setOwnerForm((prev) => ({
+        ...prev,
+        owner_email: savedEmail,
+        owner_full_name: savedName,
+        owner_password: "",
+      }));
     } catch (err) {
       setOwnerModalError(
         err instanceof Error ? err.message : "Owner update failed"
@@ -951,6 +991,8 @@ export default function PlatformRestaurantDetail({
               <label className="block text-xs font-semibold text-[#806D63] sm:col-span-2">
                 Full name
                 <input
+                  required
+                  minLength={2}
                   value={ownerForm.owner_full_name}
                   onChange={(e) =>
                     setOwnerForm((prev) => ({
@@ -958,7 +1000,7 @@ export default function PlatformRestaurantDetail({
                       owner_full_name: e.target.value,
                     }))
                   }
-                  placeholder="Owner display name"
+                  placeholder="e.g. Muhammad Wahaj"
                   className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
                 />
               </label>
