@@ -7,8 +7,8 @@ type Tone = "spark" | "ember";
 
 const PHRASES_SPARK = [
   "Kitchen boards",
-  "Guest menus",
-  "Tenant sites",
+  "Online menus",
+  "Storefronts",
   "Order flow",
   "Platform audit",
 ];
@@ -17,8 +17,8 @@ const PHRASES_EMBER = [
   "Menus",
   "Hours",
   "Locations",
-  "Guest sites",
-  "Tenant kitchens",
+  "Storefronts",
+  "Partner kitchens",
 ];
 
 function Dot({ tone }: { tone: Tone }) {

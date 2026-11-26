@@ -9,7 +9,7 @@ import {
 export const metadata: Metadata = {
   title: "Explore restaurants",
   description:
-    "Browse every active restaurant guest site on Servora — menus, hours, and visit info.",
+    "Discover restaurants on Servora — menus, hours, ordering, and visit info.",
 };
 
 async function ExploreContent() {

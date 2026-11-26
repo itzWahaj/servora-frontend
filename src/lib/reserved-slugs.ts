@@ -1,4 +1,4 @@
-/** Top-level paths that must never resolve as a restaurant guest site. */
+/** Top-level paths that must never resolve as a restaurant storefront. */
 export const RESERVED_APP_SLUGS = new Set([
   "login",
   "platform",

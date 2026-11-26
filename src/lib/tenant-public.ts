@@ -91,7 +91,7 @@ export function tenantLinks(restaurant: PublicRestaurant) {
     facebookUrl: restaurant.facebook_url || fb?.facebook_url || "",
     instagramUrl: restaurant.instagram_url || fb?.instagram_url || "",
     websiteUrl: restaurant.website || "",
-    /** Empty when this tenant has no published app — guest UI should hide App */
+    /** Empty when this tenant has no published app — storefront UI should hide App */
     apkPath: (restaurant.android_apk_url || "").trim(),
     apkVersion: (restaurant.android_app_version || "").trim(),
     logoUrl: mediaUrl(restaurant.logo_url) || "/logo.jpg",

@@ -548,7 +548,7 @@ export default function PlatformRestaurantDetail({
               className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
             />
             <p className="text-[10px] text-[#806D63]">
-              Used in ops dashboard and the guest mobile app. Rebuild the tenant
+              Used in ops dashboard and the customer mobile app. Rebuild the tenant
               APK to refresh the Android home-screen icon.
             </p>
           </div>
@@ -577,14 +577,14 @@ export default function PlatformRestaurantDetail({
       <section className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6">
         <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-[#3A2018] uppercase">
           <Smartphone className="h-4 w-4 text-[#D9A51C]" />
-          Android guest APK
+          Android customer APK
         </h3>
         <p className="text-xs text-[#806D63]">
-          Platform admin only. White-label build for this tenant — guest site
+          Platform admin only. White-label build for this tenant — the storefront
           App menu uses this URL; leave blank to hide the download. APKs up to
           512 MB upload in chunks with live progress; version and package name
           are read from the APK automatically when possible. Sideloaded APKs
-          often trigger Google Play Protect — guests must tap “Install anyway”
+          often trigger Google Play Protect — customers must tap “Install anyway”
           (Play Store listing removes that warning).
         </p>
         <div className="grid gap-3 md:grid-cols-2">

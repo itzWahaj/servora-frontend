@@ -339,7 +339,7 @@ function SettingsForm() {
             folder="logos"
             previewFit="contain"
             inputClass={inputClass}
-            hint="Used in this dashboard and the guest mobile app. Rebuild the APK to refresh the Android launcher icon."
+            hint="Used in this dashboard and the customer mobile app. Rebuild the APK to refresh the Android launcher icon."
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

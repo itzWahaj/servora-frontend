@@ -215,7 +215,7 @@ export interface RestaurantSettings {
   instagram_url: string;
   maps_url: string;
   logo_url: string;
-  /** Direct APK or Play Store URL for this tenant’s guest app */
+  /** Direct APK or Play Store URL for this tenant’s customer app */
   android_apk_url: string;
   android_app_version: string;
   android_package_name: string;

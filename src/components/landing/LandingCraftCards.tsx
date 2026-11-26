@@ -56,7 +56,7 @@ const cards: Card[] = [
   {
     title: "Live Kitchen",
     description:
-      "Orders hit the kitchen console in real time — staff pause, prep, and plate from the same board guests order from.",
+      "Orders hit the kitchen console in real time — staff pause, prep, and plate from the same board diners order from.",
     image:
       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800&auto=format&fit=crop&q=80",
     className: "bg-[#1A100C] [&_h2]:text-white [&_p]:text-white/85",

@@ -71,7 +71,7 @@ export function MenuItemCard({
         <div className="absolute inset-0 flex items-center justify-center bg-[#2B1A15]/0 opacity-0 transition-all duration-300 group-hover:bg-[#2B1A15]/25 group-hover:opacity-100">
           <span className="inline-flex translate-y-2 items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#3A2018] shadow-sm transition duration-300 group-hover:translate-y-0">
             <Eye className="h-3.5 w-3.5 text-[#D9A51C]" />
-            Guest preview
+            Storefront preview
           </span>
         </div>
 
@@ -165,7 +165,7 @@ export function MenuItemCard({
               }`}
               title={
                 item.is_available
-                  ? "Mark sold out (hide from guests)"
+                  ? "Mark sold out (hide from diners)"
                   : "Mark in stock (available to order)"
               }
               aria-label={

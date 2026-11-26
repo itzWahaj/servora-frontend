@@ -127,7 +127,7 @@ export default function LoginPage() {
             {[
               "Tenant-isolated ops for every restaurant",
               "Live orders without the chat chaos",
-              "Public guest sites at /{slug}",
+              "Public storefronts at /{slug}",
             ].map((line, i) => (
               <motion.li
                 key={line}

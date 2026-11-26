@@ -40,12 +40,12 @@ const NAV = [
 const PURPOSE = [
   {
     title: "What Servora is",
-    body: "A multi-tenant restaurant operations platform. One product runs many restaurants — each with its own menu, orders, staff, and public guest site — under a single control plane.",
+    body: "A multi-tenant restaurant operations platform. One product runs many restaurants — each with its own menu, orders, staff, and public storefront — under a single control plane.",
     tint: "#FF6B4A",
   },
   {
     title: "Why it exists",
-    body: "Kitchens should not live in chat threads and one-off websites. Servora gives the floor live tools and guests a clean public face, without mixing one restaurant’s data into another.",
+    body: "Kitchens should not live in chat threads and one-off websites. Servora gives the floor live tools and diners a clean public face, without mixing one restaurant’s data into another.",
     tint: "#E8B84A",
   },
   {
@@ -68,7 +68,7 @@ const FLOW = [
   },
   {
     icon: Store,
-    title: "Publish the guest site",
+    title: "Publish the storefront",
     body: "Public menu, hours, and visit info live at /{slug} — for example /foodies-lounge.",
   },
   {
@@ -330,7 +330,7 @@ export function ServoraHomePage() {
             transition={{ duration: 0.6, delay: 0.58, ease: SERVORA_EASE }}
             className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base"
           >
-            Live kitchen boards, tenant-isolated menus, and guest-facing sites —
+            Live kitchen boards, tenant-isolated menus, and public storefronts —
             for every restaurant you run, from one spark of control.
           </motion.p>
 
@@ -393,7 +393,7 @@ export function ServoraHomePage() {
             </p>
             <p className="mt-4 max-w-prose text-sm leading-relaxed text-white/58 sm:text-base">
               Servora is not a single-restaurant website builder. It is the layer
-              that keeps kitchens moving, guests informed, and operators in
+              that keeps kitchens moving, diners informed, and operators in
               control — across as many restaurants as you grow.
             </p>
           </Reveal>
@@ -513,12 +513,12 @@ export function ServoraHomePage() {
               whileHover={{ backgroundColor: "rgba(46,196,182,0.06)" }}
               className="relative h-full border-t border-white/10 bg-gradient-to-bl from-[#0D1A18] via-[#10141A] to-[#0A0C0B] p-8 sm:p-10 md:border-t-0 md:border-l"
             >
-              <p className="text-sm font-medium text-[#2EC4B6]">For your guests</p>
+              <p className="text-sm font-medium text-[#2EC4B6]">For diners</p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">
-                Public restaurant sites
+                Public storefronts
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/55">
-                Each tenant publishes a guest site with menu, hours, location,
+                Each restaurant publishes a storefront with menu, hours, location,
                 and socials — pulled live from restaurant data at a short path
                 like /foodies-lounge.
               </p>
@@ -558,7 +558,7 @@ export function ServoraHomePage() {
             One platform. Every service.
           </p>
           <p className="mx-auto mt-4 max-w-md text-sm text-white/55 sm:text-base">
-            Sign in to run your kitchen — or explore a live guest site powered by
+            Sign in to run your kitchen — or explore a live storefront powered by
             Servora.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">

@@ -461,7 +461,7 @@ export default function VouchersPage() {
               No vouchers yet
             </p>
             <p className="max-w-sm text-xs text-[#806D63]">
-              Create a code like FOODIE20 — guests redeem it on mobile checkout.
+              Create a code like FOODIE20 — customers redeem it on mobile checkout.
             </p>
             <button
               type="button"

@@ -137,7 +137,7 @@ export function MenuItemPreviewModal({
 
             {!display.is_available ? (
               <p className="rounded-xl border border-[#D9362B]/25 bg-[#D9362B]/10 px-3 py-2 text-xs font-bold text-[#D9362B]">
-                Sold out — guests cannot order this until you restock it
+                Sold out — diners cannot order this until you restock it
               </p>
             ) : null}
 
@@ -157,7 +157,7 @@ export function MenuItemPreviewModal({
             {groups.length > 0 ? (
               <div className="space-y-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#806D63]">
-                  Customize (guest view)
+                  Customize (diner view)
                 </p>
                 {groups.map(([group, mods]) => (
                   <div key={group} className="space-y-2">
@@ -211,7 +211,7 @@ export function MenuItemPreviewModal({
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#806D63]">
-                  Guest total
+                  Diner total
                 </p>
                 <p className="font-mono text-2xl font-black text-[#3A2018]">
                   {formatCurrency(total)}

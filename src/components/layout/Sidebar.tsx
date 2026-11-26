@@ -302,7 +302,7 @@ export function Sidebar() {
       ],
     },
     {
-      label: "Catalog & guests",
+      label: "Catalog & storefront",
       items: !restrictedStaff
         ? [
             {

@@ -106,7 +106,7 @@ function RestaurantCard({
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#3A2E24] pt-4">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F0A202] transition group-hover:text-[#E85D04]">
-              Open guest site
+              View storefront
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </span>
             {restaurant.phone ? (
@@ -194,7 +194,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
           >
             <p className="inline-flex items-center gap-2 text-sm font-medium text-[#E85D04]">
               <Utensils className="h-4 w-4" />
-              Guest directory
+              Discover restaurants
             </p>
             <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-[#FBF6EE] sm:text-5xl md:text-6xl">
               Find a table
@@ -203,7 +203,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               </span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#B5A99A] sm:text-base">
-              Browse every active restaurant on Servora. Open a guest site for
+              Browse every active restaurant on Servora. Open a storefront for
               menus, hours, and directions — each place keeps its own kitchen
               and catalog.
             </p>
@@ -272,7 +272,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               The directory is quiet
             </p>
             <p className="mx-auto mt-2 max-w-sm text-sm text-[#8A7A68]">
-              When a platform admin provisions a restaurant, its guest site
+              When a platform admin provisions a restaurant, its storefront
               appears here for diners to discover.
             </p>
           </motion.div>
@@ -331,7 +331,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
 
       <footer className="border-t border-[#3A2E24]/70 px-5 py-8 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-center text-xs text-[#6E6256] sm:flex-row sm:text-left">
-          <p>Guest directory · Powered by Servora</p>
+          <p>Restaurant directory · Powered by Servora</p>
           <div className="flex gap-5">
             <Link href="/" className="transition hover:text-[#F0A202]">
               Servora
