@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   ExternalLink,
-  KeyRound,
   PauseCircle,
   PlayCircle,
   Power,
@@ -484,6 +483,8 @@ export default function PlatformRestaurantDetail({
       <PaymentSettingsCard
         restaurantKey={id}
         title="Online payments (JazzCash / EasyPaisa)"
+        defaultOpen={false}
+        storageKey={`platform-restaurant-${id}-payments`}
         load={async () =>
           (await api.getPlatformRestaurantPaymentSettings(
             id
@@ -501,7 +502,8 @@ export default function PlatformRestaurantDetail({
       <CollapsibleCard
         title={<span className="tracking-wide uppercase">Restaurant profile</span>}
         description="Public listing details, branding, and delivery basics."
-        defaultOpen
+        defaultOpen={false}
+        storageKey={`platform-restaurant-${id}-profile`}
       >
       <form onSubmit={save} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
@@ -624,7 +626,8 @@ export default function PlatformRestaurantDetail({
         }
         description="Servora managers only. White-label build for this restaurant — the public page App menu uses this URL; leave blank to hide the download. APKs up to 512 MB upload in chunks with live progress; version and package name are read from the APK automatically when possible. Sideloaded APKs often trigger Google Play Protect — customers must tap “Install anyway” (Play Store listing removes that warning)."
         icon={Smartphone}
-        defaultOpen
+        defaultOpen={false}
+        storageKey={`platform-restaurant-${id}-apk`}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
@@ -784,17 +787,8 @@ export default function PlatformRestaurantDetail({
       <CollapsibleCard
         title={<span className="tracking-wide uppercase">Owner access</span>}
         description="Current owner login for this tenant. Open the modal to change email, name, or password."
-        defaultOpen
-        headerRight={
-          <button
-            type="button"
-            onClick={openOwnerModal}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DED5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3A2018] hover:border-[#D9A51C]/50 hover:bg-[#FFFCF7]"
-          >
-            <UserCog className="h-3.5 w-3.5 text-[#D9A51C]" />
-            Change details
-          </button>
-        }
+        defaultOpen={false}
+        storageKey={`platform-restaurant-${id}-owner`}
       >
         {(row.owners || []).length === 0 ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -829,8 +823,8 @@ export default function PlatformRestaurantDetail({
                   onClick={openOwnerModal}
                   className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018] hover:bg-[#F5EDE4]"
                 >
-                  <KeyRound className="h-3.5 w-3.5 text-[#D9A51C]" />
-                  Edit in modal
+                  <UserCog className="h-3.5 w-3.5 text-[#D9A51C]" />
+                  Change details
                 </button>
               </div>
             ))}
@@ -996,6 +990,7 @@ export default function PlatformRestaurantDetail({
         }
         description="Latest platform actions on this tenant"
         defaultOpen={false}
+        storageKey={`platform-restaurant-${id}-audit`}
         bodyClassName="!p-0 !space-y-0"
       >
         <PlatformAuditList

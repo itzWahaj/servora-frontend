@@ -15,6 +15,8 @@ type Props = {
   ) => Promise<RestaurantPaymentSettings>;
   title?: string;
   description?: string;
+  defaultOpen?: boolean;
+  storageKey?: string;
 };
 
 const empty: RestaurantPaymentSettings = {
@@ -78,6 +80,8 @@ export function PaymentSettingsCard({
   save,
   title = "Online payments",
   description = "Merchant API credentials and/or wallet account numbers for this restaurant only. Leave API secrets blank to keep the current value. COD is always available.",
+  defaultOpen = true,
+  storageKey,
 }: Props) {
   const [row, setRow] = useState<RestaurantPaymentSettings>(empty);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -154,7 +158,8 @@ export function PaymentSettingsCard({
       title={title}
       description={description}
       icon={CreditCard}
-      defaultOpen
+      defaultOpen={defaultOpen}
+      storageKey={storageKey}
       headerRight={
         saved ? (
           <span className="text-xs font-bold text-[#4D8A35]">Saved</span>

@@ -1,9 +1,21 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+function readStoredOpen(storageKey: string | undefined, fallback: boolean) {
+  if (!storageKey || typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}
 
 type CollapsibleCardProps = {
   title: React.ReactNode;
@@ -12,6 +24,8 @@ type CollapsibleCardProps = {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Persist open/closed in localStorage under this key */
+  storageKey?: string;
   headerRight?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -27,6 +41,7 @@ export function CollapsibleCard({
   defaultOpen = true,
   open: openProp,
   onOpenChange,
+  storageKey,
   headerRight,
   children,
   className,
@@ -34,12 +49,26 @@ export function CollapsibleCard({
   headerClassName,
 }: CollapsibleCardProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const [hydrated, setHydrated] = useState(!storageKey);
   const controlled = typeof openProp === "boolean";
   const open = controlled ? openProp : uncontrolledOpen;
   const panelId = useId();
 
+  useEffect(() => {
+    if (!storageKey) return;
+    setUncontrolledOpen(readStoredOpen(storageKey, defaultOpen));
+    setHydrated(true);
+  }, [storageKey, defaultOpen]);
+
   const setOpen = (next: boolean) => {
     if (!controlled) setUncontrolledOpen(next);
+    if (storageKey) {
+      try {
+        window.localStorage.setItem(storageKey, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    }
     onOpenChange?.(next);
   };
 
@@ -90,7 +119,7 @@ export function CollapsibleCard({
       </div>
 
       <AnimatePresence initial={false}>
-        {open ? (
+        {hydrated && open ? (
           <motion.div
             id={panelId}
             key="body"

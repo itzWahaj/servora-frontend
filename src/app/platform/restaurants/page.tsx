@@ -259,14 +259,14 @@ function PlatformRestaurantsPageInner() {
                     <Link
                       href={`/platform/restaurants/${r.id}`}
                       aria-label={`Open ${r.name}`}
-                      className="absolute inset-0 z-0"
+                      className="absolute inset-0 z-[1]"
                     />
                     <div
-                      className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-[#D9A51C] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                      className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-1 bg-[#D9A51C] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                       aria-hidden
                     />
 
-                    <div className="relative z-10 flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="pointer-events-none relative z-[2] flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
                       <div className="flex min-w-0 items-start gap-3.5">
                         <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F5EDE4] text-[#3A2018] shadow-inner">
                           {logo ? (
@@ -316,7 +316,7 @@ function PlatformRestaurantsPageInner() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                      <div className="pointer-events-auto flex flex-wrap items-center gap-2 lg:justify-end">
                         <span
                           className={cn(
                             "rounded-full px-2.5 py-1 text-xs font-semibold",
@@ -347,7 +347,7 @@ function PlatformRestaurantsPageInner() {
                               e.stopPropagation();
                               void runAction(r.id, "pause");
                             }}
-                            className="dashboard-btn relative z-20 inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#F5EDE4]"
+                            className="dashboard-btn inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#F5EDE4]"
                             title="Stop new customer orders — staff can still work"
                           >
                             <PauseCircle className="h-3.5 w-3.5" />
@@ -362,7 +362,7 @@ function PlatformRestaurantsPageInner() {
                               e.stopPropagation();
                               void runAction(r.id, "resume");
                             }}
-                            className="dashboard-btn relative z-20 inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#F5EDE4]"
+                            className="dashboard-btn inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#F5EDE4]"
                             title="Allow customers to place orders again"
                           >
                             <PlayCircle className="h-3.5 w-3.5" />
@@ -384,7 +384,7 @@ function PlatformRestaurantsPageInner() {
                                 void runAction(r.id, "disable");
                               }
                             }}
-                            className="dashboard-btn relative z-20 inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#806D63] hover:bg-[#F5EDE4]"
+                            className="dashboard-btn inline-flex items-center gap-1 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#806D63] hover:bg-[#F5EDE4]"
                             title="Suspend the whole restaurant tenant"
                           >
                             <PowerOff className="h-3.5 w-3.5" />
@@ -399,7 +399,7 @@ function PlatformRestaurantsPageInner() {
                               e.stopPropagation();
                               void runAction(r.id, "enable");
                             }}
-                            className="dashboard-btn relative z-20 inline-flex items-center gap-1 rounded-xl border border-[#4D8A35]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4D8A35] hover:bg-[#4D8A35]/10"
+                            className="dashboard-btn inline-flex items-center gap-1 rounded-xl border border-[#4D8A35]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4D8A35] hover:bg-[#4D8A35]/10"
                             title="Reactivate the restaurant tenant"
                           >
                             <Power className="h-3.5 w-3.5" />
