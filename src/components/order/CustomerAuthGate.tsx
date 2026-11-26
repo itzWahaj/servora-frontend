@@ -17,6 +17,7 @@ import {
 } from "@/lib/google-sign-in";
 import type { FulfillmentPrefs } from "@/lib/fulfillment-prefs";
 import { PasswordInput } from "@/components/ui/password-input";
+import { isValidPkMobile, normalizePkMobile } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 type Mode = "guest" | "login" | "register";
@@ -212,7 +213,14 @@ export function CustomerAuthGate({
     try {
       if (mode === "guest") {
         if (!fullName.trim()) throw new Error("Enter your name");
-        if (!phone.trim()) throw new Error("Enter your phone");
+        const normalizedPhone = normalizePkMobile(phone);
+        if (!normalizedPhone) throw new Error("Enter your phone");
+        if (!isValidPkMobile(normalizedPhone)) {
+          throw new Error(
+            "Phone must be 11 digits starting with 03 (e.g. 03001234567)."
+          );
+        }
+        setPhone(normalizedPhone);
         const isDelivery = fulfillment?.orderType === "delivery";
         const addressLine =
           (isDelivery
@@ -224,7 +232,7 @@ export function CustomerAuthGate({
         await customerGuestCheckout({
           restaurantId,
           full_name: fullName,
-          phone,
+          phone: normalizedPhone,
           address_line_1: addressLine,
           address_line_2: isDelivery
             ? fulfillment?.address_line_2
@@ -235,11 +243,20 @@ export function CustomerAuthGate({
         });
       } else if (mode === "register") {
         if (!fullName.trim()) throw new Error("Enter your name");
+        const normalizedPhone = phone.trim()
+          ? normalizePkMobile(phone)
+          : "";
+        if (normalizedPhone && !isValidPkMobile(normalizedPhone)) {
+          throw new Error(
+            "Phone must be 11 digits starting with 03 (e.g. 03001234567)."
+          );
+        }
+        if (normalizedPhone) setPhone(normalizedPhone);
         await customerRegister({
           email,
           password,
           full_name: fullName,
-          phone: phone || undefined,
+          phone: normalizedPhone || undefined,
         });
         await customerLogin(email, password);
       } else {
@@ -415,17 +432,37 @@ export function CustomerAuthGate({
                   <label className="block text-xs font-semibold text-[#3A2018]">
                     Phone
                     <input
-                      className={field}
+                      className={cn(
+                        field,
+                        phone.trim() &&
+                          !isValidPkMobile(phone) &&
+                          "border-[#D9362B] focus:border-[#D9362B] focus:ring-[#D9362B]/20"
+                      )}
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) =>
+                        setPhone(normalizePkMobile(e.target.value))
+                      }
                       name="customer-phone"
                       autoComplete="off"
-                      inputMode="tel"
-                      placeholder="03xxxxxxxxx"
+                      inputMode="numeric"
+                      pattern="03[0-9]{9}"
+                      maxLength={11}
+                      placeholder="03001234567"
                       data-1p-ignore
                       data-lpignore="true"
                       required={mode === "guest"}
+                      aria-invalid={
+                        phone.trim().length > 0 && !isValidPkMobile(phone)
+                      }
                     />
+                    <span className="mt-1 block text-[11px] font-medium text-[#806D63]">
+                      11 digits, starts with 03
+                    </span>
+                    {phone.trim() && !isValidPkMobile(phone) ? (
+                      <span className="mt-1 block text-[11px] font-medium text-[#D9362B]">
+                        Enter a valid mobile like 03001234567
+                      </span>
+                    ) : null}
                   </label>
                 </>
               ) : null}
