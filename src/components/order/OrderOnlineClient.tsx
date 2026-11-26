@@ -6,16 +6,15 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ChevronDown,
-  Gift,
   MapPin,
   Minus,
   Plus,
   ShoppingBag,
   Tag,
   Trash2,
-  User,
   X,
 } from "lucide-react";
+import { CustomerShellNav } from "@/components/order/CustomerShellNav";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import { useCustomerCart } from "@/lib/customer-cart";
 import {
@@ -766,52 +765,12 @@ export function OrderOnlineClient() {
                 {fulfillmentSummary}
               </span>
             </button>
-            {customer ? (
-              <nav
-                aria-label="Account"
-                className="flex items-center gap-1 rounded-full border border-[#E9DED5] bg-white p-1"
-              >
-                <Link
-                  href={`${basePath}/rewards`}
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
-                >
-                  <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
-                  <span className="hidden sm:inline">Rewards</span>
-                  {(customer.loyalty_points ?? 0) > 0 ? (
-                    <span className="rounded-full bg-[#D9A51C]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#3A2018]">
-                      {customer.loyalty_points}
-                    </span>
-                  ) : null}
-                </Link>
-                <Link
-                  href={`${basePath}/orders`}
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
-                >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Orders</span>
-                </Link>
-                <button
-                  type="button"
-                  title={customer.full_name || customer.email}
-                  onClick={() => setProfileOpen(true)}
-                  className="inline-flex max-w-[9rem] items-center gap-1.5 rounded-full bg-[#3A2018] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2B1A15]"
-                >
-                  <User className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    {customer.full_name?.split(" ")[0] || "Profile"}
-                  </span>
-                </button>
-              </nav>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openAuth("account")}
-                className="rounded-full border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#2B1A15]"
-              >
-                <span className="sm:hidden">Sign in</span>
-                <span className="hidden sm:inline">Sign in / Create account</span>
-              </button>
-            )}
+            <CustomerShellNav
+              customer={customer}
+              active="order"
+              onOpenProfile={() => setProfileOpen(true)}
+              onOpenAuth={() => openAuth("account")}
+            />
           </div>
         </div>
       </header>

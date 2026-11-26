@@ -81,8 +81,8 @@ function RestaurantCard({
           }`}
         >
           <div>
-            <p className="font-mono text-[11px] text-[#8A7A68]">
-              /{restaurant.slug}
+            <p className="text-[11px] text-[#8A7A68]">
+              Short link · {restaurant.slug}
             </p>
             <h2
               className={`mt-1 font-[family-name:var(--font-display)] font-bold tracking-tight text-[#FBF6EE] ${
@@ -106,7 +106,7 @@ function RestaurantCard({
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#3A2E24] pt-4">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F0A202] transition group-hover:text-[#E85D04]">
-              View storefront
+              View menu &amp; hours
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </span>
             {restaurant.phone ? (
@@ -172,13 +172,13 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               href="/"
               className="hidden text-sm text-[#8A7A68] transition hover:text-[#FBF6EE] sm:inline"
             >
-              Platform home
+              About Servora
             </Link>
             <Link
               href="/login"
               className="inline-flex items-center gap-2 rounded-xl border border-[#3A2E24] bg-[#1A1612] px-3.5 py-2 text-sm font-medium text-[#FBF6EE] transition hover:border-[#F0A202]/50 hover:bg-[#221C16]"
             >
-              Console
+              Sign in
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -203,9 +203,8 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               </span>
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#B5A99A] sm:text-base">
-              Browse every active restaurant on Servora. Open a storefront for
-              menus, hours, and directions — each place keeps its own kitchen
-              and catalog.
+              Browse every active restaurant on Servora. Open a page for menus,
+              hours, and directions — each place keeps its own kitchen and menu.
             </p>
           </motion.div>
 
@@ -221,7 +220,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, area, or slug…"
+                placeholder="Search by name or area…"
                 className="w-full rounded-xl border border-[#3A2E24] bg-[#120F0C] py-3 pr-4 pl-10 text-sm text-[#FBF6EE] placeholder:text-[#6E6256] outline-none transition focus:border-[#F0A202]/60 focus:shadow-[0_0_0_3px_rgba(240,162,2,0.12)]"
               />
             </label>
@@ -272,8 +271,8 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               The directory is quiet
             </p>
             <p className="mx-auto mt-2 max-w-sm text-sm text-[#8A7A68]">
-              When a platform admin provisions a restaurant, its storefront
-              appears here for diners to discover.
+              When a restaurant is added to Servora, its public page appears
+              here for diners to discover.
             </p>
           </motion.div>
         ) : null}
@@ -337,7 +336,7 @@ export function ExploreRestaurantsPage({ restaurants, error }: Props) {
               Servora
             </Link>
             <Link href="/login" className="transition hover:text-[#E85D04]">
-              Staff login
+              Team sign-in
             </Link>
           </div>
         </div>

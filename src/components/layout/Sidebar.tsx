@@ -302,7 +302,7 @@ export function Sidebar() {
       ],
     },
     {
-      label: "Catalog & storefront",
+      label: "Menu & public page",
       items: !restrictedStaff
         ? [
             {

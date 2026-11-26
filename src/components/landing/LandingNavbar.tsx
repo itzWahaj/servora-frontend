@@ -7,7 +7,6 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import {
   BookOpen,
   ChevronDown,
-  Download,
   MapPin,
   Clock3,
   Gift,
@@ -72,6 +71,44 @@ function NavTextButton({
       </span>
       <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-[#D9A51C] transition-transform duration-300 ease-out group-hover:scale-x-100" />
     </motion.button>
+  );
+}
+
+function NavTextLink({
+  href,
+  children,
+  onMouseEnter,
+  showDot,
+}: {
+  href: string;
+  children: React.ReactNode;
+  onMouseEnter?: () => void;
+  showDot?: boolean;
+}) {
+  return (
+    <motion.div
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ type: "spring", stiffness: 420, damping: 22 }}
+      className="relative"
+    >
+      <Link
+        href={href}
+        onMouseEnter={onMouseEnter}
+        className="group relative cursor-pointer whitespace-nowrap bg-transparent px-1.5 py-1 text-sm font-medium leading-none text-[#2B1A15]/80 outline-none"
+      >
+        <span className="transition-colors duration-200 group-hover:text-[#2B1A15]">
+          {children}
+        </span>
+        <span className="absolute inset-x-1 -bottom-0.5 h-px origin-left scale-x-0 bg-[#D9A51C] transition-transform duration-300 ease-out group-hover:scale-x-100" />
+      </Link>
+      {showDot ? (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#E85D04]"
+        />
+      ) : null}
+    </motion.div>
   );
 }
 
@@ -296,25 +333,13 @@ export function LandingNavbar({
                     ) : null}
                   </MenuItem>
 
-                  {links.apkPath ? (
-                    <MenuItem setActive={setActive} active={active} item="App">
-                      <DropdownItem
-                        href={links.apkPath}
-                        title="Download Android APK"
-                        description={
-                          links.apkVersion
-                            ? `v${links.apkVersion} · If Play Protect blocks it, tap Install anyway`
-                            : "If Play Protect blocks it, tap Install anyway"
-                        }
-                        icon={<Download className="h-4 w-4" />}
-                        download={
-                          /\.apk(\?|$)/i.test(links.apkPath)
-                            ? `${restaurant.slug}.apk`
-                            : undefined
-                        }
-                      />
-                    </MenuItem>
-                  ) : null}
+                  <NavTextLink
+                    href={`${basePath}/app`}
+                    onMouseEnter={() => setActive(null)}
+                    showDot={Boolean(links.apkPath)}
+                  >
+                    App
+                  </NavTextLink>
                 </div>
               </div>
 

@@ -45,6 +45,29 @@ const tabMotion = {
   transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
 };
 
+function GoogleMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.96 10.96 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"
+      />
+    </svg>
+  );
+}
+
 export function CustomerAuthGate({
   open,
   onClose,
@@ -64,6 +87,7 @@ export function CustomerAuthGate({
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [gateSnap, setGateSnap] = useState({ open, intent });
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const onAuthenticatedRef = useRef(onAuthenticated);
@@ -75,6 +99,12 @@ export function CustomerAuthGate({
     if (open) {
       setMode(intent === "account" ? "login" : "guest");
       setError("");
+      setEmail("");
+      setPassword("");
+      setFullName("");
+      setPhone("");
+      setBusy(false);
+      setGoogleReady(false);
     }
   }
 
@@ -106,37 +136,58 @@ export function CustomerAuthGate({
   }, [open]);
 
   useEffect(() => {
-    if (!open || !googleConfigured || mode === "guest") return;
-    const el = googleBtnRef.current;
-    if (!el) return;
+    if (!open || !googleConfigured || mode === "guest") {
+      setGoogleReady(false);
+      return;
+    }
     let cancelled = false;
+    let cleanup: (() => void) | undefined;
 
-    void mountGoogleSignInButton(el, (idToken) => {
-      if (cancelled) return;
-      void (async () => {
-        setError("");
-        setBusy(true);
-        try {
-          await customerLoginWithGoogle({ idToken, restaurantId });
-          const me = await fetchCustomerMe();
-          onAuthenticatedRef.current(me);
-          onCloseRef.current();
-        } catch (err) {
-          setError(
-            err instanceof Error ? err.message : "Google sign-in failed"
-          );
-        } finally {
-          setBusy(false);
-        }
-      })();
-    }).catch(() => {
-      if (!cancelled) {
-        setError("Google Sign-In could not load. Try email instead.");
-      }
-    });
+    // Wait for tab enter animation so the host has a real width
+    const timer = window.setTimeout(() => {
+      const el = googleBtnRef.current;
+      if (!el || cancelled) return;
+
+      void mountGoogleSignInButton(el, (idToken) => {
+        if (cancelled) return;
+        void (async () => {
+          setError("");
+          setBusy(true);
+          try {
+            await customerLoginWithGoogle({ idToken, restaurantId });
+            const me = await fetchCustomerMe();
+            onAuthenticatedRef.current(me);
+            onCloseRef.current();
+          } catch (err) {
+            setError(
+              err instanceof Error ? err.message : "Google sign-in failed"
+            );
+          } finally {
+            setBusy(false);
+          }
+        })();
+      })
+        .then((dispose) => {
+          if (cancelled) {
+            dispose();
+            return;
+          }
+          cleanup = dispose;
+          setGoogleReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setGoogleReady(false);
+            setError("Google Sign-In could not load. Try email instead.");
+          }
+        });
+    }, 280);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
+      cleanup?.();
+      setGoogleReady(false);
     };
   }, [open, googleConfigured, restaurantId, mode]);
 
@@ -292,8 +343,17 @@ export function CustomerAuthGate({
 
         <form
           onSubmit={submit}
+          autoComplete="off"
           className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-5"
         >
+          {/* Decoy fields — stop browsers stuffing staff/platform credentials */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+          >
+            <input type="text" name="fake-username" tabIndex={-1} />
+            <input type="password" name="fake-password" tabIndex={-1} />
+          </div>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={mode}
@@ -306,12 +366,27 @@ export function CustomerAuthGate({
               {mode !== "guest" && googleConfigured ? (
                 <>
                   <div
-                    ref={googleBtnRef}
                     className={cn(
-                      "flex min-h-11 w-full items-center justify-center [&_iframe]:mx-auto [&_div]:mx-auto",
+                      "relative w-full",
                       busy && "pointer-events-none opacity-60"
                     )}
-                  />
+                  >
+                    <motion.div
+                      aria-hidden
+                      whileHover={googleReady ? { y: -1, scale: 1.01 } : undefined}
+                      whileTap={googleReady ? { scale: 0.985 } : undefined}
+                      className="pointer-events-none flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-[#E9DED5] bg-white px-4 py-2.5 shadow-[0_8px_24px_rgba(26,16,12,0.06)] ring-1 ring-[#4285F4]/10"
+                    >
+                      <GoogleMark className="h-5 w-5 shrink-0" />
+                      <span className="text-sm font-semibold text-[#2B1A15]">
+                        Continue with Google
+                      </span>
+                      {!googleReady ? (
+                        <span className="absolute inset-0 animate-pulse rounded-full bg-white/50" />
+                      ) : null}
+                    </motion.div>
+                    <div ref={googleBtnRef} className="absolute inset-0" />
+                  </div>
                   <div className="flex items-center gap-3 py-1">
                     <span className="h-px flex-1 bg-[#E9DED5]" />
                     <span className="text-[11px] font-semibold tracking-wide text-[#806D63] uppercase">
@@ -330,7 +405,10 @@ export function CustomerAuthGate({
                       className={field}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      autoComplete="name"
+                      name="customer-full-name"
+                      autoComplete="off"
+                      data-1p-ignore
+                      data-lpignore="true"
                       required
                     />
                   </label>
@@ -340,8 +418,12 @@ export function CustomerAuthGate({
                       className={field}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      autoComplete="tel"
+                      name="customer-phone"
+                      autoComplete="off"
+                      inputMode="tel"
                       placeholder="03xxxxxxxxx"
+                      data-1p-ignore
+                      data-lpignore="true"
                       required={mode === "guest"}
                     />
                   </label>
@@ -357,7 +439,12 @@ export function CustomerAuthGate({
                       className={field}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
+                      name="customer-email"
+                      autoComplete="off"
+                      placeholder="you@email.com"
+                      data-1p-ignore
+                      data-lpignore="true"
+                      data-form-type="other"
                       required
                     />
                   </label>
@@ -366,9 +453,11 @@ export function CustomerAuthGate({
                     className={field}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    autoComplete={
-                      mode === "login" ? "current-password" : "new-password"
-                    }
+                    autoComplete="new-password"
+                    name="customer-password"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    placeholder="••••••••"
                     required
                     minLength={8}
                   />

@@ -33,14 +33,14 @@ const HERO_IMAGE =
 const NAV = [
   { href: "#purpose", label: "Purpose" },
   { href: "#flow", label: "How it works" },
-  { href: "#surfaces", label: "Surfaces" },
+  { href: "#surfaces", label: "For teams & diners" },
   { href: "/explore", label: "Restaurants" },
 ];
 
 const PURPOSE = [
   {
     title: "What Servora is",
-    body: "A multi-tenant restaurant operations platform. One product runs many restaurants — each with its own menu, orders, staff, and public storefront — under a single control plane.",
+    body: "One platform that runs many restaurants. Each location keeps its own menu, orders, staff, and public page — all managed from a single place.",
     tint: "#FF6B4A",
   },
   {
@@ -50,7 +50,7 @@ const PURPOSE = [
   },
   {
     title: "Who it’s for",
-    body: "Owners and kitchen staff running day-to-day service, plus platform operators who provision tenants, pause orders, and audit the network.",
+    body: "Owners and kitchen teams running daily service, plus Servora managers who add restaurants, pause ordering, and review activity across the group.",
     tint: "#2EC4B6",
   },
 ];
@@ -58,23 +58,23 @@ const PURPOSE = [
 const FLOW = [
   {
     icon: Building2,
-    title: "Provision a restaurant",
-    body: "Create a tenant, assign an owner, isolate catalog and orders from day one.",
+    title: "Add a restaurant",
+    body: "Set up a new location, name an owner, and keep its menu and orders separate from day one.",
   },
   {
     icon: ChefHat,
     title: "Run the floor",
-    body: "Kitchen board, menu, customers, and staff roles — scoped to that restaurant only.",
+    body: "Kitchen board, menu, customers, and staff roles — only for that restaurant.",
   },
   {
     icon: Store,
-    title: "Publish the storefront",
-    body: "Public menu, hours, and visit info live at /{slug} — for example /foodies-lounge.",
+    title: "Go live online",
+    body: "Share your menu, hours, and visit info at a short link — for example foodies-lounge.",
   },
   {
     icon: Shield,
-    title: "Govern the network",
-    body: "Pause orders, disable a tenant, reset owners, keep an immutable audit trail.",
+    title: "Stay in control",
+    body: "Pause ordering, take a restaurant offline, reset owners, and keep a clear record of every change.",
   },
 ];
 
@@ -268,7 +268,7 @@ export function ServoraHomePage() {
               href="/login"
               className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 px-3.5 py-2 text-sm font-medium text-white/90 transition hover:border-[#E8B84A]/55 hover:bg-white/10"
             >
-              Console
+              Sign in
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Magnetic>
@@ -321,7 +321,7 @@ export function ServoraHomePage() {
             transition={{ duration: 0.65, delay: 0.45, ease: SERVORA_EASE }}
             className="mt-5 max-w-2xl text-lg font-medium text-white/95 sm:text-2xl"
           >
-            The operating system for restaurant networks
+            Restaurant operations for growing groups
           </motion.h1>
 
           <motion.p
@@ -330,8 +330,8 @@ export function ServoraHomePage() {
             transition={{ duration: 0.6, delay: 0.58, ease: SERVORA_EASE }}
             className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base"
           >
-            Live kitchen boards, tenant-isolated menus, and public storefronts —
-            for every restaurant you run, from one spark of control.
+            Live kitchen boards, separate menus per location, and public restaurant
+            pages — for every place you run, from one dashboard.
           </motion.p>
 
           <motion.div
@@ -346,7 +346,7 @@ export function ServoraHomePage() {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#FF6B4A] via-[#E8B84A] to-[#2EC4B6] px-7 text-sm font-semibold text-[#0A0C0B] shadow-[0_12px_36px_rgba(232,184,74,0.28)] transition hover:brightness-110"
               >
                 <LayoutDashboard className="h-4 w-4" />
-                Sign in to console
+                Sign in
               </Link>
             </Magnetic>
             <Magnetic>
@@ -355,7 +355,7 @@ export function ServoraHomePage() {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/30 bg-[#0A0C0B]/50 px-7 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-[#2EC4B6]/55 hover:bg-[#0A0C0B]/75"
               >
                 <Store className="h-4 w-4" />
-                Explore restaurants
+                Browse restaurants
               </Link>
             </Magnetic>
           </motion.div>
@@ -392,8 +392,8 @@ export function ServoraHomePage() {
               Built for service that never stands still
             </p>
             <p className="mt-4 max-w-prose text-sm leading-relaxed text-white/58 sm:text-base">
-              Servora is not a single-restaurant website builder. It is the layer
-              that keeps kitchens moving, diners informed, and operators in
+              Servora is not a single-restaurant website builder. It is the system
+              that keeps kitchens moving, diners informed, and managers in
               control — across as many restaurants as you grow.
             </p>
           </Reveal>
@@ -439,8 +439,8 @@ export function ServoraHomePage() {
               How Servora works
             </p>
             <p className="mt-3 max-w-xl text-sm text-white/55 sm:text-base">
-              From first restaurant to a full network — same product, isolated
-              tenants, one login for ops.
+              From your first restaurant to a full group — same product, separate
+              kitchens, one place to sign in.
             </p>
           </Reveal>
 
@@ -489,19 +489,19 @@ export function ServoraHomePage() {
             >
               <p className="text-sm font-medium text-[#FF6B4A]">For your team</p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">
-                Ops console
+                Staff workspace
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/55">
-                Orders, kitchen board, menu, customers, and settings — signed in
-                at /login, scoped by restaurant membership. Platform admins land
-                in the Servora control plane.
+                Orders, kitchen board, menu, customers, and settings — sign in to
+                manage your restaurant. Servora managers open the group dashboard
+                for the whole network.
               </p>
               <Magnetic className="mt-8 inline-flex">
                 <Link
                   href="/login"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-[#E8B84A] transition hover:text-[#FF6B4A]"
                 >
-                  Open console
+                  Open workspace
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Magnetic>
@@ -515,12 +515,12 @@ export function ServoraHomePage() {
             >
               <p className="text-sm font-medium text-[#2EC4B6]">For diners</p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">
-                Public storefronts
+                Restaurant pages
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/55">
-                Each restaurant publishes a storefront with menu, hours, location,
-                and socials — pulled live from restaurant data at a short path
-                like /foodies-lounge.
+                Each restaurant shares a public page with menu, hours, location,
+                and socials — always up to date, at a short link like
+                foodies-lounge.
               </p>
               <Magnetic className="mt-8 inline-flex">
                 <Link
@@ -558,8 +558,8 @@ export function ServoraHomePage() {
             One platform. Every service.
           </p>
           <p className="mx-auto mt-4 max-w-md text-sm text-white/55 sm:text-base">
-            Sign in to run your kitchen — or explore a live storefront powered by
-            Servora.
+            Sign in to run your kitchen — or browse a live restaurant page powered
+            by Servora.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Magnetic>
@@ -567,7 +567,7 @@ export function ServoraHomePage() {
                 href="/login"
                 className="inline-flex h-12 items-center gap-2 rounded-md bg-white px-7 text-sm font-semibold text-[#0A0C0B] transition hover:bg-[#F7F2EA]"
               >
-                Staff &amp; platform login
+                Team sign-in
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Magnetic>
@@ -590,10 +590,10 @@ export function ServoraHomePage() {
           </p>
           <div className="flex gap-5">
             <Link href="/login" className="transition hover:text-[#E8B84A]">
-              Console
+              Sign in
             </Link>
             <Link href="/explore" className="transition hover:text-[#2EC4B6]">
-              Explore
+              Restaurants
             </Link>
           </div>
         </div>

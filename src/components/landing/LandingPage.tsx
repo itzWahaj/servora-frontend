@@ -77,10 +77,15 @@ export function LandingPage() {
           onOpenProfile={() => setProfileOpen(true)}
         />
         {gateBlocking ? (
-          <div
-            aria-hidden
-            className="min-h-[100dvh] bg-[linear-gradient(165deg,#1A100C_0%,#3A2018_55%,#2B1A15_100%)]"
-          />
+          <div aria-hidden className="relative min-h-[100dvh] overflow-hidden bg-[#1A100C]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={links.coverUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75"
+            />
+            <div className="absolute inset-0 bg-[#1A100C]/45" />
+          </div>
         ) : (
           <>
             <LandingHero />

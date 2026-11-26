@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ServoraHomePage } from "@/components/servora/ServoraHomePage";
 
 export const metadata: Metadata = {
-  title: "Servora — The operating system for restaurant networks",
+  title: "Servora — Restaurant operations for growing groups",
   description:
-    "Servora is a multi-tenant restaurant operations platform: live kitchen boards, isolated menus, public storefronts, and platform control for every restaurant you run.",
+    "Servora helps restaurant groups run live kitchen boards, separate menus per location, public restaurant pages, and one place to manage every service.",
 };
 
 export default function HomePage() {

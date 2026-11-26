@@ -283,7 +283,23 @@ export async function reverseGeocode(
   url.searchParams.set("lon", String(lng));
   url.searchParams.set("city", preferred);
 
-  const res = await fetch(url.toString(), { cache: "no-store" });
+  let res: Response;
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? AbortSignal.timeout(10_000)
+        : undefined;
+    res = await fetch(url.toString(), { cache: "no-store", signal });
+  } catch {
+    return {
+      latitude: lat,
+      longitude: lng,
+      city: preferred,
+      address_line_1: plusCode,
+      address_line_2: "",
+      approximate: true,
+    };
+  }
   if (!res.ok) {
     return {
       latitude: lat,

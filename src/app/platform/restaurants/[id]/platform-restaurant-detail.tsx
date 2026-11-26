@@ -580,12 +580,12 @@ export default function PlatformRestaurantDetail({
           Android customer APK
         </h3>
         <p className="text-xs text-[#806D63]">
-          Platform admin only. White-label build for this tenant — the storefront
-          App menu uses this URL; leave blank to hide the download. APKs up to
-          512 MB upload in chunks with live progress; version and package name
-          are read from the APK automatically when possible. Sideloaded APKs
-          often trigger Google Play Protect — customers must tap “Install anyway”
-          (Play Store listing removes that warning).
+          Servora managers only. White-label build for this restaurant — the
+          public page App menu uses this URL; leave blank to hide the download.
+          APKs up to 512 MB upload in chunks with live progress; version and
+          package name are read from the APK automatically when possible.
+          Sideloaded APKs often trigger Google Play Protect — customers must tap
+          “Install anyway” (Play Store listing removes that warning).
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">

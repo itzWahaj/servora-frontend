@@ -7,7 +7,7 @@ export default function TenantNotFound() {
         Restaurant not found
       </p>
       <p className="mt-3 max-w-sm text-sm text-white/55">
-        This restaurant storefront is missing or inactive. Check the link, or open Servora.
+        This restaurant page is missing or unavailable. Check the link, or open Servora.
       </p>
       <Link
         href="/"

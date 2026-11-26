@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description:
-    "Live kitchen board, menus, public storefronts, and analytics for your restaurant.",
+    "Live kitchen board, menus, restaurant pages, and analytics for your restaurant.",
   icons: {
     icon: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
     apple: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],

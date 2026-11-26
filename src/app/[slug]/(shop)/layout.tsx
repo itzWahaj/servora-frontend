@@ -1,37 +1,20 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { TenantPublicProvider } from "@/lib/tenant-public-context";
 import { CustomerCartProvider } from "@/lib/customer-cart";
 import { fetchPublicRestaurant } from "@/lib/tenant-public";
 import { isReservedAppSlug } from "@/lib/reserved-slugs";
-import { OrderOnlineClient } from "@/components/order/OrderOnlineClient";
 
-type PageProps = {
+type LayoutProps = {
+  children: React.ReactNode;
   params: Promise<{ slug: string }>;
 };
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  if (isReservedAppSlug(slug)) {
-    return { title: "Not found — Servora" };
-  }
-  try {
-    const restaurant = await fetchPublicRestaurant(slug);
-    return {
-      title: `Order now — ${restaurant.name}`,
-      description: `Pickup & delivery from ${restaurant.name}`,
-    };
-  } catch {
-    return { title: "Order now" };
-  }
-}
-
-async function OrderContent({
+async function ShopProviders({
+  children,
   params,
 }: {
+  children: React.ReactNode;
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
@@ -47,22 +30,22 @@ async function OrderContent({
   return (
     <TenantPublicProvider restaurant={restaurant}>
       <CustomerCartProvider restaurantId={restaurant.id}>
-        <OrderOnlineClient />
+        {children}
       </CustomerCartProvider>
     </TenantPublicProvider>
   );
 }
 
-export default function OrderOnlinePage({ params }: PageProps) {
+export default function ShopLayout({ children, params }: LayoutProps) {
   return (
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-[#FFFCF7] text-sm text-[#806D63]">
-          Loading menu…
+          Loading…
         </div>
       }
     >
-      <OrderContent params={params} />
+      <ShopProviders params={params}>{children}</ShopProviders>
     </Suspense>
   );
 }

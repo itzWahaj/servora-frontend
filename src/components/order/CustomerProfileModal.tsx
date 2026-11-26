@@ -1,16 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion } from "motion/react";
-import { Gift, LogOut, Mail, Phone, ShoppingBag, Star, User, X } from "lucide-react";
+import { LogOut, Mail, Phone, Star, User, X } from "lucide-react";
 import {
   fetchCustomerLoyalty,
   type CustomerProfile,
   type LoyaltySummary,
 } from "@/lib/customer-order-api";
 import { formatCurrency } from "@/lib/utils";
-import { useTenantPublic } from "@/lib/tenant-public-context";
 
 type Props = {
   open: boolean;
@@ -29,7 +27,6 @@ export function CustomerProfileModal({
   onSignOut,
   reservedPoints = 0,
 }: Props) {
-  const { basePath } = useTenantPublic();
   const [loyalty, setLoyalty] = useState<LoyaltySummary | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
 
@@ -163,25 +160,6 @@ export function CustomerProfileModal({
               )}{" "}
               spent
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href={`${basePath}/rewards`}
-              onClick={onClose}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-[#E9DED5] bg-white px-3 py-3 text-xs font-semibold text-[#2B1A15] transition hover:border-[#D9A51C]/50"
-            >
-              <Gift className="h-4 w-4 text-[#D9A51C]" />
-              Rewards
-            </Link>
-            <Link
-              href={`${basePath}/orders`}
-              onClick={onClose}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-[#E9DED5] bg-white px-3 py-3 text-xs font-semibold text-[#2B1A15] transition hover:border-[#D9A51C]/50"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              Orders
-            </Link>
           </div>
 
           <dl className="space-y-2">

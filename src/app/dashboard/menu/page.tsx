@@ -95,7 +95,7 @@ export default function MenuPage() {
             </span>
           </h1>
           <p className="text-xs text-[#806D63]">
-            Preview the storefront, 86 stock, feature items, and edit without leaving
+            Preview the public page, 86 stock, feature items, and edit without leaving
             the grid
           </p>
           {menuError ? (

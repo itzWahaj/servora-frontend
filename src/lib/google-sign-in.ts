@@ -10,10 +10,12 @@ type GisId = {
     callback: (response: GisCredentialResponse) => void;
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
+    use_fedcm_for_prompt?: boolean;
   }) => void;
   renderButton: (
     parent: HTMLElement,
     options: {
+      type?: "standard" | "icon";
       theme?: string;
       size?: string;
       text?: string;
@@ -22,6 +24,8 @@ type GisId = {
       logo_alignment?: "left" | "center";
     }
   ) => void;
+  disableAutoSelect?: () => void;
+  cancel?: () => void;
 };
 
 declare global {
@@ -86,13 +90,25 @@ function loadGis(): Promise<GisId> {
   return gisLoad;
 }
 
-/** Mount Google's Continue button; `onCredential` receives the ID token. */
+/**
+ * Mount Google's real auth widget invisibly over a custom-looking button.
+ * GIS may personalize its own chrome with a Gmail; we hide that and keep a
+ * generic "Continue with Google" surface underneath.
+ */
 export async function mountGoogleSignInButton(
   parent: HTMLElement,
   onCredential: (idToken: string) => void
-): Promise<void> {
+): Promise<() => void> {
   const id = await loadGis();
   parent.innerHTML = "";
+
+  try {
+    id.disableAutoSelect?.();
+    id.cancel?.();
+  } catch {
+    /* ignore */
+  }
+
   id.initialize({
     client_id: googleWebClientId(),
     callback: (response) => {
@@ -101,25 +117,50 @@ export async function mountGoogleSignInButton(
     },
     auto_select: false,
     cancel_on_tap_outside: true,
+    use_fedcm_for_prompt: false,
   });
-  const width = Math.min(400, Math.max(280, Math.floor(parent.clientWidth || 320)));
+
+  const width = Math.min(
+    400,
+    Math.max(280, Math.floor(parent.clientWidth || parent.parentElement?.clientWidth || 320))
+  );
+
   id.renderButton(parent, {
+    type: "standard",
     theme: "outline",
     size: "large",
     text: "continue_with",
     shape: "pill",
     width,
-    logo_alignment: "center",
+    logo_alignment: "left",
   });
 
-  // Google injects an iframe/div — keep the widget centered in our modal.
+  // Stretch the injected widget so the whole custom button is clickable
+  parent.style.position = "absolute";
+  parent.style.inset = "0";
+  parent.style.width = "100%";
+  parent.style.height = "100%";
+  parent.style.opacity = "0.001";
+  parent.style.overflow = "hidden";
+  parent.style.zIndex = "2";
+  parent.setAttribute("aria-hidden", "true");
+
   const frame = parent.firstElementChild as HTMLElement | null;
   if (frame) {
-    frame.style.margin = "0 auto";
-    frame.style.display = "flex";
-    frame.style.justifyContent = "center";
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.margin = "0";
+    frame.style.maxWidth = "none";
   }
-  parent.style.display = "flex";
-  parent.style.justifyContent = "center";
-  parent.style.width = "100%";
+
+  const iframes = parent.querySelectorAll("iframe");
+  iframes.forEach((iframe) => {
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.maxWidth = "none";
+  });
+
+  return () => {
+    parent.innerHTML = "";
+  };
 }

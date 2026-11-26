@@ -11,6 +11,7 @@ import {
 } from "@/lib/fulfillment-prefs";
 import {
   cityFromAddress,
+  isPinNearDeliveryCity,
   isPostcode,
   reverseGeocode,
   roundCoord,
@@ -35,6 +36,16 @@ function isRemote(url: string) {
 const field =
   "mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2 text-sm outline-none focus:border-[#D9A51C]";
 
+function geoErrorMessage(err: GeolocationPositionError) {
+  if (err.code === err.PERMISSION_DENIED) {
+    return "Location permission is blocked — allow it in the browser, or enter your address";
+  }
+  if (err.code === err.TIMEOUT) {
+    return "Location timed out — try again or enter your address";
+  }
+  return "Could not read your location — allow access or enter the address";
+}
+
 export function FulfillmentGateModal({
   open,
   onClose,
@@ -58,6 +69,7 @@ export function FulfillmentGateModal({
   const autoLocateTried = useRef(false);
   const aliveRef = useRef(true);
   const defaultCityRef = useRef(defaultCity);
+  const locateGen = useRef(0);
 
   useEffect(() => {
     defaultCityRef.current = defaultCity;
@@ -67,37 +79,81 @@ export function FulfillmentGateModal({
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
+      locateGen.current += 1;
     };
   }, []);
 
-  const requestCurrentLocation = (opts?: { highAccuracy?: boolean }) => {
-    if (!navigator.geolocation) {
-      setError("Location is not available on this device");
+  const requestCurrentLocation = (opts?: {
+    highAccuracy?: boolean;
+    /** Soft auto-locate: no red error if the browser blocks or times out. */
+    quiet?: boolean;
+    /** Internal: already retried once. */
+    retried?: boolean;
+  }) => {
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      if (!opts?.quiet) {
+        setError("Location is not available on this device");
+      }
       setGeoBusy(false);
       return;
     }
+
+    const gen = ++locateGen.current;
+    const highAccuracy = opts?.highAccuracy ?? true;
+    const timeoutMs = highAccuracy ? 14000 : 8000;
+
     setGeoBusy(true);
-    setError("");
+    if (!opts?.quiet) setError("");
+
+    const hardTimer = window.setTimeout(() => {
+      if (!aliveRef.current || locateGen.current !== gen) return;
+      setGeoBusy(false);
+      if (!opts?.quiet) {
+        setError("Location timed out — try again or enter your address");
+      }
+    }, timeoutMs + 1200);
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (!aliveRef.current) return;
+        window.clearTimeout(hardTimer);
+        if (!aliveRef.current || locateGen.current !== gen) return;
+
         const latitude = roundCoord(pos.coords.latitude);
         const longitude = roundCoord(pos.coords.longitude);
         if (latitude == null || longitude == null) {
           setGeoBusy(false);
-          setError("Could not read GPS coordinates");
+          if (!opts?.quiet) setError("Could not read GPS coordinates");
           return;
         }
+
+        const cityFallback = defaultCityRef.current;
+        const near = isPinNearDeliveryCity(
+          latitude,
+          longitude,
+          cityFallback,
+          pos.coords.accuracy
+        );
+        if (!near.ok) {
+          setCoords({ latitude, longitude });
+          setGeoBusy(false);
+          setApproximate(true);
+          setError(
+            near.reason ||
+              "Pin looks far from the delivery city — enter your street address"
+          );
+          return;
+        }
+
         setCoords({ latitude, longitude });
+
         void (async () => {
-          const cityFallback = defaultCityRef.current;
           try {
             const place = await reverseGeocode(
               latitude,
               longitude,
               cityFallback
             );
-            if (!aliveRef.current) return;
+            if (!aliveRef.current || locateGen.current !== gen) return;
             setCoords({
               latitude: place.latitude,
               longitude: place.longitude,
@@ -110,31 +166,48 @@ export function FulfillmentGateModal({
               setError(
                 "Approximate address from your pin — edit street if needed"
               );
+            } else {
+              setError("");
             }
           } catch {
-            if (!aliveRef.current) return;
+            if (!aliveRef.current || locateGen.current !== gen) return;
             setCity(cityFallback);
             setLine1(`Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
             setLine2("");
             setApproximate(true);
             setError("Pinned your GPS — enter street / area if needed");
           } finally {
-            if (aliveRef.current) setGeoBusy(false);
+            if (aliveRef.current && locateGen.current === gen) {
+              setGeoBusy(false);
+            }
           }
         })();
       },
-      () => {
-        if (!aliveRef.current) return;
+      (err) => {
+        window.clearTimeout(hardTimer);
+        if (!aliveRef.current || locateGen.current !== gen) return;
+
+        // Desktop often fails high-accuracy first — one quiet retry with coarse GPS
+        if (
+          highAccuracy &&
+          !opts?.retried &&
+          (err.code === err.TIMEOUT || err.code === err.POSITION_UNAVAILABLE)
+        ) {
+          requestCurrentLocation({
+            highAccuracy: false,
+            quiet: opts?.quiet,
+            retried: true,
+          });
+          return;
+        }
+
         setGeoBusy(false);
-        setError(
-          "Could not read your location — allow access or enter the address"
-        );
+        if (!opts?.quiet) setError(geoErrorMessage(err));
       },
       {
-        // Desktop auto-locate: low accuracy + short timeout avoids long hangs / OOM pressure
-        enableHighAccuracy: opts?.highAccuracy ?? false,
-        timeout: opts?.highAccuracy ? 15000 : 8000,
-        maximumAge: 60_000,
+        enableHighAccuracy: highAccuracy,
+        timeout: timeoutMs,
+        maximumAge: highAccuracy ? 15_000 : 60_000,
       }
     );
   };
@@ -164,18 +237,20 @@ export function FulfillmentGateModal({
   useEffect(() => {
     if (!open) {
       autoLocateTried.current = false;
+      locateGen.current += 1;
       setGeoBusy(false);
       return;
     }
     if (!autoLocate || autoLocateTried.current) return;
     if (orderType !== "delivery") return;
     autoLocateTried.current = true;
-    // Defer until after paint so the modal is interactive first
     const id = window.setTimeout(() => {
-      if (aliveRef.current) requestCurrentLocation({ highAccuracy: false });
-    }, 350);
+      if (aliveRef.current) {
+        requestCurrentLocation({ highAccuracy: true, quiet: true });
+      }
+    }, 280);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per open for delivery
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per open for delivery
   }, [open, autoLocate, orderType]);
 
   if (!open) return null;
@@ -216,12 +291,14 @@ export function FulfillmentGateModal({
     onComplete(prefs);
   };
 
+  const showError = Boolean(error) && orderType === "delivery";
+
   return (
     <div className="fixed inset-0 z-[95] flex cursor-auto items-center justify-center overflow-hidden p-4 sm:p-6">
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 cursor-auto bg-[#1A100C]/75"
+        className="absolute inset-0 cursor-auto bg-[#1A100C]/45 backdrop-blur-md supports-[backdrop-filter]:bg-[#1A100C]/35"
         onClick={() => {
           if (!required && onClose) onClose();
         }}
@@ -279,7 +356,14 @@ export function FulfillmentGateModal({
             <button
               key={t}
               type="button"
-              onClick={() => setOrderType(t)}
+              onClick={() => {
+                setOrderType(t);
+                setError("");
+                if (t === "pickup") {
+                  locateGen.current += 1;
+                  setGeoBusy(false);
+                }
+              }}
               className={cn(
                 "flex-1 rounded-xl py-2 text-sm font-bold capitalize transition",
                 orderType === t
@@ -296,11 +380,15 @@ export function FulfillmentGateModal({
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              onClick={() => requestCurrentLocation({ highAccuracy: true })}
+              onClick={() =>
+                requestCurrentLocation({ highAccuracy: true, quiet: false })
+              }
               disabled={geoBusy}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2 text-xs font-semibold text-[#3A2018] disabled:opacity-60"
             >
-              <Crosshair className="h-3.5 w-3.5" />
+              <Crosshair
+                className={cn("h-3.5 w-3.5", geoBusy && "animate-pulse")}
+              />
               {geoBusy ? "Finding you…" : "Use current location"}
             </button>
             {coords.latitude != null && coords.longitude != null ? (
@@ -345,7 +433,7 @@ export function FulfillmentGateModal({
           </p>
         )}
 
-        {error ? (
+        {showError ? (
           <p className="mt-2 rounded-xl bg-[#D9362B]/10 px-3 py-1.5 text-[11px] font-medium text-[#D9362B]">
             {error}
           </p>

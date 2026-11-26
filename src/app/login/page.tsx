@@ -62,7 +62,7 @@ export default function LoginPage() {
           transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }}
         />
         <p className="text-sm font-medium text-white/60">
-          {user ? "Opening console…" : "Loading…"}
+          {user ? "Opening your workspace…" : "Loading…"}
         </p>
       </div>
     );
@@ -100,7 +100,7 @@ export default function LoginPage() {
           href="/explore"
           className="text-sm text-white/55 transition hover:text-white"
         >
-          Explore restaurants
+          Browse restaurants
         </Link>
       </header>
 
@@ -120,14 +120,14 @@ export default function LoginPage() {
             <span className="text-white">Run the floor.</span>
           </p>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-white/60">
-            Kitchen boards, menus, and platform control — one console for
-            restaurant staff and Servora operators.
+            Kitchen boards, menus, and group oversight — one workspace for
+            restaurant teams and Servora managers.
           </p>
           <ul className="mt-10 space-y-4">
             {[
-              "Tenant-isolated ops for every restaurant",
+              "Separate tools for every restaurant",
               "Live orders without the chat chaos",
-              "Public storefronts at /{slug}",
+              "Public restaurant pages with short links",
             ].map((line, i) => (
               <motion.li
                 key={line}
@@ -176,7 +176,7 @@ export default function LoginPage() {
                 Servora
               </p>
               <p className="mt-1 text-sm text-white/45">
-                Restaurant &amp; platform console
+                Team &amp; manager sign-in
               </p>
             </div>
 
@@ -186,7 +186,7 @@ export default function LoginPage() {
                   htmlFor="servora-email"
                   className="mb-1.5 block text-xs font-medium text-white/45"
                 >
-                  Staff email
+                  Work email
                 </label>
                 <div
                   className={`relative rounded-xl border bg-white/[0.04] transition ${
