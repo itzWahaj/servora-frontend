@@ -248,6 +248,12 @@ export interface AnalyticsSummary {
   avg_prep_time_minutes: number;
   revenue_growth_percentage: number;
   orders_growth_percentage: number;
+  tax_total: number;
+  tax_orders: number;
+  delivery_total: number;
+  delivery_orders: number;
+  tip_total: number;
+  tip_orders: number;
   hourly_sales: {
     hour: string;
     revenue: number;

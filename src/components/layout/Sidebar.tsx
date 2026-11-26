@@ -212,7 +212,9 @@ export function Sidebar() {
   const restrictedStaff = kitchenOnly || waiterOnly;
 
   const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
-  const cookingOrdersCount = orders.filter((o) => o.status === "preparing").length;
+  const kitchenOrdersCount = orders.filter((o) =>
+    ["pending", "confirmed", "preparing", "ready"].includes(o.status)
+  ).length;
 
   const platformSections: NavSection[] = [
     {
@@ -276,8 +278,8 @@ export function Sidebar() {
                 name: "Kitchen",
                 href: "/dashboard/kitchen",
                 icon: ChefHat,
-                badge: cookingOrdersCount > 0 ? cookingOrdersCount : null,
-                badgeColor: "bg-[#D9A51C] text-[#3A2018] font-bold",
+                badge: kitchenOrdersCount > 0 ? kitchenOrdersCount : null,
+                badgeColor: "bg-[#D9362B] text-white font-bold",
               },
             ]
           : []),
@@ -450,7 +452,7 @@ export function Sidebar() {
                 </span>
                 <span className="text-[10px] text-[#806D63]">
                   {restaurant.is_active
-                    ? `${cookingOrdersCount} cooking now`
+                    ? `${kitchenOrdersCount} in kitchen`
                     : "Store closed"}
                 </span>
               </div>

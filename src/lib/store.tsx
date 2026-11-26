@@ -22,6 +22,7 @@ import {
   type CustomerRecord,
 } from "./defaults";
 import { loadMenuCatalog, saveMenuCatalog } from "./menuApi";
+import { buildAnalyticsSummary, rangeForToday } from "./analytics";
 import { api } from "./api";
 import {
   clearAuthStorage,
@@ -376,26 +377,7 @@ function computeAnalytics(
   if (nowMs == null) {
     return { ...emptyAnalytics };
   }
-  const startOfDay = new Date(nowMs);
-  startOfDay.setHours(0, 0, 0, 0);
-  const startMs = startOfDay.getTime();
-  const todayOrders = orders.filter((o) => {
-    const placed = Date.parse(o.placed_at);
-    return (
-      Number.isFinite(placed) &&
-      placed >= startMs &&
-      o.status !== "cancelled"
-    );
-  });
-  const today_revenue = todayOrders.reduce((sum, o) => sum + o.total, 0);
-  const today_orders_count = todayOrders.length;
-  return {
-    ...emptyAnalytics,
-    today_revenue,
-    today_orders_count,
-    avg_ticket_size:
-      today_orders_count > 0 ? Math.round(today_revenue / today_orders_count) : 0,
-  };
+  return buildAnalyticsSummary(orders, rangeForToday(nowMs), "today");
 }
 
 export function RestaurantProvider({ children }: { children: React.ReactNode }) {

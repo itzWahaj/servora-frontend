@@ -16,8 +16,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 function heroCtaClass(primary?: boolean) {
   return primary
-    ? "group relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:px-8"
-    : "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:px-8";
+    ? "group relative inline-flex h-12 w-full max-w-xs items-center justify-center gap-2 overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:w-auto sm:max-w-none sm:px-8"
+    : "group relative inline-flex h-12 w-full max-w-xs items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:w-auto sm:max-w-none sm:px-8";
 }
 
 export function LandingAppClient() {
@@ -169,7 +169,7 @@ export function LandingAppClient() {
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
                 {restaurant.is_accepting_orders ? (
                   <Link
                     href={`${basePath}/menu`}

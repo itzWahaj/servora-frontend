@@ -33,8 +33,8 @@ export function CustomerAccountChrome({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E9DED5] bg-[#FFFCF7]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href={back}
             transitionTypes={["nav-back"]}
@@ -44,7 +44,7 @@ export function CustomerAccountChrome({
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">
+            <h1 className="truncate font-[family-name:var(--font-display)] text-base font-bold leading-tight sm:text-lg">
               {title}
             </h1>
             <p className="text-[10px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">

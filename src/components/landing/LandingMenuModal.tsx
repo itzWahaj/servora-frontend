@@ -109,10 +109,11 @@ export function LandingMenuModal({ open, onClose }: LandingMenuModalProps) {
                   <Link
                     href={`${basePath}/menu`}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-3.5 py-2 text-xs font-bold text-[#1A100C] shadow-sm transition hover:bg-[#C49418] sm:px-4 sm:text-sm"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D9A51C] px-2.5 py-2 text-[11px] font-bold text-[#1A100C] shadow-sm transition hover:bg-[#C49418] sm:px-4 sm:text-sm"
                   >
                     <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    Order online
+                    <span className="sm:hidden">Order</span>
+                    <span className="hidden sm:inline">Order online</span>
                   </Link>
                 ) : null}
                 <button

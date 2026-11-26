@@ -751,25 +751,27 @@ export function OrderOnlineClient() {
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-4 flex items-center gap-3 overflow-hidden rounded-2xl border border-[#D9A51C]/40 bg-gradient-to-r from-[#D9A51C]/20 to-[#FFFCF7] px-4 py-3"
+                  className="mb-4 flex flex-col gap-3 overflow-hidden rounded-2xl border border-[#D9A51C]/40 bg-gradient-to-r from-[#D9A51C]/20 to-[#FFFCF7] px-3 py-3 sm:flex-row sm:items-center sm:px-4"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D9A51C] text-[#1A100C]">
-                    <Tag className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-[#2B1A15]">
-                      Use code{" "}
-                      <span className="font-mono tracking-wide text-[#3A2018]">
-                        {featuredVoucher.code}
-                      </span>
-                    </p>
-                    <p className="truncate text-[11px] text-[#806D63]">
-                      {featuredVoucher.description ||
-                        formatVoucherOffer(featuredVoucher)}
-                      {featuredVoucher.min_subtotal > 0
-                        ? ` · min ${formatCurrency(featuredVoucher.min_subtotal)}`
-                        : ""}
-                    </p>
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D9A51C] text-[#1A100C]">
+                      <Tag className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#2B1A15]">
+                        Use code{" "}
+                        <span className="font-mono tracking-wide text-[#3A2018]">
+                          {featuredVoucher.code}
+                        </span>
+                      </p>
+                      <p className="line-clamp-2 text-[11px] text-[#806D63] sm:truncate sm:line-clamp-none">
+                        {featuredVoucher.description ||
+                          formatVoucherOffer(featuredVoucher)}
+                        {featuredVoucher.min_subtotal > 0
+                          ? ` · min ${formatCurrency(featuredVoucher.min_subtotal)}`
+                          : ""}
+                      </p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -778,14 +780,14 @@ export function OrderOnlineClient() {
                       setVoucherDiscount(0);
                       setVoucherMsg(`Code ${featuredVoucher.code} ready at checkout`);
                     }}
-                    className="shrink-0 rounded-full bg-[#3A2018] px-3 py-1.5 text-[11px] font-bold text-white"
+                    className="shrink-0 rounded-full bg-[#3A2018] px-3 py-1.5 text-[11px] font-bold text-white sm:self-center"
                   >
                     Apply
                   </button>
                 </motion.div>
               ) : null}
 
-              <div className="mb-4 flex flex-wrap gap-2">
+              <div className="lounge-scroll -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {activeCategories.map((c, i) => (
                   <motion.button
                     key={c.id}
@@ -796,7 +798,7 @@ export function OrderOnlineClient() {
                     whileTap={{ scale: 0.96 }}
                     onClick={() => setCategoryId(c.id)}
                     className={cn(
-                      "rounded-full px-3.5 py-2 text-xs font-bold transition",
+                      "shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition",
                       effectiveCategory === c.id
                         ? "bg-[#3A2018] text-white"
                         : "border border-[#E9DED5] bg-white text-[#3A2018]"
@@ -819,7 +821,7 @@ export function OrderOnlineClient() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.28 }}
-                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                   >
                     {visibleItems.map((item, i) => {
                       const img = mediaUrl(item.image_url) || links.coverUrl;
@@ -832,14 +834,14 @@ export function OrderOnlineClient() {
                             delay: Math.min(i, 8) * 0.04,
                             duration: 0.3,
                           }}
-                          className="group relative flex gap-3 overflow-hidden rounded-2xl border border-[#E9DED5] bg-white p-2.5 text-left shadow-sm transition hover:border-[#D9A51C]/50"
+                          className="group relative flex gap-3 overflow-hidden rounded-2xl border border-[#E9DED5] bg-white p-2 text-left shadow-sm transition hover:border-[#D9A51C]/50 sm:p-2.5"
                         >
                           <button
                             type="button"
                             onClick={() => setSheetItem(item)}
-                            className="flex min-w-0 flex-1 gap-3 text-left"
+                            className="flex min-w-0 flex-1 gap-2.5 text-left sm:gap-3"
                           >
-                            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4]">
+                            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F5EDE4] sm:h-24 sm:w-24">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={img}
@@ -847,14 +849,14 @@ export function OrderOnlineClient() {
                                 className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                               />
                             </div>
-                            <div className="min-w-0 flex-1 py-1 pr-8">
-                              <p className="truncate font-bold text-[#2B1A15]">
+                            <div className="min-w-0 flex-1 py-0.5 pr-8 sm:py-1">
+                              <p className="truncate text-sm font-bold text-[#2B1A15] sm:text-base">
                                 {item.name}
                               </p>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-[#806D63]">
+                              <p className="mt-0.5 line-clamp-2 text-[11px] text-[#806D63] sm:text-xs">
                                 {item.description}
                               </p>
-                              <p className="mt-2 text-sm font-bold text-[#3A2018]">
+                              <p className="mt-1.5 text-sm font-bold text-[#3A2018] sm:mt-2">
                                 {formatCurrency(Number(item.price))}
                               </p>
                             </div>
@@ -881,7 +883,7 @@ export function OrderOnlineClient() {
               animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0, x: 20, filter: "blur(4px)" }}
               transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto max-w-xl space-y-5 rounded-3xl border border-[#E9DED5] bg-white p-5 shadow-sm sm:p-6"
+              className="mx-auto max-w-xl space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-4 shadow-sm sm:space-y-5 sm:p-6"
             >
               <button
                 type="button"
@@ -1202,7 +1204,7 @@ export function OrderOnlineClient() {
           type="button"
           aria-label={`Open cart, ${itemCount} items`}
           onClick={() => setCartOpen(true)}
-          className="fixed right-4 bottom-5 z-[65] flex h-14 w-14 items-center justify-center rounded-full bg-[#3A2018] text-white shadow-[0_12px_28px_rgba(26,16,12,0.35)] sm:right-6 sm:bottom-6"
+          className="fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[65] flex h-14 w-14 items-center justify-center rounded-full bg-[#3A2018] text-white shadow-[0_12px_28px_rgba(26,16,12,0.35)] sm:right-6 sm:bottom-6"
         >
           <motion.span
             key={cartBump}

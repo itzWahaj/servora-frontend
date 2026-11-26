@@ -13,7 +13,7 @@ import {
 import { useRestaurant } from "@/lib/store";
 import { OrderDetailsModal } from "@/components/orders/OrderDetailsModal";
 import type { Order, OrderStatus } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 const KITCHEN_COLUMNS: {
   key: OrderStatus;
@@ -191,6 +191,23 @@ function KitchenTicket({
             {order.special_instructions}
           </p>
         ) : null}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(order.tax_amount || 0) > 0 ? (
+            <span className="rounded-md bg-[#F5EDE4] px-2 py-0.5 text-[10px] font-bold text-[#3A2018]">
+              Tax {formatCurrency(order.tax_amount)}
+            </span>
+          ) : null}
+          {(order.delivery_fee || 0) > 0 ? (
+            <span className="rounded-md bg-[#D9362B]/10 px-2 py-0.5 text-[10px] font-bold text-[#D9362B]">
+              Delivery {formatCurrency(order.delivery_fee)}
+            </span>
+          ) : null}
+          {(order.tip_amount || 0) > 0 ? (
+            <span className="rounded-md bg-[#D9A51C]/20 px-2 py-0.5 text-[10px] font-bold text-[#8A6A10]">
+              Tip {formatCurrency(order.tip_amount)}
+            </span>
+          ) : null}
+        </div>
       </button>
       {next ? (
         <button

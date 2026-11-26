@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import { RestaurantProvider } from "@/lib/store";
@@ -29,6 +29,13 @@ export const metadata: Metadata = {
     apple: [{ url: "/servora-mark.svg", type: "image/svg+xml" }],
     shortcut: ["/servora-mark.svg"],
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFFCF7",
 };
 
 export default function RootLayout({

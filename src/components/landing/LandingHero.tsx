@@ -15,8 +15,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 function heroCtaClass(primary?: boolean) {
   return primary
-    ? "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:px-8"
-    : "group relative inline-flex h-12 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:px-8";
+    ? "group relative inline-flex h-12 w-full max-w-xs items-center justify-center overflow-hidden rounded-full bg-[#D9A51C] px-7 text-sm font-semibold text-[#1A100C] shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:w-auto sm:max-w-none sm:px-8"
+    : "group relative inline-flex h-12 w-full max-w-xs items-center justify-center overflow-hidden rounded-full border border-white/50 bg-[#1A100C]/45 px-7 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] backdrop-blur-md sm:w-auto sm:max-w-none sm:px-8";
 }
 
 function HeroCtaInner({ children }: { children: React.ReactNode }) {
@@ -205,7 +205,7 @@ export function LandingHero() {
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={ready ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.6, delay: 0.74, ease: EASE }}
-            className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-11 sm:gap-4"
+            className="mt-9 flex w-full flex-col items-center gap-3 sm:mt-11 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4"
           >
             {canOrder ? (
               <HeroCta href={`${basePath}/menu`} primary>

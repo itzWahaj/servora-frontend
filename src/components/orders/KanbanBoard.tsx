@@ -118,6 +118,16 @@ function KanbanColumn({
                     {order.customer?.name || "Guest"}
                   </span>
                   <div className="flex items-center gap-1">
+                    {(order.tax_amount || 0) > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#F5EDE4] text-[#3A2018] text-[10px] font-bold">
+                        Tax
+                      </span>
+                    )}
+                    {(order.delivery_fee || 0) > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#D9362B]/10 text-[#D9362B] text-[10px] font-bold">
+                        Del
+                      </span>
+                    )}
                     {(order.tip_amount || 0) > 0 && (
                       <span className="px-1.5 py-0.5 rounded-md bg-[#D9A51C]/15 text-[#3A2018] text-[10px] font-bold">
                         Tip
@@ -209,9 +219,24 @@ function KanbanColumn({
 
                 {/* Price and actions */}
                 <div className="flex items-center justify-between pt-1 gap-2">
-                  <span className="text-sm font-bold font-mono text-[#2B1A15]">
-                    {formatCurrency(order.total)}
-                  </span>
+                  <div>
+                    <span className="text-sm font-bold font-mono text-[#2B1A15]">
+                      {formatCurrency(order.total)}
+                    </span>
+                    <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[9px] font-semibold text-[#806D63]">
+                      {(order.tax_amount || 0) > 0 ? (
+                        <span>Tax {formatCurrency(order.tax_amount)}</span>
+                      ) : null}
+                      {(order.delivery_fee || 0) > 0 ? (
+                        <span>Del {formatCurrency(order.delivery_fee)}</span>
+                      ) : null}
+                      {(order.tip_amount || 0) > 0 ? (
+                        <span className="text-[#D9A51C]">
+                          Tip {formatCurrency(order.tip_amount)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
 
                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {canCancel && (

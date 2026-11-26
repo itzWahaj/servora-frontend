@@ -11,10 +11,13 @@ import {
   MapPin,
   Clock3,
   Gift,
+  Menu as MenuIcon,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   User,
   Users,
+  X,
 } from "lucide-react";
 import { DropdownItem, Menu, MenuItem } from "@/components/ui/navbar-menu";
 import { cn } from "@/lib/utils";
@@ -164,6 +167,7 @@ export function LandingNavbar({
   const onAppPage = pathname.startsWith(`${basePath}/app`);
   const [active, setActive] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
 
@@ -181,6 +185,20 @@ export function LandingNavbar({
     window.addEventListener("open-landing-menu", onOpen);
     return () => window.removeEventListener("open-landing-menu", onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileNavOpen]);
 
   const addressLabel = fulfillment
     ? fulfillment.orderType === "delivery"
@@ -366,7 +384,7 @@ export function LandingNavbar({
                 </div>
               </div>
 
-              <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -374,10 +392,11 @@ export function LandingNavbar({
                     onEditFulfillment?.();
                   }}
                   onMouseEnter={() => setActive(null)}
-                  className="flex h-9 max-w-[9rem] items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2.5 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[13rem] sm:px-3 md:max-w-[15rem]"
+                  aria-label={`${addressLabel}: ${addressDetail}`}
+                  className="flex h-9 items-center gap-1.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] px-2 text-left transition hover:border-[#D9A51C]/55 sm:h-10 sm:max-w-[13rem] sm:px-3 md:max-w-[15rem]"
                 >
-                  <MapPin className="hidden h-3.5 w-3.5 shrink-0 text-[#D9A51C] sm:block" />
-                  <span className="min-w-0 flex-1">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D9A51C]" />
+                  <span className="hidden min-w-0 flex-1 sm:block">
                     <span className="flex items-center gap-0.5 text-[10px] font-semibold leading-none text-[#806D63]">
                       {addressLabel}
                       <ChevronDown className="h-3 w-3 shrink-0" />
@@ -399,7 +418,7 @@ export function LandingNavbar({
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
-                      <span className="hidden md:inline">Rewards</span>
+                      <span className="hidden lg:inline">Rewards</span>
                       {(customer.loyalty_points ?? 0) > 0 ? (
                         <span className="rounded-full bg-[#D9A51C]/25 px-1.5 py-0.5 text-[10px] font-bold">
                           {customer.loyalty_points}
@@ -411,16 +430,16 @@ export function LandingNavbar({
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
-                      <span className="hidden md:inline">Orders</span>
+                      <span className="hidden lg:inline">Orders</span>
                     </Link>
                     <button
                       type="button"
                       title={customer.full_name || customer.email}
                       onClick={() => onOpenProfile?.()}
-                      className="inline-flex max-w-[7rem] items-center gap-1 rounded-full bg-[#2B1A15] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#3A2018] sm:max-w-[9rem] sm:gap-1.5 sm:px-2.5 sm:text-xs"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#2B1A15] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#3A2018] sm:max-w-[9rem] sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <User className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
+                      <span className="hidden truncate sm:inline">
                         {customer.full_name?.split(" ")[0] || "Profile"}
                       </span>
                     </button>
@@ -439,11 +458,130 @@ export function LandingNavbar({
                     <span className="hidden sm:inline">Sign in / Create account</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  aria-label="Open navigation"
+                  aria-expanded={mobileNavOpen}
+                  onClick={() => {
+                    setActive(null);
+                    setMobileNavOpen(true);
+                  }}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E9DED5] bg-[#FFFCF7] text-[#2B1A15] transition hover:border-[#D9A51C]/55 md:hidden"
+                >
+                  <MenuIcon className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </Menu>
         </motion.div>
       </motion.div>
+
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-[70] md:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-[#1A100C]/65 backdrop-blur-sm"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            className="absolute inset-x-0 bottom-0 max-h-[85svh] overflow-y-auto rounded-t-3xl border border-[#E9DED5] bg-[#FFFCF7] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E9DED5] px-5 py-4">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.18em] text-[#D9A51C] uppercase">
+                  {restaurant.name}
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-[#2B1A15]">Browse</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="rounded-full border border-[#E9DED5] bg-white p-2"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onEditFulfillment?.();
+                }}
+                className="flex w-full items-start gap-3 rounded-2xl border border-[#E9DED5] bg-white px-4 py-3 text-left"
+              >
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#D9A51C]" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-[#806D63]">
+                    {addressLabel}
+                  </span>
+                  <span className="mt-0.5 block text-sm font-semibold text-[#2B1A15]">
+                    {addressDetail}
+                  </span>
+                </span>
+              </button>
+              {[
+                {
+                  href: `${basePath}#story`,
+                  label: "Our Story",
+                  icon: BookOpen,
+                },
+                {
+                  href: `${basePath}#kitchen`,
+                  label: "Kitchen Crew",
+                  icon: Users,
+                },
+                {
+                  href: `${basePath}#experience`,
+                  label: "The Experience",
+                  icon: Sparkles,
+                },
+                {
+                  href: `${basePath}#hours`,
+                  label: "Hours & Location",
+                  icon: Clock3,
+                },
+                {
+                  href: `${basePath}/app`,
+                  label: "Mobile App",
+                  icon: Smartphone,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    scroll={item.href.includes("#") ? false : undefined}
+                    onClick={() => setMobileNavOpen(false)}
+                    className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-[#2B1A15] transition hover:bg-[#F5EDE4]"
+                  >
+                    <Icon className="h-4 w-4 text-[#D9A51C]" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  openMenu();
+                }}
+                className="flex w-full items-center gap-3 rounded-2xl bg-[#3A2018] px-4 py-3 text-sm font-bold text-white"
+              >
+                <BookOpen className="h-4 w-4 text-[#D9A51C]" />
+                View full menu
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <LandingMenuModal open={menuOpen} onClose={() => setMenuOpen(false)} />
     </>

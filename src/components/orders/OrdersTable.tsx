@@ -100,11 +100,19 @@ export function OrdersTable() {
               <span className="font-mono font-bold text-[#3A2018] text-sm">
                 {formatCurrency(info.getValue())}
               </span>
-              {(row.tip_amount || 0) > 0 && (
-                <p className="text-[10px] text-[#D9A51C] font-semibold">
-                  tip {formatCurrency(row.tip_amount)}
-                </p>
-              )}
+              <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-semibold text-[#806D63]">
+                {(row.tax_amount || 0) > 0 ? (
+                  <span>Tax {formatCurrency(row.tax_amount)}</span>
+                ) : null}
+                {(row.delivery_fee || 0) > 0 ? (
+                  <span>Delivery {formatCurrency(row.delivery_fee)}</span>
+                ) : null}
+                {(row.tip_amount || 0) > 0 ? (
+                  <span className="text-[#D9A51C]">
+                    Tip {formatCurrency(row.tip_amount)}
+                  </span>
+                ) : null}
+              </div>
             </div>
           );
         },

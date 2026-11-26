@@ -48,7 +48,7 @@ export function CustomerShellNav({
 
   const linkClass = (tab: CustomerShellTab) =>
     cn(
-      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition",
+      "inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition sm:gap-1.5 sm:px-2.5",
       active === tab
         ? "bg-[#3A2018] text-white shadow-sm"
         : "text-[#3A2018] hover:bg-[#F5EDE4]"
@@ -58,7 +58,7 @@ export function CustomerShellNav({
     <nav
       aria-label="Account"
       className={cn(
-        "flex items-center gap-0.5 rounded-full border border-[#E9DED5] bg-white p-1 sm:gap-1",
+        "flex shrink-0 items-center gap-0.5 rounded-full border border-[#E9DED5] bg-white p-0.5 sm:gap-1 sm:p-1",
         className
       )}
     >
@@ -107,10 +107,10 @@ export function CustomerShellNav({
             type="button"
             title={customer.full_name || customer.email}
             onClick={onOpenProfile}
-            className="inline-flex max-w-[7.5rem] items-center gap-1.5 rounded-full bg-[#3A2018] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2B1A15] sm:max-w-[9rem]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#3A2018] px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2B1A15] sm:max-w-[9rem] sm:px-2.5"
           >
             <User className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
+            <span className="hidden truncate sm:inline">
               {customer.full_name?.split(" ")[0] || "Profile"}
             </span>
           </button>
