@@ -62,7 +62,7 @@ export function OrderPrintSlip({
         ) : null}
         <div
           style={{
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: 900,
             letterSpacing: 0.4,
             textTransform: "uppercase",
@@ -71,12 +71,12 @@ export function OrderPrintSlip({
           {restaurantName}
         </div>
         {restaurant.address ? (
-          <div style={{ fontSize: 9, marginTop: 2, color: "#333" }}>
+          <div style={{ fontSize: 11, marginTop: 3, color: "#333" }}>
             {restaurant.address}
           </div>
         ) : null}
         {contactLine ? (
-          <div style={{ fontSize: 9, marginTop: 1, color: "#333" }}>
+          <div style={{ fontSize: 11, marginTop: 2, color: "#333" }}>
             {contactLine}
           </div>
         ) : null}
@@ -85,8 +85,8 @@ export function OrderPrintSlip({
             marginTop: 8,
             display: "inline-block",
             border: "2px solid #111",
-            padding: "3px 10px",
-            fontSize: 10,
+            padding: "4px 12px",
+            fontSize: 11,
             fontWeight: 800,
             letterSpacing: 1,
           }}
@@ -98,25 +98,25 @@ export function OrderPrintSlip({
       <hr className="print-slip__rule print-slip__rule--solid" />
 
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: 0.5 }}>
+        <div style={{ fontSize: 24, fontWeight: 900, letterSpacing: 0.5 }}>
           {order.order_number}
         </div>
-        <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>
           {(order.order_type || "delivery").toUpperCase()} ·{" "}
           {getStatusLabel(order.status).toUpperCase()}
         </div>
         {order.order_type === "dine_in" ? (
-          <div style={{ fontSize: 11, fontWeight: 800, marginTop: 2 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, marginTop: 3 }}>
             {tableLabel ? `Table ${tableLabel}` : "No table"}
             {guestFromNotes ? ` · ${guestFromNotes}` : ""}
           </div>
         ) : null}
         {order.placed_by_name ? (
-          <div style={{ fontSize: 10, marginTop: 2 }}>
+          <div style={{ fontSize: 11, marginTop: 3 }}>
             Waiter: {order.placed_by_name}
           </div>
         ) : null}
-        <div style={{ fontSize: 10, marginTop: 2 }}>
+        <div style={{ fontSize: 11, marginTop: 3 }}>
           Placed {formatDateTime(order.placed_at)}
         </div>
       </div>
@@ -124,21 +124,21 @@ export function OrderPrintSlip({
       <hr className="print-slip__rule" />
 
       <div>
-        <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8 }}>
           CUSTOMER
         </div>
-        <div style={{ fontSize: 12, fontWeight: 800, marginTop: 2 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, marginTop: 3 }}>
           {guestFromNotes || order.customer?.name || "Guest"}
         </div>
         {order.customer?.phone && order.customer.phone !== "—" ? (
-          <div style={{ fontSize: 11 }}>{order.customer.phone}</div>
+          <div style={{ fontSize: 12 }}>{order.customer.phone}</div>
         ) : null}
         {order.order_type === "delivery" && addressLine ? (
           <div style={{ marginTop: 6 }}>
-            <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8 }}>
               DELIVER TO{hasGps ? " · GPS PIN" : ""}
             </div>
-            <div style={{ fontSize: 11, marginTop: 2 }}>{addressLine}</div>
+            <div style={{ fontSize: 12, marginTop: 2 }}>{addressLine}</div>
           </div>
         ) : null}
         {order.special_instructions ? (
@@ -147,7 +147,7 @@ export function OrderPrintSlip({
               marginTop: 8,
               border: "1px solid #111",
               padding: 6,
-              fontSize: 11,
+              fontSize: 12,
             }}
           >
             <strong>NOTE:</strong> {order.special_instructions}
@@ -157,7 +157,7 @@ export function OrderPrintSlip({
 
       <hr className="print-slip__rule" />
 
-      <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8 }}>
+      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8 }}>
         ITEMS
       </div>
       <div style={{ marginTop: 4 }}>
@@ -168,7 +168,7 @@ export function OrderPrintSlip({
                 display: "flex",
                 justifyContent: "space-between",
                 gap: 8,
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 800,
               }}
             >
@@ -180,7 +180,7 @@ export function OrderPrintSlip({
             {(item.modifiers || []).map((mod) => (
               <div
                 key={mod.id}
-                style={{ fontSize: 10, paddingLeft: 12, color: "#222" }}
+                style={{ fontSize: 11, paddingLeft: 12, color: "#222" }}
               >
                 + {mod.modifier_name}
                 {mod.price_adjustment > 0
@@ -190,7 +190,7 @@ export function OrderPrintSlip({
             ))}
             {item.notes ? (
               <div
-                style={{ fontSize: 10, paddingLeft: 12, fontStyle: "italic" }}
+                style={{ fontSize: 11, paddingLeft: 12, fontStyle: "italic" }}
               >
                 “{item.notes}”
               </div>
@@ -201,7 +201,7 @@ export function OrderPrintSlip({
 
       <hr className="print-slip__rule" />
 
-      <div style={{ fontSize: 11 }}>
+      <div style={{ fontSize: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <span>Subtotal</span>
           <span>{formatCurrency(order.subtotal)}</span>
@@ -237,21 +237,21 @@ export function OrderPrintSlip({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 900,
         }}
       >
         <span>TOTAL</span>
         <span>{formatCurrency(order.total)}</span>
       </div>
-      <div style={{ fontSize: 10, marginTop: 4 }}>
+      <div style={{ fontSize: 11, marginTop: 4 }}>
         Pay: {paymentMethodLabel(order.payment_method)} ·{" "}
         {(order.payment_status || "pending").toUpperCase()}
       </div>
 
       <hr className="print-slip__rule" />
 
-      <div style={{ textAlign: "center", fontSize: 9, marginTop: 4 }}>
+      <div style={{ textAlign: "center", fontSize: 10, marginTop: 4 }}>
         Thank you — {restaurantName}
         {socialLines.map((line) => (
           <React.Fragment key={line}>
