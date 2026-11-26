@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -25,6 +25,8 @@ import {
   ChefHat,
   TicketPercent,
   Gift,
+  Table2,
+  ChevronDown,
   type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -39,6 +41,8 @@ import { ServoraLogo } from "@/components/servora/ServoraLogo";
 import { StyledSelect } from "@/components/ui/styled-select";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
+
+const SIDEBAR_FOLD_KEY = "ops-sidebar-folds-v1";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -101,24 +105,56 @@ type NavItem = {
 };
 
 type NavSection = {
+  id: string;
   label: string;
+  hint?: string;
   items: NavItem[];
+  /** Keep open by default on first visit */
+  defaultOpen?: boolean;
 };
+
+function itemIsActive(
+  pathname: string,
+  href: string,
+  allHrefs: string[] = []
+) {
+  if (pathname === href) return true;
+  if (href === "/dashboard" || href === "/platform") return false;
+  if (!pathname.startsWith(`${href}/`)) return false;
+  // Prefer a longer matching sibling (e.g. /analytics/audit over /analytics)
+  const stolenBySibling = allHrefs.some(
+    (other) =>
+      other !== href &&
+      other.length > href.length &&
+      other.startsWith(`${href}/`) &&
+      (pathname === other || pathname.startsWith(`${other}/`))
+  );
+  return !stolenBySibling;
+}
+
+function readStoredFolds(): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_FOLD_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, boolean>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 function NavLinkItem({
   item,
   pathname,
+  allHrefs,
 }: {
   item: NavItem;
   pathname: string;
+  allHrefs: string[];
 }) {
   const { requestNavigate } = useUnsavedChanges();
-  const isActive =
-    pathname === item.href ||
-    (item.href !== "/dashboard" &&
-      item.href !== "/platform" &&
-      pathname.startsWith(item.href)) ||
-    (item.href === "/platform" && pathname === "/platform");
+  const isActive = itemIsActive(pathname, item.href, allHrefs);
   const Icon = item.icon;
 
   return (
@@ -166,6 +202,99 @@ function NavLinkItem({
         </span>
       ) : null}
     </Link>
+  );
+}
+
+function FoldableNavSection({
+  section,
+  pathname,
+  allHrefs,
+  open,
+  onToggle,
+}: {
+  section: NavSection;
+  pathname: string;
+  allHrefs: string[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const sectionBadge = section.items.reduce(
+    (sum, item) => sum + (item.badge || 0),
+    0
+  );
+  const hasActiveChild = section.items.some((item) =>
+    itemIsActive(pathname, item.href, allHrefs)
+  );
+
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border transition-colors",
+        hasActiveChild || open
+          ? "border-[#E9DED5] bg-[#FFFCF7]"
+          : "border-transparent"
+      )}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left transition hover:bg-[#F5EDE4]/80"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "text-[10px] font-bold tracking-wider uppercase",
+                hasActiveChild ? "text-[#3A2018]" : "text-[#806D63]"
+              )}
+            >
+              {section.label}
+            </span>
+            {!open && sectionBadge > 0 ? (
+              <span className="rounded-full bg-[#D9362B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {sectionBadge}
+              </span>
+            ) : null}
+          </div>
+          {section.hint ? (
+            <p className="mt-0.5 truncate text-[10px] text-[#806D63]/90">
+              {section.hint}
+            </p>
+          ) : null}
+        </div>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-[#806D63] transition-transform duration-200",
+            open ? "rotate-0" : "-rotate-90"
+          )}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-1 px-1.5 pb-2">
+              {section.items.map((item) => (
+                <NavLinkItem
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  allHrefs={allHrefs}
+                />
+              ))}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -218,7 +347,10 @@ export function Sidebar() {
 
   const platformSections: NavSection[] = [
     {
-      label: "Control",
+      id: "platform-control",
+      label: "Platform",
+      hint: "Tenants, access & audit",
+      defaultOpen: true,
       items: [
         {
           name: "Ops Overview",
@@ -254,7 +386,10 @@ export function Sidebar() {
 
   const restaurantSections: NavSection[] = [
     {
-      label: "Overview",
+      id: "floor-ops",
+      label: "Service ops",
+      hint: "Live floor, kitchen & tickets",
+      defaultOpen: true,
       items: [
         ...(!waiterOnly && !kitchenOnly
           ? [
@@ -267,11 +402,6 @@ export function Sidebar() {
               },
             ]
           : []),
-      ],
-    },
-    {
-      label: "Service floor",
-      items: [
         ...(kitchenOnly || canManage
           ? [
               {
@@ -304,7 +434,10 @@ export function Sidebar() {
       ],
     },
     {
-      label: "Menu & public page",
+      id: "catalog-guests",
+      label: "Catalog",
+      hint: "Menu, storefront & guests",
+      defaultOpen: true,
       items: !restrictedStaff
         ? [
             {
@@ -321,6 +454,16 @@ export function Sidebar() {
               badge: null,
               badgeColor: "",
             },
+          ]
+        : [],
+    },
+    {
+      id: "insights",
+      label: "Insights & audit",
+      hint: "Sales, fees & order ledger",
+      defaultOpen: false,
+      items: !restrictedStaff
+        ? [
             {
               name: "Analytics",
               href: "/dashboard/analytics",
@@ -328,11 +471,45 @@ export function Sidebar() {
               badge: null,
               badgeColor: "",
             },
+            {
+              name: "Order audit",
+              href: "/dashboard/analytics/audit",
+              icon: Table2,
+              badge: null,
+              badgeColor: "",
+            },
           ]
         : [],
     },
     {
-      label: "Manage",
+      id: "offers",
+      label: "Offers & loyalty",
+      hint: "Vouchers, rewards & retention",
+      defaultOpen: false,
+      items: canManage
+        ? [
+            {
+              name: "Vouchers",
+              href: "/dashboard/vouchers",
+              icon: TicketPercent,
+              badge: null,
+              badgeColor: "",
+            },
+            {
+              name: "Rewards",
+              href: "/dashboard/rewards",
+              icon: Gift,
+              badge: null,
+              badgeColor: "",
+            },
+          ]
+        : [],
+    },
+    {
+      id: "house",
+      label: "Settings & staff",
+      hint: "Staff, seating & store config",
+      defaultOpen: false,
       items: canManage
         ? [
             {
@@ -350,20 +527,6 @@ export function Sidebar() {
               badgeColor: "",
             },
             {
-              name: "Vouchers",
-              href: "/dashboard/vouchers",
-              icon: TicketPercent,
-              badge: null,
-              badgeColor: "",
-            },
-            {
-              name: "Rewards",
-              href: "/dashboard/rewards",
-              icon: Gift,
-              badge: null,
-              badgeColor: "",
-            },
-            {
               name: "Settings",
               href: "/dashboard/settings",
               icon: Settings,
@@ -376,6 +539,53 @@ export function Sidebar() {
   ].filter((section) => section.items.length > 0);
 
   const sections = isPlatform ? platformSections : restaurantSections;
+
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const [foldsReady, setFoldsReady] = useState(false);
+
+  useEffect(() => {
+    setFolds(readStoredFolds());
+    setFoldsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!foldsReady) return;
+    try {
+      window.localStorage.setItem(SIDEBAR_FOLD_KEY, JSON.stringify(folds));
+    } catch {
+      /* ignore quota */
+    }
+  }, [folds, foldsReady]);
+
+  const allHrefs = useMemo(
+    () => sections.flatMap((s) => s.items.map((i) => i.href)),
+    [sections]
+  );
+
+  const openById = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const section of sections) {
+      const stored = folds[section.id];
+      const hasActive = section.items.some((item) =>
+        itemIsActive(pathname, item.href, allHrefs)
+      );
+      if (hasActive) {
+        map[section.id] = true;
+      } else if (typeof stored === "boolean") {
+        map[section.id] = stored;
+      } else {
+        map[section.id] = section.defaultOpen !== false;
+      }
+    }
+    return map;
+  }, [sections, folds, pathname, allHrefs]);
+
+  const toggleSection = (id: string) => {
+    setFolds((prev) => ({
+      ...prev,
+      [id]: !(openById[id] ?? true),
+    }));
+  };
 
   const brandTitle = isPlatform
     ? "Servora"
@@ -481,22 +691,16 @@ export function Sidebar() {
 
       {/* Scrollable nav — brand/footer stay pinned */}
       <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-        <div className="space-y-4">
+        <div className="space-y-2">
           {sections.map((section) => (
-            <div key={section.label}>
-              <div className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#806D63] uppercase">
-                {section.label}
-              </div>
-              <div className="space-y-1">
-                {section.items.map((item) => (
-                  <NavLinkItem
-                    key={item.href}
-                    item={item}
-                    pathname={pathname}
-                  />
-                ))}
-              </div>
-            </div>
+            <FoldableNavSection
+              key={section.id}
+              section={section}
+              pathname={pathname}
+              allHrefs={allHrefs}
+              open={openById[section.id] ?? true}
+              onToggle={() => toggleSection(section.id)}
+            />
           ))}
         </div>
 

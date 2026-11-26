@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Download } from "lucide-react";
+import Link from "next/link";
+import { Download, Table2 } from "lucide-react";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
 import { useRestaurant } from "@/lib/store";
 
@@ -24,7 +25,14 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/analytics/audit"
+            className="dashboard-btn flex items-center gap-2 rounded-xl border border-[#3A2018]/15 bg-[#3A2018] px-3.5 py-2 text-xs font-semibold text-[#F5EDE4] transition hover:bg-[#2B1A15]"
+          >
+            <Table2 className="h-3.5 w-3.5 text-[#D9A51C]" />
+            <span>Order audit</span>
+          </Link>
           <button
             onClick={handleExport}
             className="dashboard-btn flex items-center gap-2 rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-3.5 py-2 text-xs font-semibold text-[#3A2018] hover:border-[#D9A51C]/40 hover:bg-[#E9DED5]"

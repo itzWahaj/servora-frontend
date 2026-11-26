@@ -312,8 +312,13 @@ export function AnalyticsCharts() {
               <XAxis
                 dataKey="hour"
                 stroke="#806D63"
-                fontSize={12}
+                fontSize={11}
                 tickLine={false}
+                interval={timeRange === "today" ? 1 : 0}
+                minTickGap={8}
+                angle={timeRange === "today" ? -35 : 0}
+                textAnchor={timeRange === "today" ? "end" : "middle"}
+                height={timeRange === "today" ? 52 : 30}
               />
               <YAxis
                 stroke="#806D63"

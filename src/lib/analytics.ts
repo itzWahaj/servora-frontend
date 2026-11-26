@@ -6,6 +6,15 @@ export type AnalyticsRange = {
   toMs: number;
 };
 
+/** 12-hour clock labels for the revenue chart (matches ops header clock). */
+export function formatHourLabel(hour24: number): string {
+  const h = ((hour24 % 24) + 24) % 24;
+  if (h === 0) return "12 AM";
+  if (h < 12) return `${h} AM`;
+  if (h === 12) return "12 PM";
+  return `${h - 12} PM`;
+}
+
 const CATEGORY_COLORS = [
   "#3A2018",
   "#D9A51C",
@@ -108,20 +117,20 @@ export function buildAnalyticsSummary(
     }
   }
 
-  const hourlyMap = new Map<string, { revenue: number; orders: number }>();
+  const hourlyMap = new Map<number, { revenue: number; orders: number }>();
   const dailyMap = new Map<string, { revenue: number; orders: number }>();
   for (const o of scoped) {
     const d = new Date(o.placed_at);
-    const hourKey = `${String(d.getHours()).padStart(2, "0")}:00`;
+    const hourNum = d.getHours();
     const dayKey = d.toLocaleDateString(undefined, {
       weekday: "short",
       month: "short",
       day: "numeric",
     });
-    const hourRow = hourlyMap.get(hourKey) || { revenue: 0, orders: 0 };
+    const hourRow = hourlyMap.get(hourNum) || { revenue: 0, orders: 0 };
     hourRow.revenue += Number(o.total || 0);
     hourRow.orders += 1;
-    hourlyMap.set(hourKey, hourRow);
+    hourlyMap.set(hourNum, hourRow);
     const dayRow = dailyMap.get(dayKey) || { revenue: 0, orders: 0 };
     dayRow.revenue += Number(o.total || 0);
     dayRow.orders += 1;
@@ -129,9 +138,12 @@ export function buildAnalyticsSummary(
   }
 
   const hourly_sales = Array.from({ length: 24 }, (_, h) => {
-    const key = `${String(h).padStart(2, "0")}:00`;
-    const row = hourlyMap.get(key) || { revenue: 0, orders: 0 };
-    return { hour: key, revenue: row.revenue, orders: row.orders };
+    const row = hourlyMap.get(h) || { revenue: 0, orders: 0 };
+    return {
+      hour: formatHourLabel(h),
+      revenue: row.revenue,
+      orders: row.orders,
+    };
   });
 
   const weekly_revenue = Array.from(dailyMap.entries()).map(([day, row]) => ({
