@@ -92,6 +92,7 @@ export default function PlatformRestaurantDetail({
   const [apkUploading, setApkUploading] = useState(false);
   const [apkProgress, setApkProgress] = useState<UploadProgress | null>(null);
   const [apkFileName, setApkFileName] = useState("");
+  const [apkSuccess, setApkSuccess] = useState<string | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -198,6 +199,7 @@ export default function PlatformRestaurantDetail({
   const saveApkFields = async () => {
     setSaving(true);
     setError(null);
+    setApkSuccess(null);
     try {
       const url = form.android_apk_url.trim();
       const payload: Record<string, string> = {
@@ -212,6 +214,17 @@ export default function PlatformRestaurantDetail({
       )) as PlatformRestaurant;
       setRow(updated);
       applyApkFields(updated);
+      const version = updated.android_app_version || form.android_app_version;
+      const pkg = updated.android_package_name || form.android_package_name;
+      setApkSuccess(
+        [
+          "APK fields saved.",
+          version ? `Version ${version}` : null,
+          pkg ? `Package ${pkg}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -227,6 +240,7 @@ export default function PlatformRestaurantDetail({
     }
     setApkUploading(true);
     setApkFileName(file.name);
+    setApkSuccess(null);
     setApkProgress({
       loaded: 0,
       total: file.size || 0,
@@ -255,7 +269,20 @@ export default function PlatformRestaurantDetail({
       }
       setRow(next);
       applyApkFields(next);
+      const version = next.android_app_version || "";
+      const pkg = next.android_package_name || "";
+      setApkSuccess(
+        [
+          `Upload complete — ${file.name}`,
+          version ? `Version ${version}` : null,
+          pkg ? `Package ${pkg}` : null,
+          "URL filled in below. Public app page is ready.",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      );
     } catch (err) {
+      setApkSuccess(null);
       setError(err instanceof Error ? err.message : "APK upload failed");
       // Still refresh — file may have landed even if the proxy response was empty.
       try {
@@ -264,6 +291,16 @@ export default function PlatformRestaurantDetail({
         )) as PlatformRestaurant;
         setRow(refreshed);
         applyApkFields(refreshed);
+        if (refreshed.android_apk_url) {
+          setApkSuccess(
+            `Upload may have succeeded — URL is set${
+              refreshed.android_app_version
+                ? ` · Version ${refreshed.android_app_version}`
+                : ""
+            }.`
+          );
+          setError(null);
+        }
       } catch {
         /* ignore */
       }
@@ -839,6 +876,29 @@ export default function PlatformRestaurantDetail({
                   : `Speed ${formatSpeed(apkProgress.bytesPerSecond)}`}
               </span>
             </div>
+          </div>
+        ) : null}
+
+        {apkSuccess && !apkUploading ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-2xl border border-[#4D8A35]/25 bg-[#4D8A35]/10 px-4 py-3"
+          >
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#4D8A35]" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[#2B5A1F]">APK ready</p>
+              <p className="mt-0.5 text-xs font-medium leading-relaxed text-[#3A2018]/80">
+                {apkSuccess}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setApkSuccess(null)}
+              className="rounded-lg p-1 text-[#4D8A35] hover:bg-[#4D8A35]/10"
+              aria-label="Dismiss"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
         ) : null}
       </CollapsibleCard>
