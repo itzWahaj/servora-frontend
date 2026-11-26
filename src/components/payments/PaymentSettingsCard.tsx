@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { CreditCard, Save, Wallet } from "lucide-react";
+import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 
@@ -149,23 +150,18 @@ export function PaymentSettingsCard({
     "mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none";
 
   return (
-    <form
-      onSubmit={onSave}
-      className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6 shadow-sm"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-[#3A2018]">
-            <CreditCard className="h-4 w-4 text-[#D9A51C]" />
-            {title}
-          </h3>
-          <p className="mt-1 text-xs text-[#806D63]">{description}</p>
-        </div>
-        {saved ? (
+    <CollapsibleCard
+      title={title}
+      description={description}
+      icon={CreditCard}
+      defaultOpen
+      headerRight={
+        saved ? (
           <span className="text-xs font-bold text-[#4D8A35]">Saved</span>
-        ) : null}
-      </div>
-
+        ) : null
+      }
+    >
+      <form onSubmit={onSave} className="space-y-4">
       {initialLoading ? (
         <p className="text-sm text-[#806D63]">Loading payment settings…</p>
       ) : (
@@ -424,6 +420,7 @@ export function PaymentSettingsCard({
         <Save className="h-4 w-4" />
         {saving ? "Saving…" : "Save payment settings"}
       </button>
-    </form>
+      </form>
+    </CollapsibleCard>
   );
 }

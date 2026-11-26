@@ -32,7 +32,12 @@ export type PlatformRestaurant = {
   estimated_delivery_minutes?: number;
   tax_rate?: string | number;
   digital_tax_rate?: string | number;
-  owners?: { id: number; email: string; role: string }[];
+  owners?: {
+    id: number;
+    email: string;
+    role: string;
+    full_name?: string;
+  }[];
   payment_settings?: import("@/lib/payment-types").RestaurantPaymentSettings;
   stats?: PlatformRestaurantStats;
   recent_audit?: {

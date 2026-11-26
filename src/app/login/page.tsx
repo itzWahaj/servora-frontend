@@ -195,7 +195,7 @@ export default function LoginPage() {
                       : "border-white/10"
                   }`}
                 >
-                  <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/35" />
+                  <Mail className="pointer-events-none absolute top-1/2 left-3.5 z-[1] h-4 w-4 -translate-y-1/2 text-white/55" />
                   <input
                     id="servora-email"
                     type="email"
@@ -206,7 +206,7 @@ export default function LoginPage() {
                     onFocus={() => setFocused("email")}
                     onBlur={() => setFocused(null)}
                     placeholder="you@yourrestaurant.com"
-                    className="w-full rounded-xl bg-transparent py-3.5 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/30 outline-none"
+                    className="login-field w-full rounded-xl bg-transparent py-3.5 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/30 outline-none"
                   />
                 </div>
               </div>
@@ -225,7 +225,7 @@ export default function LoginPage() {
                       : "border-white/10"
                   }`}
                 >
-                  <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/35" />
+                  <Lock className="pointer-events-none absolute top-1/2 left-3.5 z-[1] h-4 w-4 -translate-y-1/2 text-white/55" />
                   <input
                     id="servora-password"
                     type={showPass ? "text" : "password"}
@@ -236,18 +236,18 @@ export default function LoginPage() {
                     onFocus={() => setFocused("password")}
                     onBlur={() => setFocused(null)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl bg-transparent py-3.5 pr-12 pl-10 text-sm font-medium text-white placeholder:text-white/30 outline-none"
+                    className="login-field w-full rounded-xl bg-transparent py-3.5 pr-12 pl-10 text-sm font-medium text-white placeholder:text-white/30 outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1.5 text-white/40 transition hover:bg-white/5 hover:text-white/80"
+                    className="absolute top-1/2 right-2.5 z-[1] -translate-y-1/2 rounded-lg border border-white/15 bg-[#0B1220]/75 p-1.5 text-[#E8B84A] shadow-sm transition hover:border-[#E8B84A]/40 hover:bg-[#0B1220] hover:text-[#F0C14A]"
                     aria-label={showPass ? "Hide password" : "Show password"}
                   >
                     {showPass ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-4 w-4" strokeWidth={2.25} />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4" strokeWidth={2.25} />
                     )}
                   </button>
                 </div>

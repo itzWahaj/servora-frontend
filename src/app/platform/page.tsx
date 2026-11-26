@@ -18,6 +18,7 @@ import {
   Zap,
   ArrowRight,
 } from "lucide-react";
+import { PlatformAuditList } from "@/components/platform/PlatformAuditList";
 import { api } from "@/lib/api";
 import {
   formatPkr,
@@ -458,34 +459,10 @@ export default function PlatformOverviewPage() {
                   <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
-              {data.recent_audit.length === 0 ? (
-                <p className="p-5 text-sm text-[#806D63]">
-                  No platform actions logged yet.
-                </p>
-              ) : (
-                <ul className="divide-y divide-[#E9DED5]">
-                  {data.recent_audit.map((row) => (
-                    <li key={row.id} className="px-5 py-3 transition hover:bg-[#FFFCF7]">
-                      <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-                        <div>
-                          <p className="text-sm font-semibold text-[#2B1A15]">
-                            {row.summary}
-                          </p>
-                          <p className="text-xs text-[#806D63]">
-                            {row.actor_email || "system"}
-                            {row.restaurant_name
-                              ? ` · ${row.restaurant_name}`
-                              : ""}
-                          </p>
-                        </div>
-                        <p className="text-xs font-medium text-[#806D63]">
-                          {formatWhen(row.created_at)}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <PlatformAuditList
+                events={data.recent_audit}
+                emptyMessage="No platform actions logged yet."
+              />
             </section>
           </FadeIn>
         </>

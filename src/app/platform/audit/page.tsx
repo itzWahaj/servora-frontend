@@ -1,14 +1,11 @@
 ﻿"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Filter, RefreshCw, ScrollText } from "lucide-react";
+import { PlatformAuditList } from "@/components/platform/PlatformAuditList";
 import { StyledSelect } from "@/components/ui/styled-select";
 import { api } from "@/lib/api";
-import {
-  formatWhen,
-  type PlatformAuditEvent,
-} from "@/lib/platform-types";
+import { type PlatformAuditEvent } from "@/lib/platform-types";
 import { useRestaurant } from "@/lib/store";
 
 const ACTION_OPTIONS = [
@@ -119,42 +116,11 @@ export default function PlatformAuditPage() {
         </div>
         {loading ? (
           <div className="p-8 text-sm text-[#806D63]">Loading…</div>
-        ) : rows.length === 0 ? (
-          <div className="p-8 text-sm text-[#806D63]">No audit events found.</div>
         ) : (
-          <ul className="divide-y divide-[#E9DED5]">
-            {rows.map((row) => (
-              <li key={row.id} className="px-5 py-4">
-                <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#F5EDE4] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#3A2018] uppercase">
-                        {row.action_display || row.action}
-                      </span>
-                      {row.restaurant_id ? (
-                        <Link
-                          href={`/platform/restaurants/${row.restaurant_id}`}
-                          className="text-xs font-semibold text-[#D9A51C] hover:underline"
-                        >
-                          {row.restaurant_name || `Restaurant #${row.restaurant_id}`}
-                        </Link>
-                      ) : null}
-                    </div>
-                    <p className="text-sm font-semibold text-[#2B1A15]">
-                      {row.summary}
-                    </p>
-                    <p className="text-xs text-[#806D63]">
-                      {row.actor_email || "system"}
-                      {row.ip_address ? ` · ${row.ip_address}` : ""}
-                    </p>
-                  </div>
-                  <p className="shrink-0 text-xs font-medium text-[#806D63]">
-                    {formatWhen(row.created_at)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <PlatformAuditList
+            events={rows}
+            emptyMessage="No audit events found."
+          />
         )}
       </div>
     </div>

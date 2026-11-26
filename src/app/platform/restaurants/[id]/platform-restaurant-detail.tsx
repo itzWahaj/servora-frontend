@@ -4,14 +4,21 @@ import React, { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  CheckCircle2,
   ExternalLink,
+  KeyRound,
   PauseCircle,
   PlayCircle,
   Power,
   PowerOff,
   Save,
   Smartphone,
+  UserCog,
+  X,
 } from "lucide-react";
+import { PlatformAuditList } from "@/components/platform/PlatformAuditList";
+import { AnimatedModal } from "@/components/ui/AnimatedModal";
+import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { PasswordInput } from "@/components/ui/password-input";
 import { PaymentSettingsCard } from "@/components/payments/PaymentSettingsCard";
 import { api, type UploadProgress } from "@/lib/api";
@@ -19,7 +26,6 @@ import { mediaUrl } from "@/lib/mediaUrl";
 import type { RestaurantPaymentSettings } from "@/lib/payment-types";
 import {
   formatPkr,
-  formatWhen,
   type PlatformRestaurant,
 } from "@/lib/platform-types";
 import { useRestaurant } from "@/lib/store";
@@ -63,6 +69,10 @@ export default function PlatformRestaurantDetail({
     owner_full_name: "",
     replace_existing: true,
   });
+  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
+  const [ownerSaving, setOwnerSaving] = useState(false);
+  const [ownerModalError, setOwnerModalError] = useState("");
+  const [ownerPhase, setOwnerPhase] = useState<"form" | "success">("form");
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -111,6 +121,8 @@ export default function PlatformRestaurantDetail({
       setOwnerForm((prev) => ({
         ...prev,
         owner_email: data.owners?.[0]?.email || "",
+        owner_full_name: data.owners?.[0]?.full_name || "",
+        owner_password: "",
       }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load restaurant");
@@ -283,8 +295,35 @@ export default function PlatformRestaurantDetail({
     }
   };
 
+  const openOwnerModal = () => {
+    const owner = row?.owners?.[0];
+    setOwnerForm({
+      owner_email: owner?.email || "",
+      owner_full_name: owner?.full_name || "",
+      owner_password: "",
+      replace_existing: true,
+    });
+    setOwnerModalError("");
+    setOwnerPhase("form");
+    setOwnerModalOpen(true);
+  };
+
+  const closeOwnerModal = () => {
+    if (ownerSaving) return;
+    setOwnerModalOpen(false);
+    setOwnerModalError("");
+    setOwnerPhase("form");
+    setOwnerForm((prev) => ({ ...prev, owner_password: "" }));
+  };
+
   const assignOwner = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ownerForm.owner_email.trim()) {
+      setOwnerModalError("Owner email is required.");
+      return;
+    }
+    setOwnerSaving(true);
+    setOwnerModalError("");
     setError(null);
     try {
       await api.assignPlatformRestaurantOwner(id, {
@@ -294,9 +333,14 @@ export default function PlatformRestaurantDetail({
         replace_existing: ownerForm.replace_existing,
       });
       setOwnerForm((prev) => ({ ...prev, owner_password: "" }));
+      setOwnerPhase("success");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Owner update failed");
+      setOwnerModalError(
+        err instanceof Error ? err.message : "Owner update failed"
+      );
+    } finally {
+      setOwnerSaving(false);
     }
   };
 
@@ -454,13 +498,12 @@ export default function PlatformRestaurantDetail({
         description="Merchant credentials for this tenant. Owner can also edit these in Dashboard → Settings. COD is always available."
       />
 
-      <form
-        onSubmit={save}
-        className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6"
+      <CollapsibleCard
+        title={<span className="tracking-wide uppercase">Restaurant profile</span>}
+        description="Public listing details, branding, and delivery basics."
+        defaultOpen
       >
-        <h3 className="text-sm font-bold tracking-wide text-[#3A2018] uppercase">
-          Restaurant profile
-        </h3>
+      <form onSubmit={save} className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
           {(
             [
@@ -573,20 +616,16 @@ export default function PlatformRestaurantDetail({
           {saving ? "Saving…" : "Save changes"}
         </button>
       </form>
+      </CollapsibleCard>
 
-      <section className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6">
-        <h3 className="flex items-center gap-2 text-sm font-bold tracking-wide text-[#3A2018] uppercase">
-          <Smartphone className="h-4 w-4 text-[#D9A51C]" />
-          Android customer APK
-        </h3>
-        <p className="text-xs text-[#806D63]">
-          Servora managers only. White-label build for this restaurant — the
-          public page App menu uses this URL; leave blank to hide the download.
-          APKs up to 512 MB upload in chunks with live progress; version and
-          package name are read from the APK automatically when possible.
-          Sideloaded APKs often trigger Google Play Protect — customers must tap
-          “Install anyway” (Play Store listing removes that warning).
-        </p>
+      <CollapsibleCard
+        title={
+          <span className="tracking-wide uppercase">Android customer APK</span>
+        }
+        description="Servora managers only. White-label build for this restaurant — the public page App menu uses this URL; leave blank to hide the download. APKs up to 512 MB upload in chunks with live progress; version and package name are read from the APK automatically when possible. Sideloaded APKs often trigger Google Play Protect — customers must tap “Install anyway” (Play Store listing removes that warning)."
+        icon={Smartphone}
+        defaultOpen
+      >
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-[#806D63] md:col-span-2">
             APK / store URL
@@ -665,19 +704,19 @@ export default function PlatformRestaurantDetail({
             <Save className="h-3.5 w-3.5" />
             Save APK fields
           </button>
-          {form.android_apk_url ? (
+          {row?.slug ? (
             <a
-              href={mediaUrl(form.android_apk_url) || form.android_apk_url}
+              href={`/${encodeURIComponent(row.slug)}/app`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A2018] underline-offset-2 hover:underline"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              Open public download
+              Open public app page
             </a>
           ) : (
             <span className="text-[11px] font-medium text-[#806D63]">
-              No APK URL saved yet
+              No public slug yet
             </span>
           )}
         </div>
@@ -740,99 +779,232 @@ export default function PlatformRestaurantDetail({
             </div>
           </div>
         ) : null}
-      </section>
+      </CollapsibleCard>
 
-      <form
-        onSubmit={assignOwner}
-        className="space-y-4 rounded-3xl border border-[#E9DED5] bg-white p-6"
+      <CollapsibleCard
+        title={<span className="tracking-wide uppercase">Owner access</span>}
+        description="Current owner login for this tenant. Open the modal to change email, name, or password."
+        defaultOpen
+        headerRight={
+          <button
+            type="button"
+            onClick={openOwnerModal}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DED5] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3A2018] hover:border-[#D9A51C]/50 hover:bg-[#FFFCF7]"
+          >
+            <UserCog className="h-3.5 w-3.5 text-[#D9A51C]" />
+            Change details
+          </button>
+        }
       >
-        <h3 className="text-sm font-bold tracking-wide text-[#3A2018] uppercase">
-          Owner access
-        </h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="block text-xs font-semibold text-[#806D63]">
-            Owner email
-            <input
-              required
-              type="email"
-              value={ownerForm.owner_email}
-              onChange={(e) =>
-                setOwnerForm((prev) => ({
-                  ...prev,
-                  owner_email: e.target.value,
-                }))
-              }
-              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
-            />
-          </label>
-          <label className="block text-xs font-semibold text-[#806D63]">
-            Full name
-            <input
-              value={ownerForm.owner_full_name}
-              onChange={(e) =>
-                setOwnerForm((prev) => ({
-                  ...prev,
-                  owner_full_name: e.target.value,
-                }))
-              }
-              className="mt-1 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
-            />
-          </label>
-          <PasswordInput
-            label="New password (optional)"
-            value={ownerForm.owner_password}
-            onChange={(e) =>
-              setOwnerForm((prev) => ({
-                ...prev,
-                owner_password: e.target.value,
-              }))
-            }
-            autoComplete="new-password"
-            placeholder="••••••••"
-          />
-          <label className="flex items-center gap-2 self-end text-xs font-semibold text-[#806D63]">
-            <input
-              type="checkbox"
-              checked={ownerForm.replace_existing}
-              onChange={(e) =>
-                setOwnerForm((prev) => ({
-                  ...prev,
-                  replace_existing: e.target.checked,
-                }))
-              }
-            />
-            Replace existing owners
-          </label>
-        </div>
-        <button
-          type="submit"
-          className="dashboard-btn rounded-xl border border-[#E9DED5] bg-[#F5EDE4] px-4 py-2.5 text-sm font-bold text-[#3A2018]"
-        >
-          Assign / reset owner
-        </button>
-      </form>
-
-      <section className="rounded-3xl border border-[#E9DED5] bg-white">
-        <div className="border-b border-[#E9DED5] px-5 py-3 text-xs font-semibold tracking-wider text-[#806D63] uppercase">
-          Recent audit for this restaurant
-        </div>
-        {(row.recent_audit || []).length === 0 ? (
-          <p className="p-5 text-sm text-[#806D63]">No events yet.</p>
+        {(row.owners || []).length === 0 ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-[#806D63]">No owner assigned yet.</p>
+            <button
+              type="button"
+              onClick={openOwnerModal}
+              className="dashboard-btn inline-flex items-center gap-2 rounded-xl bg-[#3A2018] px-4 py-2.5 text-sm font-bold text-white"
+            >
+              <UserCog className="h-4 w-4 text-[#D9A51C]" />
+              Assign owner
+            </button>
+          </div>
         ) : (
-          <ul className="divide-y divide-[#E9DED5]">
-            {(row.recent_audit || []).map((event) => (
-              <li key={event.id} className="px-5 py-3">
-                <p className="text-sm font-semibold text-[#2B1A15]">
-                  {event.summary}
-                </p>
-                <p className="text-xs text-[#806D63]">
-                  {event.actor_email || "system"} · {formatWhen(event.created_at)}
-                </p>
-              </li>
+          <div className="space-y-3">
+            {(row.owners || []).map((owner) => (
+              <div
+                key={owner.id}
+                className="flex flex-col gap-3 rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#2B1A15]">
+                    {owner.full_name || owner.email.split("@")[0]}
+                  </p>
+                  <p className="truncate text-xs text-[#806D63]">{owner.email}</p>
+                  <span className="mt-1.5 inline-flex rounded-md bg-[#3A2018]/10 px-1.5 py-0.5 text-[10px] font-bold capitalize text-[#3A2018]">
+                    {owner.role}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={openOwnerModal}
+                  className="dashboard-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-2 text-xs font-bold text-[#3A2018] hover:bg-[#F5EDE4]"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-[#D9A51C]" />
+                  Edit in modal
+                </button>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
-      </section>
+      </CollapsibleCard>
+
+      <AnimatedModal
+        open={ownerModalOpen}
+        onClose={closeOwnerModal}
+        sheetOnMobile
+        labelledBy="owner-access-modal-title"
+        zIndexClassName="z-[85]"
+        panelClassName="flex max-h-[min(92vh,640px)] max-w-lg flex-col rounded-t-3xl border border-[#E9DED5] bg-white sm:rounded-3xl"
+      >
+        <div className="shrink-0 border-b border-[#E9DED5] bg-white px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2
+                id="owner-access-modal-title"
+                className="text-lg font-black tracking-tight text-[#2B1A15]"
+              >
+                {ownerPhase === "success"
+                  ? "Owner updated"
+                  : "Change owner details"}
+              </h2>
+              <p className="mt-1 text-xs text-[#806D63]">
+                {ownerPhase === "success"
+                  ? `Login for ${row.name} is ready.`
+                  : "Update email, full name, or set a new password for this tenant."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={closeOwnerModal}
+              className="shrink-0 rounded-xl border border-[#E9DED5] p-2 text-[#806D63] transition hover:bg-[#F5EDE4] hover:text-[#3A2018]"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {ownerPhase === "success" ? (
+          <div className="flex flex-col items-center gap-4 px-5 py-8 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4D8A35]/15 text-[#4D8A35]">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#2B1A15]">
+                Owner details saved
+              </p>
+              <p className="mt-1 text-xs text-[#806D63]">
+                {ownerForm.owner_full_name || ownerForm.owner_email} ·{" "}
+                {ownerForm.owner_email}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={closeOwnerModal}
+              className="mt-1 rounded-xl bg-[#3A2018] px-5 py-2.5 text-sm font-bold text-white"
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => void assignOwner(e)}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-[#806D63] sm:col-span-2">
+                Owner email
+                <input
+                  required
+                  type="email"
+                  value={ownerForm.owner_email}
+                  onChange={(e) =>
+                    setOwnerForm((prev) => ({
+                      ...prev,
+                      owner_email: e.target.value,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#806D63] sm:col-span-2">
+                Full name
+                <input
+                  value={ownerForm.owner_full_name}
+                  onChange={(e) =>
+                    setOwnerForm((prev) => ({
+                      ...prev,
+                      owner_full_name: e.target.value,
+                    }))
+                  }
+                  placeholder="Owner display name"
+                  className="mt-1.5 w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm font-medium text-[#2B1A15] focus:border-[#D9A51C] focus:outline-none"
+                />
+              </label>
+              <div className="sm:col-span-2">
+                <PasswordInput
+                  label="New password (optional)"
+                  value={ownerForm.owner_password}
+                  onChange={(e) =>
+                    setOwnerForm((prev) => ({
+                      ...prev,
+                      owner_password: e.target.value,
+                    }))
+                  }
+                  autoComplete="new-password"
+                  placeholder="Leave blank to keep current"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#806D63] sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={ownerForm.replace_existing}
+                  onChange={(e) =>
+                    setOwnerForm((prev) => ({
+                      ...prev,
+                      replace_existing: e.target.checked,
+                    }))
+                  }
+                />
+                Replace existing owners
+              </label>
+            </div>
+
+            {ownerModalError ? (
+              <p className="text-sm font-medium text-[#D9362B]">
+                {ownerModalError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[#E9DED5] pt-4">
+              <button
+                type="button"
+                onClick={closeOwnerModal}
+                disabled={ownerSaving}
+                className="rounded-xl border border-[#E9DED5] px-4 py-2.5 text-sm font-semibold text-[#806D63]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={ownerSaving}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3A2018] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                <UserCog className="h-3.5 w-3.5 text-[#D9A51C]" />
+                {ownerSaving ? "Saving…" : "Save owner"}
+              </button>
+            </div>
+          </form>
+        )}
+      </AnimatedModal>
+
+      <CollapsibleCard
+        title={
+          <span className="tracking-wide uppercase">
+            Recent audit for this restaurant
+          </span>
+        }
+        description="Latest platform actions on this tenant"
+        defaultOpen={false}
+        bodyClassName="!p-0 !space-y-0"
+      >
+        <PlatformAuditList
+          events={row.recent_audit || []}
+          emptyMessage="No events yet for this restaurant."
+          hideRestaurantLink
+          restaurantName={row.name}
+        />
+      </CollapsibleCard>
     </div>
   );
 }
