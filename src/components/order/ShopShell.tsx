@@ -217,7 +217,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
             }
           }}
           onBrowseLanding={(prefs) => {
-            setFulfillment(prefs);
+            if (prefs) setFulfillment(prefs);
             setFulfillOpen(false);
             router.push(basePath);
           }}

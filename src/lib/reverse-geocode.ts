@@ -103,7 +103,7 @@ export function isPostcode(value: string) {
 
 export function sanitizeCity(value: string, preferred: string) {
   const v = value.trim();
-  if (!v || isPostcode(v)) return preferred || "Faisalabad";
+  if (!v || isPostcode(v)) return preferred.trim();
   const lower = v.toLowerCase();
   if (
     preferred &&

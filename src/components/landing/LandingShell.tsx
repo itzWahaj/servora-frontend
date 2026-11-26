@@ -128,7 +128,7 @@ export function LandingShell({ children }: { children: React.ReactNode }) {
             router.push(`${basePath}/menu`);
           }}
           onBrowseLanding={(prefs) => {
-            setFulfillment(prefs);
+            if (prefs) setFulfillment(prefs);
             setFulfillOpen(false);
           }}
         />

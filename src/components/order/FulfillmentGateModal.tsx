@@ -23,8 +23,8 @@ type Props = {
   open: boolean;
   onClose?: () => void;
   onComplete: (prefs: FulfillmentPrefs) => void;
-  /** Save prefs and stay on the landing page (no jump to menu). */
-  onBrowseLanding?: (prefs: FulfillmentPrefs) => void;
+  /** Stay on the landing page. Prefs are passed only when already valid; otherwise null. */
+  onBrowseLanding?: (prefs: FulfillmentPrefs | null) => void;
   /** When true, user must choose before dismissing (order entry). */
   required?: boolean;
   /** Request browser geolocation as soon as the modal opens. */
@@ -57,9 +57,10 @@ export function FulfillmentGateModal({
   autoLocate = false,
 }: Props) {
   const { restaurant, links } = useTenantPublic();
-  const defaultCity = cityFromAddress(links.address) || "Faisalabad";
+  /** Hint from restaurant address only — do not auto-fill the City field. */
+  const suggestedCity = cityFromAddress(links.address);
   const [orderType, setOrderType] = useState<"pickup" | "delivery">("delivery");
-  const [city, setCity] = useState(defaultCity);
+  const [city, setCity] = useState("");
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
   const [coords, setCoords] = useState<{
@@ -71,12 +72,12 @@ export function FulfillmentGateModal({
   const [error, setError] = useState("");
   const autoLocateTried = useRef(false);
   const aliveRef = useRef(true);
-  const defaultCityRef = useRef(defaultCity);
+  const suggestedCityRef = useRef(suggestedCity);
   const locateGen = useRef(0);
 
   useEffect(() => {
-    defaultCityRef.current = defaultCity;
-  }, [defaultCity]);
+    suggestedCityRef.current = suggestedCity;
+  }, [suggestedCity]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -129,7 +130,7 @@ export function FulfillmentGateModal({
           return;
         }
 
-        const cityFallback = defaultCityRef.current;
+        const cityFallback = suggestedCityRef.current;
         const near = isPinNearDeliveryCity(
           latitude,
           longitude,
@@ -258,32 +259,38 @@ export function FulfillmentGateModal({
 
   if (!open) return null;
 
-  const buildPrefs = (): FulfillmentPrefs | null => {
+  const buildPrefs = (opts?: { requireAddress?: boolean }): FulfillmentPrefs | null => {
+    const requireAddress = opts?.requireAddress !== false;
     setError("");
-    if (orderType === "delivery") {
+    if (orderType === "delivery" && requireAddress) {
       if (line1.trim().length < 5) {
         setError("Enter a street address for delivery");
         return null;
       }
-      const safeCity = sanitizeCity(city, defaultCity);
+      if (!city.trim()) {
+        setError("Enter your city");
+        return null;
+      }
+      if (isPostcode(city)) {
+        setError("City cannot be a postal code");
+        return null;
+      }
+      const safeCity = sanitizeCity(city, suggestedCity);
       if (!safeCity.trim()) {
         setError("Enter your city");
         return null;
       }
-      if (isPostcode(safeCity)) {
-        setError("City cannot be a postal code");
-        return null;
-      }
     }
+    const deliveryCity = sanitizeCity(city, suggestedCity);
     return {
       orderType,
       city:
         orderType === "delivery"
-          ? sanitizeCity(city, defaultCity)
-          : defaultCity,
+          ? deliveryCity || suggestedCity || ""
+          : suggestedCity || deliveryCity || "",
       address_line_1:
         orderType === "delivery"
-          ? line1.trim()
+          ? line1.trim() || "Browsing"
           : links.address || `Pickup at ${restaurant.name}`,
       address_line_2:
         orderType === "delivery" ? line2.trim() || undefined : undefined,
@@ -293,17 +300,29 @@ export function FulfillmentGateModal({
   };
 
   const submit = () => {
-    const prefs = buildPrefs();
+    const prefs = buildPrefs({ requireAddress: true });
     if (!prefs) return;
     saveFulfillmentPrefs(restaurant.id, prefs);
     onComplete(prefs);
   };
 
+  /** Browse landing: never block on address validation. */
   const browseLanding = () => {
-    const prefs = buildPrefs();
-    if (!prefs) return;
-    saveFulfillmentPrefs(restaurant.id, prefs);
-    onBrowseLanding?.(prefs);
+    setError("");
+    const filledEnough =
+      orderType === "pickup" ||
+      (line1.trim().length >= 5 &&
+        sanitizeCity(city, suggestedCity).trim().length > 0);
+    if (filledEnough) {
+      const prefs = buildPrefs({ requireAddress: orderType === "delivery" });
+      if (prefs) {
+        saveFulfillmentPrefs(restaurant.id, prefs);
+        onBrowseLanding?.(prefs);
+        return;
+      }
+    }
+    // Just close — don’t invent an address or show validation errors
+    onBrowseLanding?.(null);
   };
 
   const showError = Boolean(error) && orderType === "delivery";
@@ -419,7 +438,8 @@ export function FulfillmentGateModal({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   className={field}
-                  placeholder="Faisalabad"
+                  placeholder={suggestedCity || "Your city"}
+                  autoComplete="address-level2"
                 />
               </label>
               <label className="block text-[11px] font-semibold text-[#3A2018]">
