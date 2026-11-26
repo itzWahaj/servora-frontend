@@ -127,6 +127,10 @@ export function LandingShell({ children }: { children: React.ReactNode }) {
             setFulfillOpen(false);
             router.push(`${basePath}/menu`);
           }}
+          onBrowseLanding={(prefs) => {
+            setFulfillment(prefs);
+            setFulfillOpen(false);
+          }}
         />
 
         <CustomerAuthGate

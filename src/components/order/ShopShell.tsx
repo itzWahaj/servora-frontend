@@ -216,6 +216,11 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
               router.push(`${basePath}/menu`);
             }
           }}
+          onBrowseLanding={(prefs) => {
+            setFulfillment(prefs);
+            setFulfillOpen(false);
+            router.push(basePath);
+          }}
         />
 
         <CustomerAuthGate

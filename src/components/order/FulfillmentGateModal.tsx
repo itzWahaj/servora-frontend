@@ -23,6 +23,8 @@ type Props = {
   open: boolean;
   onClose?: () => void;
   onComplete: (prefs: FulfillmentPrefs) => void;
+  /** Save prefs and stay on the landing page (no jump to menu). */
+  onBrowseLanding?: (prefs: FulfillmentPrefs) => void;
   /** When true, user must choose before dismissing (order entry). */
   required?: boolean;
   /** Request browser geolocation as soon as the modal opens. */
@@ -50,6 +52,7 @@ export function FulfillmentGateModal({
   open,
   onClose,
   onComplete,
+  onBrowseLanding,
   required = false,
   autoLocate = false,
 }: Props) {
@@ -255,24 +258,24 @@ export function FulfillmentGateModal({
 
   if (!open) return null;
 
-  const submit = () => {
+  const buildPrefs = (): FulfillmentPrefs | null => {
     setError("");
     if (orderType === "delivery") {
       if (line1.trim().length < 5) {
         setError("Enter a street address for delivery");
-        return;
+        return null;
       }
       const safeCity = sanitizeCity(city, defaultCity);
       if (!safeCity.trim()) {
         setError("Enter your city");
-        return;
+        return null;
       }
       if (isPostcode(safeCity)) {
         setError("City cannot be a postal code");
-        return;
+        return null;
       }
     }
-    const prefs: FulfillmentPrefs = {
+    return {
       orderType,
       city:
         orderType === "delivery"
@@ -287,8 +290,20 @@ export function FulfillmentGateModal({
       latitude: orderType === "delivery" ? coords.latitude : null,
       longitude: orderType === "delivery" ? coords.longitude : null,
     };
+  };
+
+  const submit = () => {
+    const prefs = buildPrefs();
+    if (!prefs) return;
     saveFulfillmentPrefs(restaurant.id, prefs);
     onComplete(prefs);
+  };
+
+  const browseLanding = () => {
+    const prefs = buildPrefs();
+    if (!prefs) return;
+    saveFulfillmentPrefs(restaurant.id, prefs);
+    onBrowseLanding?.(prefs);
   };
 
   const showError = Boolean(error) && orderType === "delivery";
@@ -444,8 +459,17 @@ export function FulfillmentGateModal({
           onClick={submit}
           className="mt-4 flex w-full items-center justify-center rounded-full bg-[#D9A51C] px-5 py-3 text-sm font-bold text-[#1A100C]"
         >
-          Continue
+          Continue to menu
         </button>
+        {onBrowseLanding ? (
+          <button
+            type="button"
+            onClick={browseLanding}
+            className="mt-2 flex w-full items-center justify-center rounded-full px-4 py-2 text-xs font-semibold text-[#806D63] transition hover:bg-[#F5EDE4] hover:text-[#2B1A15]"
+          >
+            Browse the landing page
+          </button>
+        ) : null}
       </motion.div>
     </div>
   );
