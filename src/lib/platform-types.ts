@@ -37,6 +37,8 @@ export type PlatformRestaurant = {
     email: string;
     role: string;
     full_name?: string;
+    phone?: string;
+    is_active?: boolean;
   }[];
   payment_settings?: import("@/lib/payment-types").RestaurantPaymentSettings;
   stats?: PlatformRestaurantStats;

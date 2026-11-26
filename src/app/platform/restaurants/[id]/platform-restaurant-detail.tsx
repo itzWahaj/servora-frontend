@@ -321,17 +321,36 @@ export default function PlatformRestaurantDetail({
       setOwnerModalError("Owner email is required.");
       return;
     }
+    const fullName =
+      ownerForm.owner_full_name.trim() ||
+      ownerForm.owner_email.trim().split("@")[0] ||
+      "Owner";
     setOwnerSaving(true);
     setOwnerModalError("");
     setError(null);
     try {
-      await api.assignPlatformRestaurantOwner(id, {
+      const result = (await api.assignPlatformRestaurantOwner(id, {
         owner_email: ownerForm.owner_email.trim(),
         owner_password: ownerForm.owner_password || undefined,
-        owner_full_name: ownerForm.owner_full_name.trim() || undefined,
+        owner_full_name: fullName,
         replace_existing: ownerForm.replace_existing,
-      });
-      setOwnerForm((prev) => ({ ...prev, owner_password: "" }));
+      })) as { owner?: { id?: number } };
+
+      // Users directory reads StaffProfile.full_name — patch explicitly too.
+      const ownerId = result?.owner?.id ?? row?.owners?.[0]?.id;
+      if (ownerId) {
+        try {
+          await api.updatePlatformUser(ownerId, { full_name: fullName });
+        } catch {
+          /* owner assign already synced name; patch is best-effort */
+        }
+      }
+
+      setOwnerForm((prev) => ({
+        ...prev,
+        owner_full_name: fullName,
+        owner_password: "",
+      }));
       setOwnerPhase("success");
       await load();
     } catch (err) {
@@ -390,16 +409,16 @@ export default function PlatformRestaurantDetail({
           </h2>
           <p className="mt-1 text-sm text-[#806D63]">
             #{row.id} · {row.slug}
-            {" · "}
-            <a
-              href={`/${row.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-[#3A2018] underline-offset-2 hover:underline"
-            >
-              Public site
-            </a>
           </p>
+          <a
+            href={`/${encodeURIComponent(row.slug)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-[#E9DED5] bg-white px-3 py-1.5 text-xs font-bold text-[#3A2018] transition hover:border-[#D9A51C]/50 hover:bg-[#FFFCF7]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[#D9A51C]" />
+            Open landing page
+          </a>
         </div>
         <div className="flex flex-wrap gap-2">
           {row.is_accepting_orders ? (
@@ -809,14 +828,32 @@ export default function PlatformRestaurantDetail({
                 key={owner.id}
                 className="flex flex-col gap-3 rounded-2xl border border-[#E9DED5] bg-[#FFFCF7] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-1">
                   <p className="truncate text-sm font-bold text-[#2B1A15]">
                     {owner.full_name || owner.email.split("@")[0]}
                   </p>
                   <p className="truncate text-xs text-[#806D63]">{owner.email}</p>
-                  <span className="mt-1.5 inline-flex rounded-md bg-[#3A2018]/10 px-1.5 py-0.5 text-[10px] font-bold capitalize text-[#3A2018]">
-                    {owner.role}
-                  </span>
+                  {owner.phone ? (
+                    <p className="truncate text-xs text-[#806D63]">{owner.phone}</p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <span className="inline-flex rounded-md bg-[#3A2018]/10 px-1.5 py-0.5 text-[10px] font-bold capitalize text-[#3A2018]">
+                      {owner.role}
+                    </span>
+                    <span
+                      className={`inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                        owner.is_active === false
+                          ? "bg-[#D9362B]/10 text-[#D9362B]"
+                          : "bg-[#4D8A35]/15 text-[#4D8A35]"
+                      }`}
+                    >
+                      {owner.is_active === false ? "Inactive login" : "Active login"}
+                    </span>
+                  </div>
+                  <p className="pt-1 text-[11px] text-[#806D63]">
+                    Editable here: email, display name, and password. Phone is
+                    shown when set on the account.
+                  </p>
                 </div>
                 <button
                   type="button"

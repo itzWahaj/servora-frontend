@@ -552,7 +552,8 @@ export default function PlatformUsersPage() {
               return (
                 <CollapsibleCard
                   key={group.key}
-                  defaultOpen
+                  defaultOpen={false}
+                  storageKey={`platform-users-group-${group.key}`}
                   icon={isPlatform ? Shield : Building2}
                   title={
                     <span className="inline-flex flex-wrap items-center gap-2">

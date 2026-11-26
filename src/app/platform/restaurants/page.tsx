@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Building2,
   ChevronRight,
+  ExternalLink,
   PauseCircle,
   PlayCircle,
   Plus,
@@ -296,6 +297,18 @@ function PlatformRestaurantsPageInner() {
                             {(r.owners || []).map((o) => o.email).join(", ") ||
                               "—"}
                           </p>
+                          {r.slug ? (
+                            <a
+                              href={`/${encodeURIComponent(r.slug)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="pointer-events-auto mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#D9A51C] hover:underline"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Landing page
+                            </a>
+                          ) : null}
                           {r.stats ? (
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {[
