@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 import { useTenantPublic } from "@/lib/tenant-public-context";
 import type { FulfillmentPrefs } from "@/lib/fulfillment-prefs";
 import type { CustomerProfile } from "@/lib/customer-order-api";
-import type { ProfileTab } from "@/components/order/CustomerProfileModal";
 import { LandingMenuModal } from "./LandingMenuModal";
 
 function FacebookIcon({ className }: { className?: string }) {
@@ -97,7 +96,7 @@ type LandingNavbarProps = {
   customer?: CustomerProfile | null;
   onEditFulfillment?: () => void;
   onOpenAuth?: () => void;
-  onOpenAccount?: (tab: ProfileTab) => void;
+  onOpenProfile?: () => void;
 };
 
 export function LandingNavbar({
@@ -106,7 +105,7 @@ export function LandingNavbar({
   customer = null,
   onEditFulfillment,
   onOpenAuth,
-  onOpenAccount,
+  onOpenProfile,
 }: LandingNavbarProps) {
   const { restaurant, links, basePath } = useTenantPublic();
   const [active, setActive] = useState<string | null>(null);
@@ -347,9 +346,8 @@ export function LandingNavbar({
                     onMouseEnter={() => setActive(null)}
                     className="flex items-center gap-0.5 rounded-full border border-[#E9DED5] bg-[#FFFCF7] p-0.5 sm:p-1"
                   >
-                    <button
-                      type="button"
-                      onClick={() => onOpenAccount?.("rewards")}
+                    <Link
+                      href={`${basePath}/rewards`}
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
@@ -359,19 +357,18 @@ export function LandingNavbar({
                           {customer.loyalty_points}
                         </span>
                       ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenAccount?.("orders")}
+                    </Link>
+                    <Link
+                      href={`${basePath}/orders`}
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-[#3A2018] transition hover:bg-white sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
                       <span className="hidden md:inline">Orders</span>
-                    </button>
+                    </Link>
                     <button
                       type="button"
                       title={customer.full_name || customer.email}
-                      onClick={() => onOpenAccount?.("profile")}
+                      onClick={() => onOpenProfile?.()}
                       className="inline-flex max-w-[7rem] items-center gap-1 rounded-full bg-[#2B1A15] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#3A2018] sm:max-w-[9rem] sm:gap-1.5 sm:px-2.5 sm:text-xs"
                     >
                       <User className="h-3.5 w-3.5 shrink-0" />

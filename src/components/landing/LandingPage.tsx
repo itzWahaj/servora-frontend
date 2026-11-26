@@ -20,10 +20,7 @@ import {
 } from "@/lib/fulfillment-prefs";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { CustomerAuthGate } from "@/components/order/CustomerAuthGate";
-import {
-  CustomerProfileModal,
-  type ProfileTab,
-} from "@/components/order/CustomerProfileModal";
+import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
 import {
   customerLogout,
   fetchCustomerMe,
@@ -38,7 +35,6 @@ export function LandingPage() {
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileTab, setProfileTab] = useState<ProfileTab>("profile");
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
 
   useEffect(() => {
@@ -66,6 +62,10 @@ export function LandingPage() {
     })();
   }, []);
 
+  // First-visit gate: keep the page light so parallax/canvas + blur don't OOM the tab
+  const gateBlocking =
+    fulfillOpen && !fulfillment && restaurant.is_accepting_orders;
+
   return (
     <>
       <main className="min-h-screen overflow-x-clip bg-[#FFFCF7] text-[#2B1A15]">
@@ -74,33 +74,39 @@ export function LandingPage() {
           customer={customer}
           onEditFulfillment={() => setFulfillOpen(true)}
           onOpenAuth={() => setAuthOpen(true)}
-          onOpenAccount={(tab) => {
-            setProfileTab(tab);
-            setProfileOpen(true);
-          }}
+          onOpenProfile={() => setProfileOpen(true)}
         />
-        <LandingHero />
-        <LandingReveal>
-          <LandingMarquee />
-        </LandingReveal>
-        {/* Parallax / mask own their motion — LandingReveal filter breaks mask-image */}
-        <LandingParallax />
-        <LandingMask />
-        <LandingReveal delay={0.04}>
-          <LandingCanvas />
-        </LandingReveal>
-        <LandingReveal>
-          <LandingCraftCards />
-        </LandingReveal>
-        <LandingReveal delay={0.05}>
-          <LandingTeam />
-        </LandingReveal>
-        <LandingReveal>
-          <LandingVisit />
-        </LandingReveal>
-        <LandingReveal delay={0.03}>
-          <LandingFooter />
-        </LandingReveal>
+        {gateBlocking ? (
+          <div
+            aria-hidden
+            className="min-h-[100dvh] bg-[linear-gradient(165deg,#1A100C_0%,#3A2018_55%,#2B1A15_100%)]"
+          />
+        ) : (
+          <>
+            <LandingHero />
+            <LandingReveal>
+              <LandingMarquee />
+            </LandingReveal>
+            {/* Parallax / mask own their motion — LandingReveal filter breaks mask-image */}
+            <LandingParallax />
+            <LandingMask />
+            <LandingReveal delay={0.04}>
+              <LandingCanvas />
+            </LandingReveal>
+            <LandingReveal>
+              <LandingCraftCards />
+            </LandingReveal>
+            <LandingReveal delay={0.05}>
+              <LandingTeam />
+            </LandingReveal>
+            <LandingReveal>
+              <LandingVisit />
+            </LandingReveal>
+            <LandingReveal delay={0.03}>
+              <LandingFooter />
+            </LandingReveal>
+          </>
+        )}
       </main>
 
       <FulfillmentGateModal
@@ -135,13 +141,11 @@ export function LandingPage() {
         open={profileOpen}
         customer={customer}
         restaurantName={restaurant.name}
-        initialTab={profileTab}
         onClose={() => setProfileOpen(false)}
         onSignOut={() => {
           void customerLogout();
           setCustomer(null);
         }}
-        onGoToOrder={() => router.push(`${basePath}/order`)}
       />
     </>
   );

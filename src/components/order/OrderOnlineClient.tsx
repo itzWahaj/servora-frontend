@@ -53,10 +53,7 @@ import {
   CustomerAuthGate,
   type AuthIntent,
 } from "@/components/order/CustomerAuthGate";
-import {
-  CustomerProfileModal,
-  type ProfileTab,
-} from "@/components/order/CustomerProfileModal";
+import { CustomerProfileModal } from "@/components/order/CustomerProfileModal";
 import { FulfillmentGateModal } from "@/components/order/FulfillmentGateModal";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
 
@@ -90,7 +87,6 @@ export function OrderOnlineClient() {
     subtotal,
     rewardPointsReserved,
     addItem,
-    addRewardItem,
     setQuantity,
     removeLine,
     clearCart,
@@ -102,7 +98,6 @@ export function OrderOnlineClient() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authIntent, setAuthIntent] = useState<AuthIntent>("checkout");
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileTab, setProfileTab] = useState<ProfileTab>("profile");
   const [fulfillOpen, setFulfillOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<FulfillmentPrefs | null>(
     null
@@ -776,12 +771,8 @@ export function OrderOnlineClient() {
                 aria-label="Account"
                 className="flex items-center gap-1 rounded-full border border-[#E9DED5] bg-white p-1"
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileTab("rewards");
-                    setProfileOpen(true);
-                  }}
+                <Link
+                  href={`${basePath}/rewards`}
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
                 >
                   <Gift className="h-3.5 w-3.5 text-[#D9A51C]" />
@@ -791,25 +782,18 @@ export function OrderOnlineClient() {
                       {customer.loyalty_points}
                     </span>
                   ) : null}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileTab("orders");
-                    setProfileOpen(true);
-                  }}
+                </Link>
+                <Link
+                  href={`${basePath}/orders`}
                   className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3A2018] transition hover:bg-[#F5EDE4]"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Orders</span>
-                </button>
+                </Link>
                 <button
                   type="button"
                   title={customer.full_name || customer.email}
-                  onClick={() => {
-                    setProfileTab("profile");
-                    setProfileOpen(true);
-                  }}
+                  onClick={() => setProfileOpen(true)}
                   className="inline-flex max-w-[9rem] items-center gap-1.5 rounded-full bg-[#3A2018] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2B1A15]"
                 >
                   <User className="h-3.5 w-3.5 shrink-0" />
@@ -1411,7 +1395,6 @@ export function OrderOnlineClient() {
         open={profileOpen}
         customer={customer}
         restaurantName={restaurant.name}
-        initialTab={profileTab}
         onClose={() => setProfileOpen(false)}
         onSignOut={() => {
           void customerLogout();
@@ -1419,14 +1402,6 @@ export function OrderOnlineClient() {
           setAddresses([]);
         }}
         reservedPoints={rewardPointsReserved}
-        onAddRewardToCart={(item, rewardId, pointsCost) => {
-          addRewardItem(item, rewardId, pointsCost);
-        }}
-        onAfterAddReward={() => {
-          setProfileOpen(false);
-          setCartBump((n) => n + 1);
-          setCartOpen(true);
-        }}
       />
 
       <FulfillmentGateModal

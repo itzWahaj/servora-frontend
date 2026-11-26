@@ -56,18 +56,31 @@ export function FulfillmentGateModal({
   const [geoBusy, setGeoBusy] = useState(false);
   const [error, setError] = useState("");
   const autoLocateTried = useRef(false);
-  const locateRef = useRef<() => void>(() => {});
+  const aliveRef = useRef(true);
+  const defaultCityRef = useRef(defaultCity);
 
-  const requestCurrentLocation = () => {
+  useEffect(() => {
+    defaultCityRef.current = defaultCity;
+  }, [defaultCity]);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  const requestCurrentLocation = (opts?: { highAccuracy?: boolean }) => {
     if (!navigator.geolocation) {
       setError("Location is not available on this device");
+      setGeoBusy(false);
       return;
     }
     setGeoBusy(true);
     setError("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        // Same as mobile: Decimal(9,6) for the backend
+        if (!aliveRef.current) return;
         const latitude = roundCoord(pos.coords.latitude);
         const longitude = roundCoord(pos.coords.longitude);
         if (latitude == null || longitude == null) {
@@ -77,17 +90,19 @@ export function FulfillmentGateModal({
         }
         setCoords({ latitude, longitude });
         void (async () => {
+          const cityFallback = defaultCityRef.current;
           try {
             const place = await reverseGeocode(
               latitude,
               longitude,
-              defaultCity
+              cityFallback
             );
+            if (!aliveRef.current) return;
             setCoords({
               latitude: place.latitude,
               longitude: place.longitude,
             });
-            setCity(sanitizeCity(place.city, defaultCity));
+            setCity(sanitizeCity(place.city, cityFallback));
             setLine1(place.address_line_1);
             setLine2(place.address_line_2);
             setApproximate(place.approximate);
@@ -97,33 +112,32 @@ export function FulfillmentGateModal({
               );
             }
           } catch {
-            setCity(defaultCity);
+            if (!aliveRef.current) return;
+            setCity(cityFallback);
             setLine1(`Near ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
             setLine2("");
             setApproximate(true);
             setError("Pinned your GPS — enter street / area if needed");
           } finally {
-            setGeoBusy(false);
+            if (aliveRef.current) setGeoBusy(false);
           }
         })();
       },
       () => {
+        if (!aliveRef.current) return;
         setGeoBusy(false);
         setError(
-          "Could not read your location — allow location access and try again"
+          "Could not read your location — allow access or enter the address"
         );
       },
       {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0,
+        // Desktop auto-locate: low accuracy + short timeout avoids long hangs / OOM pressure
+        enableHighAccuracy: opts?.highAccuracy ?? false,
+        timeout: opts?.highAccuracy ? 15000 : 8000,
+        maximumAge: 60_000,
       }
     );
   };
-
-  useEffect(() => {
-    locateRef.current = requestCurrentLocation;
-  });
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +146,7 @@ export function FulfillmentGateModal({
     const prevHtmlOverflow = html.style.overflow;
     const prevBodyOverflow = body.style.overflow;
     const prevBodyPaddingRight = body.style.paddingRight;
-    const scrollbarGap = window.innerWidth - html.clientWidth;
+    const scrollbarGap = Math.max(0, window.innerWidth - html.clientWidth);
 
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
@@ -150,14 +164,18 @@ export function FulfillmentGateModal({
   useEffect(() => {
     if (!open) {
       autoLocateTried.current = false;
+      setGeoBusy(false);
       return;
     }
     if (!autoLocate || autoLocateTried.current) return;
     if (orderType !== "delivery") return;
     autoLocateTried.current = true;
-    queueMicrotask(() => {
-      locateRef.current();
-    });
+    // Defer until after paint so the modal is interactive first
+    const id = window.setTimeout(() => {
+      if (aliveRef.current) requestCurrentLocation({ highAccuracy: false });
+    }, 350);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per open for delivery
   }, [open, autoLocate, orderType]);
 
   if (!open) return null;
@@ -199,11 +217,11 @@ export function FulfillmentGateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-center justify-center overflow-hidden p-4 sm:p-6">
+    <div className="fixed inset-0 z-[95] flex cursor-auto items-center justify-center overflow-hidden p-4 sm:p-6">
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 bg-[#1A100C]/70 backdrop-blur-sm"
+        className="absolute inset-0 cursor-auto bg-[#1A100C]/75"
         onClick={() => {
           if (!required && onClose) onClose();
         }}
@@ -212,9 +230,10 @@ export function FulfillmentGateModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="fulfillment-title"
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="relative z-10 w-full max-w-sm overflow-hidden rounded-3xl border border-[#E9DED5] bg-white px-5 pt-6 pb-5 shadow-2xl"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="relative z-10 w-full max-w-sm cursor-auto overflow-hidden rounded-3xl border border-[#E9DED5] bg-white px-5 pt-6 pb-5 shadow-2xl"
       >
         {!required && onClose ? (
           <button
@@ -277,7 +296,7 @@ export function FulfillmentGateModal({
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              onClick={requestCurrentLocation}
+              onClick={() => requestCurrentLocation({ highAccuracy: true })}
               disabled={geoBusy}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2 text-xs font-semibold text-[#3A2018] disabled:opacity-60"
             >
