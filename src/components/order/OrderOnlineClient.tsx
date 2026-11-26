@@ -41,6 +41,7 @@ import { paymentMethodLabel } from "@/lib/payment-types";
 import type { MenuItem, OrderAddress, PaymentMethod } from "@/types";
 import type { AuthIntent } from "@/components/order/CustomerAuthGate";
 import { OrderItemSheet } from "@/components/order/OrderItemSheet";
+import { StyledSelect } from "@/components/ui/styled-select";
 
 type Step = "menu" | "checkout" | "done";
 
@@ -938,23 +939,23 @@ export function OrderOnlineClient() {
                   </p>
                   {addresses.length > 0 ? (
                     <div className="space-y-2">
-                      <select
-                        value={addressId ?? ""}
-                        onChange={(e) =>
-                          setAddressId(
-                            e.target.value ? Number(e.target.value) : null
-                          )
+                      <StyledSelect
+                        aria-label="Delivery address"
+                        value={addressId != null ? String(addressId) : ""}
+                        onChange={(value) =>
+                          setAddressId(value ? Number(value) : null)
                         }
-                        className="w-full rounded-xl border border-[#E9DED5] bg-[#FFFCF7] px-3 py-2.5 text-sm"
-                      >
-                        <option value="">New address…</option>
-                        {addresses.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.is_default ? "★ " : ""}
-                            {a.address_line_1}, {a.city}
-                          </option>
-                        ))}
-                      </select>
+                        placeholder="New address…"
+                        options={[
+                          { value: "", label: "New address…" },
+                          ...addresses.map((a) => ({
+                            value: String(a.id),
+                            label: `${a.is_default ? "★ " : ""}${a.address_line_1}, ${a.city}`,
+                          })),
+                        ]}
+                        className="w-full"
+                        buttonClassName="min-w-0 font-medium"
+                      />
                       {addressId && selectedAddress && !selectedAddress.is_default ? (
                         <button
                           type="button"

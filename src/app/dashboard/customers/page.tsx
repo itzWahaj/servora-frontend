@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useRestaurant } from "@/lib/store";
 import { formatCurrency } from "@/lib/utils";
+import { OverflowScroller } from "@/components/ui/overflow-scroller";
 
 export default function CustomersPage() {
   const { customers } = useRestaurant();
@@ -65,8 +66,8 @@ export default function CustomersPage() {
       </div>
 
       <div className="dashboard-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <OverflowScroller>
+          <table className="w-full min-w-[960px] text-left border-collapse">
             <thead>
               <tr className="border-b border-[#E9DED5] bg-[#F5EDE4] text-xs font-bold uppercase tracking-wider text-[#806D63]">
                 <th className="px-5 py-3.5">Customer</th>
@@ -172,7 +173,7 @@ export default function CustomersPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </OverflowScroller>
       </div>
     </div>
   );

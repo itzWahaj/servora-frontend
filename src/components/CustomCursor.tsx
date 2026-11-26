@@ -20,6 +20,14 @@ function ensureCursorHidden(on: boolean) {
         html.has-custom-cursor *::before, html.has-custom-cursor *::after {
           cursor: none !important;
         }
+        html.has-custom-cursor * {
+          scrollbar-width: none !important;
+        }
+        html.has-custom-cursor *::-webkit-scrollbar {
+          width: 0 !important;
+          height: 0 !important;
+          display: none !important;
+        }
       `;
       document.head.appendChild(tag);
     }

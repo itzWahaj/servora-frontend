@@ -66,6 +66,24 @@ html.has-custom-cursor [class*="cursor-"] {
   cursor: none !important;
 }
 
+/*
+ * Native scrollbar gutters ignore CSS cursor and flash the OS pointer.
+ * Hide OS bars whenever the custom cursor is active; use OverflowScroller
+ * (or wheel / shift+wheel) for scrolling instead.
+ */
+html.has-custom-cursor *,
+html.has-custom-cursor .lounge-scroll,
+html.has-custom-cursor .servora-scroll {
+  scrollbar-width: none !important;
+}
+html.has-custom-cursor *::-webkit-scrollbar,
+html.has-custom-cursor .lounge-scroll::-webkit-scrollbar,
+html.has-custom-cursor .servora-scroll::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
 /* Smooth page scrolling + interactive press feedback */
 html {
   scroll-behavior: smooth;
