@@ -542,6 +542,12 @@ export function Sidebar() {
 
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [foldsReady, setFoldsReady] = useState(false);
+  const prevPathRef = React.useRef<string | null>(null);
+
+  const allHrefs = useMemo(
+    () => sections.flatMap((s) => s.items.map((i) => i.href)),
+    [sections]
+  );
 
   useEffect(() => {
     setFolds(readStoredFolds());
@@ -557,34 +563,47 @@ export function Sidebar() {
     }
   }, [folds, foldsReady]);
 
-  const allHrefs = useMemo(
-    () => sections.flatMap((s) => s.items.map((i) => i.href)),
-    [sections]
-  );
+  // Open the section for the current route when the path changes —
+  // but never force it open if the user collapses it while staying here.
+  useEffect(() => {
+    if (!foldsReady) return;
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+
+    const activeSection = sections.find((section) =>
+      section.items.some((item) =>
+        itemIsActive(pathname, item.href, allHrefs)
+      )
+    );
+    if (!activeSection) return;
+
+    setFolds((prev) => {
+      if (prev[activeSection.id] === true) return prev;
+      return { ...prev, [activeSection.id]: true };
+    });
+  }, [pathname, foldsReady, sections, allHrefs]);
 
   const openById = useMemo(() => {
     const map: Record<string, boolean> = {};
     for (const section of sections) {
       const stored = folds[section.id];
-      const hasActive = section.items.some((item) =>
-        itemIsActive(pathname, item.href, allHrefs)
-      );
-      if (hasActive) {
-        map[section.id] = true;
-      } else if (typeof stored === "boolean") {
+      if (typeof stored === "boolean") {
         map[section.id] = stored;
       } else {
         map[section.id] = section.defaultOpen !== false;
       }
     }
     return map;
-  }, [sections, folds, pathname, allHrefs]);
+  }, [sections, folds]);
 
   const toggleSection = (id: string) => {
-    setFolds((prev) => ({
-      ...prev,
-      [id]: !(openById[id] ?? true),
-    }));
+    setFolds((prev) => {
+      const currentlyOpen =
+        typeof prev[id] === "boolean"
+          ? prev[id]
+          : (sections.find((s) => s.id === id)?.defaultOpen !== false);
+      return { ...prev, [id]: !currentlyOpen };
+    });
   };
 
   const brandTitle = isPlatform

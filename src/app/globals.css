@@ -337,13 +337,13 @@ html {
 */
 @media print {
   @page {
-    size: 80mm auto;
-    margin: 4mm;
+    size: auto;
+    margin: 10mm;
   }
 
   html,
   body {
-    width: 80mm !important;
+    width: 100% !important;
     min-height: 0 !important;
     height: auto !important;
     margin: 0 !important;
@@ -363,9 +363,9 @@ html {
   .print-slip {
     display: block !important;
     position: static !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
+    width: 80mm !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     background: #fff !important;
     color: #111 !important;
