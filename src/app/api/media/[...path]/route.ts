@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const DJANGO_ORIGIN = (
-  process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
-).replace(/\/$/, "");
+import { djangoOrigin } from "@/lib/djangoOrigin";
 
 async function proxyMedia(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  let origin: string;
+  try {
+    origin = djangoOrigin();
+  } catch (error) {
+    return NextResponse.json(
+      {
+        detail:
+          error instanceof Error ? error.message : "DJANGO_ORIGIN is not set",
+      },
+      { status: 500 }
+    );
+  }
+
   const { path } = await context.params;
   const parts = (path || []).map((p) => encodeURIComponent(p)).join("/");
-  const target = `${DJANGO_ORIGIN}/media/${parts}${req.nextUrl.search}`;
+  const target = `${origin}/media/${parts}${req.nextUrl.search}`;
 
   try {
     const upstream = await fetch(target, {

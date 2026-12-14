@@ -10,8 +10,15 @@ import { mediaUrl } from "@/lib/mediaUrl";
 function restaurantApiBase(): string {
   if (typeof window === "undefined") {
     const origin = (
-      process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
+      process.env.DJANGO_ORIGIN ||
+      process.env.NEXT_PUBLIC_DJANGO_ORIGIN ||
+      ""
     ).replace(/\/$/, "");
+    if (!origin) {
+      throw new Error(
+        "DJANGO_ORIGIN (or NEXT_PUBLIC_DJANGO_ORIGIN) is not set"
+      );
+    }
     return `${origin}/api`;
   }
   return process.env.NEXT_PUBLIC_API_URL || "/api/proxy/api";

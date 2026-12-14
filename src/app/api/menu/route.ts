@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { djangoOrigin } from "@/lib/djangoOrigin";
+
 /**
  * Proxy to Django menu catalog so the admin UI can keep using /api/menu
  * while Postgres remains the source of truth.
  */
-const DJANGO_ORIGIN = (
-  process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
-).replace(/\/$/, "");
-const CATALOG_URL = `${DJANGO_ORIGIN}/api/menu/categories/catalog/`;
+function catalogUrl(): string {
+  return `${djangoOrigin()}/api/menu/categories/catalog/`;
+}
 
 function corsHeaders() {
   return {
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     const restaurantId = request.headers.get("x-restaurant-id");
     const qs = new URLSearchParams({ all: "1" });
     if (restaurantId) qs.set("restaurant", restaurantId);
-    const res = await fetch(`${CATALOG_URL}?${qs.toString()}`, {
+    const res = await fetch(`${catalogUrl()}?${qs.toString()}`, {
       cache: "no-store",
       headers: forwardAuth(request),
     });
@@ -69,7 +70,7 @@ export async function PUT(request: NextRequest) {
       ...forwardAuth(request),
       "Content-Type": "application/json",
     };
-    const res = await fetch(CATALOG_URL, {
+    const res = await fetch(catalogUrl(), {
       method: "PUT",
       headers,
       body: payload,

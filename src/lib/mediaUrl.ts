@@ -3,18 +3,15 @@
  * Browsers block http://… images on https:// pages (mixed content).
  */
 
-const DJANGO_ORIGIN = (
-  process.env.NEXT_PUBLIC_DJANGO_ORIGIN ||
-  process.env.DJANGO_ORIGIN ||
-  "http://187.53.140.138:8003"
-).replace(/\/$/, "");
-
-/** Known public API origins that serve /media/ over HTTP */
-const MEDIA_ORIGINS = [
-  DJANGO_ORIGIN,
-  "http://187.53.140.138:8003",
-  "https://187.53.140.138:8003",
-].map((o) => o.replace(/\/$/, ""));
+function configuredOrigins(): string[] {
+  const origins = [
+    process.env.NEXT_PUBLIC_DJANGO_ORIGIN,
+    process.env.DJANGO_ORIGIN,
+  ]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .map((o) => o.replace(/\/$/, ""));
+  return [...new Set(origins)];
+}
 
 /**
  * Convert an absolute or relative media URL into a same-origin path
@@ -42,10 +39,8 @@ export function mediaUrl(url: string | null | undefined): string {
   try {
     const u = new URL(raw);
     const origin = u.origin.replace(/\/$/, "");
-    if (
-      MEDIA_ORIGINS.includes(origin) &&
-      u.pathname.startsWith("/media/")
-    ) {
+    const known = configuredOrigins();
+    if (known.includes(origin) && u.pathname.startsWith("/media/")) {
       return `/api/media/${u.pathname.slice("/media/".length)}${u.search}`;
     }
     // Any http(s) URL that looks like our media path

@@ -1,5 +1,35 @@
 import type { NextConfig } from "next";
 
+type RemotePattern = {
+  protocol?: "http" | "https";
+  hostname: string;
+  port?: string;
+  pathname?: string;
+};
+
+function djangoMediaPatterns(): RemotePattern[] {
+  const raw = (
+    process.env.NEXT_PUBLIC_DJANGO_ORIGIN ||
+    process.env.DJANGO_ORIGIN ||
+    ""
+  ).trim();
+  if (!raw) return [];
+  try {
+    const u = new URL(raw);
+    const protocol = u.protocol.replace(":", "") as "http" | "https";
+    if (protocol !== "http" && protocol !== "https") return [];
+    const pattern: RemotePattern = {
+      protocol,
+      hostname: u.hostname,
+      pathname: "/media/**",
+    };
+    if (u.port) pattern.port = u.port;
+    return [pattern];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
@@ -56,12 +86,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "www.aceternity.com",
       },
-      {
-        protocol: "http",
-        hostname: "187.53.140.138",
-        port: "8003",
-        pathname: "/media/**",
-      },
+      ...djangoMediaPatterns(),
     ],
   },
   turbopack: {

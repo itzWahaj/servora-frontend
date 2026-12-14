@@ -1,23 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { djangoOrigin } from "@/lib/djangoOrigin";
+
 // Do not export `runtime` / `dynamic` — incompatible with nextConfig.cacheComponents
 // APK finalize (assemble + metadata parse + store) can take a while on large builds.
 export const maxDuration = 120;
 
-const DJANGO_ORIGIN = (
-  process.env.DJANGO_ORIGIN || "http://187.53.140.138:8003"
-).replace(/\/$/, "");
-
-function buildTarget(req: NextRequest): string {
+function buildTarget(req: NextRequest, origin: string): string {
   // /api/proxy/api/restaurant/ → /api/restaurant/
   let path = req.nextUrl.pathname.replace(/^\/api\/proxy/, "");
   if (!path.startsWith("/")) path = `/${path}`;
   if (!path.endsWith("/")) path = `${path}/`;
-  return `${DJANGO_ORIGIN}${path}${req.nextUrl.search}`;
+  return `${origin}${path}${req.nextUrl.search}`;
 }
 
 async function proxy(req: NextRequest) {
-  let target = buildTarget(req);
+  let origin: string;
+  try {
+    origin = djangoOrigin();
+  } catch (error) {
+    return NextResponse.json(
+      {
+        detail:
+          error instanceof Error ? error.message : "DJANGO_ORIGIN is not set",
+      },
+      { status: 500, headers: { "x-foodies-proxy": "api-proxy" } }
+    );
+  }
+
+  let target = buildTarget(req, origin);
   const method = req.method;
 
   const headers = new Headers();
@@ -41,7 +52,6 @@ async function proxy(req: NextRequest) {
       upstream = await fetch(target, {
         method,
         headers,
-        // Keep body on slash-redirect retries (POST login must not become empty)
         body: method === "GET" || method === "HEAD" ? undefined : body,
         redirect: "manual",
         cache: "no-store",
@@ -57,10 +67,10 @@ async function proxy(req: NextRequest) {
     if ([301, 302, 303, 307, 308].includes(upstream.status)) {
       const location = upstream.headers.get("location");
       if (!location) break;
-      const resolved = new URL(location, DJANGO_ORIGIN);
+      const resolved = new URL(location, origin);
       let nextPath = resolved.pathname;
       if (!nextPath.endsWith("/")) nextPath = `${nextPath}/`;
-      target = `${DJANGO_ORIGIN}${nextPath}${resolved.search}`;
+      target = `${origin}${nextPath}${resolved.search}`;
       continue;
     }
 
